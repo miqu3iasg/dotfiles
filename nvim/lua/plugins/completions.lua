@@ -124,9 +124,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
 -- number, or the same buffer after a reload, never gets completion.
 vim.api.nvim_create_autocmd({ "BufWipeout", "LspDetach" }, {
 	group = vim.api.nvim_create_augroup("NativeLspCompletion", { clear = false }),
-	callback = function(ev)
-		completion_bufs[ev.buf] = nil
-	end,
+	callback = function(ev) completion_bufs[ev.buf] = nil end,
 })
 
 -- Buffers attached before this file ran, such as restored sessions, missed
@@ -174,9 +172,7 @@ local function toggle_autotrigger(enable)
 	return autotrigger_enabled
 end
 
-vim.keymap.set("n", "<leader>uc", function()
-	toggle_autotrigger()
-end, { desc = "Toggle automatic completion popup" })
+vim.keymap.set("n", "<leader>uc", function() toggle_autotrigger() end, { desc = "Toggle automatic completion popup" })
 
 -- Markdown stays out of `TRIGGER_FILETYPES`, so note-link completion comes
 -- from Obsidian's LSP only.
@@ -233,9 +229,7 @@ end
 
 vim.api.nvim_create_autocmd("FileType", {
 	group = vim.api.nvim_create_augroup("LazySnippets", { clear = true }),
-	callback = function(args)
-		load_snippets(args.match)
-	end,
+	callback = function(args) load_snippets(args.match) end,
 })
 
 -- Buffers opened before this file ran missed their FileType event.
@@ -268,9 +262,12 @@ map("i", "<C-y>", function()
 	return open_menu(1)
 end, { expr = true, desc = "LSP completion, buffer words as fallback" })
 
-map("i", "<CR>", function()
-	return vim.fn.pumvisible() == 1 and "<C-y>" or "<CR>"
-end, { expr = true, desc = "Accept completion or newline" })
+map(
+	"i",
+	"<CR>",
+	function() return vim.fn.pumvisible() == 1 and "<C-y>" or "<CR>" end,
+	{ expr = true, desc = "Accept completion or newline" }
+)
 
 ---Build a keymap callback that moves the selection or the snippet choice,
 ---scheduling the choice change to avoid a re-entrant jump out of the mapping.
@@ -279,9 +276,7 @@ end, { expr = true, desc = "Accept completion or newline" })
 local function select_item(dir)
 	return function()
 		if luasnip.choice_active() then
-			vim.schedule(function()
-				luasnip.change_choice(dir)
-			end)
+			vim.schedule(function() luasnip.change_choice(dir) end)
 			return ""
 		end
 		if vim.fn.pumvisible() == 1 then
