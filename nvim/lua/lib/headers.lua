@@ -553,6 +553,15 @@ function H.spdx(license)
 	end
 end
 
+-- SPDX identifier line with a fixed license and no tab stop.
+---@param license string SPDX license identifier.
+---@return HeaderField
+function H.spdx_fixed(license)
+	return function(ctx)
+		ctx.add(t({ "", wrap(ctx.style, ""), wrap(ctx.style, "SPDX-License-Identifier: " .. license) }))
+	end
+end
+
 -- Copyright field for the study headers, mirroring the Author line through
 -- `rep` so the holder is typed once.
 ---@param suffix string Text appended after the copyright holder.
@@ -579,6 +588,46 @@ function H.copyright_line(suffix)
 		ctx.add(t(" "))
 		ctx.add(i(ctx.idx, "Miquéias Alves Medeiros"))
 		ctx.add(t(suffix))
+		ctx.idx = ctx.idx + 1
+	end
+end
+
+-- Opens the header with an editable first line and no label. Used by the
+-- minimal headers, where the title identifies the file.
+---@param placeholder string
+---@return HeaderField
+function H.title(placeholder)
+	return function(ctx)
+		local style = ctx.style
+		if style.kind == "block" or style.kind == "docstring" then
+			ctx.add(t(style.open))
+			ctx.add(t({ "", line_prefix(style) }))
+		else
+			ctx.add(t(line_prefix(style)))
+		end
+		ctx.add(i(ctx.idx, placeholder))
+		ctx.idx = ctx.idx + 1
+	end
+end
+
+-- Plain comment line: a fixed prefix followed by an editable value. When
+-- `use_clipboard` is true and the clipboard holds a URL, the URL replaces the
+-- placeholder, so copying the problem page first lets you tab straight through.
+---@param prefix string Fixed text before the value, such as "Topics: ".
+---@param placeholder string
+---@param use_clipboard? boolean
+---@return HeaderField
+function H.line(prefix, placeholder, use_clipboard)
+	return function(ctx)
+		local value = placeholder
+		if use_clipboard then
+			local clip = M.get_clipboard()
+			if clip:match("^https?://") then
+				value = clip
+			end
+		end
+		ctx.add(t({ "", line_prefix(ctx.style) .. prefix }))
+		ctx.add(i(ctx.idx, value))
 		ctx.idx = ctx.idx + 1
 	end
 end
@@ -629,6 +678,15 @@ local headers = {
 		H.references(),
 		H.spdx("AGPL-3.0-only"),
 		H.copyright("."),
+	},
+	-- `lhead`: minimal LeetCode header. Git already records author and date,
+	-- so only the title, the link (from the clipboard), the topics and the
+	-- license remain. Three tab stops.
+	lhead = {
+		H.title("number. Problem Title (Difficulty)"),
+		H.line("", "https://leetcode.com/problems/problem-slug/", true),
+		H.line("Topics: ", "Topic 1, Topic 2"),
+		H.spdx_fixed("AGPL-3.0-only"),
 	},
 }
 
