@@ -17,6 +17,8 @@ local f = ls.function_node
 local d = ls.dynamic_node
 local c = ls.choice_node
 local h = require("lib.headers")
+local build_header = h.build_header
+local headers = h.headers
 
 ---Current file name without its extension, used as the default class name.
 ---@return string
@@ -24,6 +26,19 @@ local function get_classname()
 	local name = vim.fn.expand("%:t:r")
 	return name ~= "" and name or "Untitled"
 end
+
+---Class name for the local runner of the `sol` snippet. Avoids clashing with
+---`class Solution` when the file itself is named Solution.java.
+---@return string
+local function harness_name()
+	local name = get_classname()
+	return name == "Solution" and "Main" or name
+end
+
+---Method name extracted from a pasted signature like `public int twoSum(...) {`.
+---@param args table
+---@return string
+local function method_name(args) return (args[1][1] or ""):match("([%w_]+)%s*%(") or "solve" end
 
 ---Package name inferred from the buffer directory, falling back to
 ---`com.example` outside the Maven/Gradle layout.
@@ -49,9 +64,7 @@ end
 ---@param idx integer
 ---@return table
 local function mirror(idx)
-	return f(function(args)
-		return args[1][1]
-	end, { idx })
+	return f(function(args) return args[1][1] end, { idx })
 end
 
 ---Insert a node whose default value is computed when the snippet expands.
@@ -59,25 +72,19 @@ end
 ---@param fn fun(): string
 ---@return table
 local function dynamic_default(pos, fn)
-	return d(pos, function()
-		return sn(nil, { i(1, fn()) })
-	end, {})
+	return d(pos, function() return sn(nil, { i(1, fn()) }) end, {})
 end
 
 ---Editable access modifier, for package-private visibility when cleared.
 ---@param pos integer
 ---@param default? string
 ---@return table
-local function access(pos, default)
-	return i(pos, default or "public")
-end
+local function access(pos, default) return i(pos, default or "public") end
 
 ---Editable static modifier, omitted when cleared.
 ---@param pos integer
 ---@return table
-local function static_choice(pos)
-	return i(pos, "static")
-end
+local function static_choice(pos) return i(pos, "static") end
 
 ---Output a space only when the referenced node is not empty.
 ---@param idx integer
@@ -109,40 +116,66 @@ local function method(trig, modifier)
 end
 
 return {
-	-- Solution scaffold for practice problems (LeetCode, Kattis, etc.).
-	-- Creates a public class with a main method that calls Solution.solve.
+	-- LeetCode scaffold
 	s("sol", {
-		t("public class "),
-		f(get_classname, {}),
+		d(1, build_header(headers.lhead), {}),
+		t({ "import java.util.*;", "", "/**", " * " }),
+		i(6, "Solves the problem."),
+		t({ "", " *", " * <p>" }),
+		i(7, "Approach. Time O(n), space O(n)."),
 		t({
-			" {",
 			"",
-			"    public static void main(String[] args) {",
-			"        Solution sol = new Solution();",
+			" *",
+			" * @author Miquéias Alves Medeiros",
+			" * @version 1.0",
+			" */",
+			"class Solution {",
+			"    ",
 		}),
-		t({ "", "        System.out.println(sol." }),
-		f(function(args)
-			return args[1][1]
-		end, { 2 }),
-		t("("),
-		i(5, "/* args */"),
-		t("));"),
+		i(2, "public int solve(int[] nums) {"),
+		t({ "", "        " }),
+		i(5, "// TODO"),
 		t({
 			"",
 			"    }",
 			"}",
 			"",
-			"class Solution {",
-			"    public ",
+			"/** Local runner for {@link Solution}. Not submitted. */",
+			"public class ",
 		}),
-		i(1, "int"),
-		t(" "),
-		i(2, "solve"),
+		f(harness_name, {}),
+		t({
+			" {",
+			"    public static void main(String[] args) {",
+			"        Solution sol = new Solution();",
+			"        check(sol.",
+		}),
+		f(method_name, { 2 }),
 		t("("),
-		i(3, "int[] nums"),
-		t({ ") {", "        " }),
-		i(4, "// TODO: implement"),
-		t({ "", "    }", "}" }),
+		i(3, "/* input */"),
+		t("), "),
+		i(4, "/* expected */"),
+		t({
+			");",
+			"    }",
+			"",
+			"    static int[] ia(int... a) { return a; }",
+			"",
+			"    static void check(Object got, Object want) {",
+			"        boolean ok = Objects.deepEquals(got, want);",
+			"        int line = new Throwable().getStackTrace()[1].getLineNumber();",
+			'        System.out.println((ok ? "PASS" : "FAIL") + " (line " + line + ")");',
+			'        System.out.println("  got:      " + show(got));',
+			'        System.out.println("  expected: " + show(want));',
+			"    }",
+			"",
+			"    static String show(Object o) {",
+			"        if (o instanceof int[] a) return Arrays.toString(a);",
+			"        if (o instanceof Object[] a) return Arrays.deepToString(a);",
+			"        return String.valueOf(o);",
+			"    }",
+			"}",
+		}),
 		i(0),
 	}),
 
