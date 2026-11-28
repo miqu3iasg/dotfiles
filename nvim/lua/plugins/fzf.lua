@@ -1,8 +1,7 @@
 -- lua/plugins/fzf.lua
 
 -- Fuzzy finder for files, buffers, text, diagnostics and help, built on
--- fzf-lua, styled after the Emacs minibuffer (Vertico/Consult): bottom panel,
--- a mode-line-like bar on top, plain-text prompts, no icons and no preview.
+-- fzf-lua.
 --
 -- The plugin lazy-loads on the first picker, and the keymaps are stubs that
 -- load it on demand.
@@ -34,26 +33,26 @@ local ignored_dirs = {
 
 -- The ripgrep glob `-g "!name"` excludes a directory at any depth. The fd flag
 -- `--exclude name` does the same for the detailed file picker.
-local rg_globs = {}
-local fd_excludes = {}
-
-for _, dir in ipairs(ignored_dirs) do
-	table.insert(rg_globs, string.format('-g "!%s"', dir))
-	table.insert(fd_excludes, string.format("--exclude %s", dir))
+---@param fmt string
+---@return string
+local function join(fmt)
+	return table.concat(vim.tbl_map(function(dir) return fmt:format(dir) end, ignored_dirs), " ")
 end
 
-rg_globs = table.concat(rg_globs, " ")
-fd_excludes = table.concat(fd_excludes, " ")
+local rg_globs = join('-g "!%s"')
+local fd_excludes = join("--exclude %s")
 
----Build the options table passed to `fzf.setup()`. A built-in base profile is
----added by `M.after`; everything here overrides it.
----@return table<string, any>
-local function make_opts()
-	local actions = require("fzf-lua").actions
+---Set up fzf-lua. Called once per session by `lib.lazy`, after fzf-lua is
+---loaded; the setup needs the module, so it cannot run as a `configure`.
+function M.after()
+	local fzf_lua = require("fzf-lua")
 
-	return {
+	fzf_lua.setup({
+		-- A built-in base profile goes first, so every key below overrides it.
+		{ "ivy", "hide" },
+
 		winopts = {
-			backdrop = false,
+			fullscreen = true,
 			title = false,
 			title_flags = false,
 
@@ -64,11 +63,12 @@ local function make_opts()
 			end,
 
 			preview = {
-				default = "bat",
-				hidden = true,
+				hidden = false,
 				title = false,
 				wrap = true,
 				scrollbar = false,
+				layout = "vertical",
+				vertical = "down:70%",
 			},
 		},
 
@@ -79,8 +79,6 @@ local function make_opts()
 
 		fzf_opts = {
 			["--info"] = "hidden",
-			["--ansi"] = true,
-			["--layout"] = "default",
 			["--highlight-line"] = true,
 			["--pointer"] = " ",
 			["--no-scrollbar"] = true,
@@ -109,11 +107,13 @@ local function make_opts()
 			},
 		},
 
+		-- Bind tables replace the fzf-lua defaults instead of merging with
+		-- them, so `enter` and `ctrl-t` must be listed here too.
 		actions = {
 			files = {
-				["enter"] = actions.file_edit_or_qf,
-				["ctrl-t"] = actions.file_tabedit,
-				["ctrl-x"] = actions.file_split,
+				["enter"] = fzf_lua.actions.file_edit_or_qf,
+				["ctrl-t"] = fzf_lua.actions.file_tabedit,
+				["ctrl-x"] = fzf_lua.actions.file_split,
 			},
 		},
 
@@ -135,24 +135,9 @@ local function make_opts()
 			},
 		},
 
-		-- The fzf-lua defaults plus the extra ignores. Paths are shown whole,
-		-- as in `find-file` and `consult-buffer`.
 		files = {
-			prompt = "Find file: ",
-			rg_opts = "--color=never --files --hidden --follow " .. rg_globs,
 			fd_opts = "--color=never --hidden --type f --type l " .. fd_excludes,
-		},
-
-		oldfiles = { prompt = "Recent file: " },
-		buffers = { prompt = "Switch to buffer: " },
-		blines = { prompt = "Line: " },
-		commands = { prompt = "M-x " },
-		helptags = { prompt = "Describe: " },
-		keymaps = { prompt = "Describe key: " },
-		diagnostics = { prompt = "Diagnostic: ", diag_icons = false },
-		lsp = {
-			prompt_postfix = ": ",
-			symbols = { symbol_style = 3 }, -- kind as text, no icon
+			fzf_opts = { ["--exact"] = true },
 		},
 
 		-- The line and column fields are hidden from the results.
@@ -166,33 +151,7 @@ local function make_opts()
 				["--with-nth"] = "1,4..",
 			},
 		},
-	}
-end
-
----Set the border highlights of the fzf-lua window and its preview.
-local function set_fzf_hl()
-	local sl = vim.api.nvim_get_hl(0, { name = "CursorLine", link = false })
-	local bar = sl.bg or sl.fg or 0x2a2a2a
-	vim.api.nvim_set_hl(0, "FzfLuaBorder", { fg = bar, bg = bar })
-	vim.api.nvim_set_hl(0, "FzfLuaPreviewBorder", { fg = bar })
-end
-
-set_fzf_hl()
-vim.api.nvim_create_autocmd("ColorScheme", {
-	group = vim.api.nvim_create_augroup("cg/fzf_hl", { clear = true }),
-	callback = set_fzf_hl,
-})
-
----Set up fzf-lua. Called once per session by `lib.lazy`, after fzf-lua is
----loaded; the setup needs the module, so it cannot run as a `configure`.
-function M.after()
-	local opts = make_opts()
-
-	-- The profile goes first, so every key in `opts` overrides it.
-	table.insert(opts, 1, { "ivy", "hide" })
-
-	local fzf_lua = require("fzf-lua")
-	fzf_lua.setup(opts)
+	})
 
 	fzf_lua.register_ui_select()
 end
@@ -205,26 +164,18 @@ local function fzf()
 	return require("fzf-lua")
 end
 
+---Return a keymap callback that opens the file picker in `dir`.
+---@param dir string
+---@return fun()
+local function files_in(dir)
+	return function() fzf().files({ cwd = vim.fn.expand(dir) }) end
+end
+
 local km = vim.keymap.set
 
-km(
-	"n",
-	"<leader>fr",
-	function() fzf().files({ cwd = vim.fn.expand("~/dev/repos/studies") }) end,
-	{ desc = "Fzf: find files in ~/dev/repos/studies/" }
-)
-km(
-	"n",
-	"<leader>fn",
-	function() fzf().files({ cwd = vim.fn.expand("~/dotfiles/nvim") }) end,
-	{ desc = "Fzf: find files in ~/dotfiles/nvim" }
-)
-km(
-	"n",
-	"<leader>fd",
-	function() fzf().files({ cwd = vim.fn.expand("%:p:h") }) end,
-	{ desc = "Fzf: find files in the current buffer's directory" }
-)
+km("n", "<leader>fr", files_in("~/dev/repos/studies"), { desc = "Fzf: find files in ~/dev/repos/studies/" })
+km("n", "<leader>fn", files_in("~/dotfiles/nvim"), { desc = "Fzf: find files in ~/dotfiles/nvim" })
+km("n", "<leader>fd", files_in("%:p:h"), { desc = "Fzf: find files in the current buffer's directory" })
 km("n", "<leader>fg", function() fzf().live_grep({ rg_glob = true }) end, { desc = "Fzf: live grep in cwd" })
 km("n", "<leader>ff", function() fzf().files() end, { desc = "Fzf: find files in cwd" })
 km("n", "<leader>fo", function() fzf().oldfiles() end, { desc = "Fzf: reopen recently edited files" })
