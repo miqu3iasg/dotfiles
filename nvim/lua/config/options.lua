@@ -34,7 +34,7 @@ vim.opt.smartcase = true -- Case-sensitive only when the pattern has uppercase.
 vim.opt.inccommand = "nosplit"
 vim.opt.wildignorecase = true
 vim.opt.wildignore:append({ "*/.git/*", "*/node_modules/*", "*/target/*", "*/dist/*" })
-vim.opt.completeopt = "menuone,noselect"
+vim.opt.completeopt = "menuone,noselect,fuzzy,popup"
 
 vim.opt.path:append("**") -- Makes `:find` and `gf` recursive.
 vim.opt.wildmenu = true
