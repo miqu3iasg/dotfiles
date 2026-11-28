@@ -6,12 +6,15 @@
 -- The vault is `$ARCANUM_DIR`, or `~/dev/arcanum` when unset. Only `.md`
 -- files directly in its root are notes.
 --
--- The pickers and the search run on fzf-lua, which needs fzf and ripgrep.
+-- The search (`:NotesFiles`, `:NotesGrep`) runs on fzf-lua, which needs fzf
+-- and ripgrep. Note creation and template insertion use command line
+-- prompts with completion instead.
 --
 -- $ sudo pacman -S fzf ripgrep
 --
 -- See: doc/modules.md
 -- See: lua/plugins/markdown.lua
+-- See: lua/config/keymaps/files.lua
 -- See: ~/dev/arcanum/README.md
 
 local M = {}
@@ -28,32 +31,6 @@ local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
 ---Valid note types; `draft` is provisional and deliberately not part of them
 ---@type string[]
 local TYPES = { "script", "snippet", "doc", "bug", "adr", "idea", "content" }
-
----Short description of each note type, shown in the picker header
----@type table<string, string>
-local TYPE_HELP = {
-	script = "automation script",
-	snippet = "reusable code",
-	doc = "documentation",
-	bug = "coding error",
-	adr = "technical decision note",
-	idea = "idea to explore",
-	content = "content draft",
-}
-
----Build the picker header from the given names that have a description
----Names without one, such as generic templates, are left out
----@param types string[]
----@return string header `<enter> accept | type (description) | ...`
-local function types_header(types)
-	local parts = { "<enter> accept" }
-	for _, t in ipairs(types) do
-		if TYPE_HELP[t] then
-			table.insert(parts, ("%s (%s)"):format(t, TYPE_HELP[t]))
-		end
-	end
-	return table.concat(parts, " | ")
-end
 
 ---Accented characters mapped to their ASCII fold, built from `base = "chars"` groups
 ---@type table<string, string>
@@ -500,17 +477,6 @@ end
 
 -- Templates in an existing note
 
----Check for a Markdown buffer backed by a file on disk
----@param buf integer
----@return boolean is_markdown
-local function is_markdown_buf(buf)
-	if vim.bo[buf].buftype ~= "" or vim.bo[buf].filetype ~= "markdown" then
-		return false
-	end
-	local path = vim.api.nvim_buf_get_name(buf)
-	return path ~= "" and uv.fs_stat(path) ~= nil
-end
-
 ---Derive a title from a note file name
 ---Use the slug when the name has one, and the whole name otherwise
 ---@param name string file name, without directory
@@ -562,60 +528,77 @@ local function insert_template(buf, name)
 	vim.api.nvim_buf_set_lines(buf, 0, old_end, false, fm)
 end
 
--- Pickers
+-- Prompts
 
----Pick an item in fzf-lua, or in `vim.ui.select` when fzf-lua is missing
----Cancelling calls nothing
----@param items string[]
----@param prompt string
----@param on_choice fun(item: string)
----@param header? string text above the list
-local function pick(items, prompt, on_choice, header)
-	-- The same forced load as `require_fzf`, kept apart so that a missing
-	-- fzf-lua falls back to `vim.ui.select` instead of failing.
-	local ok, fzf = pcall(function()
-		require("lib.lazy").load("fzf-lua")
-		return require("fzf-lua")
-	end)
-	if not ok then
-		vim.ui.select(items, { prompt = prompt }, function(item)
-			if item then
-				on_choice(item)
-			end
-		end)
-		return
-	end
-	fzf.fzf_exec(items, {
-		prompt = prompt .. ": ",
-		header = header,
-		fzf_opts = {
-			["--layout"] = "default",
-			["--info"] = "inline-right", -- match counter on the prompt line
-			["--cycle"] = true, -- wrap around at the ends of the list
-			["--no-scrollbar"] = true,
-			["--tiebreak"] = "index", -- ties follow the order of the list
-		},
-		fzf_colors = { ["header"] = { "fg", "Comment" } },
-		winopts = {
-			height = 0.20,
-			width = 1.0,
-			row = 1.0,
-			col = 0.0,
-			border = { "", "─", "", "", "", "", "", "" },
-			backdrop = false,
-		},
-		actions = {
-			["default"] = function(selected)
-				if selected and selected[1] then
-					on_choice(selected[1])
-				end
-			end,
-		},
-	})
+---Sentinel returned by `input()` when the prompt is cancelled
+local CANCEL = "\1<cancel>"
+
+---Candidates offered by the prompt that is currently open
+---@type string[]
+local complete_items = {}
+
+---Completion function of the prompts, called by Vim through `v:lua`
+---`customlist` does not filter, so the prefix match is done here
+---@param lead string text typed so far
+---@return string[] matches
+function _G.NotesPromptComplete(lead)
+	lead = lead:lower()
+	return vim.tbl_filter(function(item) return vim.startswith(item:lower(), lead) end, complete_items)
 end
 
+---Read a line on the command line, with completion when `items` is given
+---The prompt starts empty, and `<Tab>` opens the completion menu
+---@param prompt string full prompt text, with the trailing colon
+---@param items? string[] completion candidates
+---@return string? answer nil when cancelled, `""` when left empty
+local function ask(prompt, items)
+	complete_items = items or {}
+	local ok, result = pcall(vim.fn.input, {
+		prompt = prompt,
+		default = "",
+		completion = items and "customlist,v:lua.NotesPromptComplete" or nil,
+		cancelreturn = CANCEL,
+	})
+	vim.cmd("redraw")
+	complete_items = {}
+
+	if not ok or result == CANCEL then
+		print("Quit")
+		return nil
+	end
+	return result
+end
+
+---Ask for one of `items`, asking again on an unknown answer
+---An unambiguous prefix is accepted, so `sn<CR>` picks `snippet`
+---@param prompt string full prompt text, with the trailing colon
+---@param items string[]
+---@return string? item nil when cancelled
+local function choose(prompt, items)
+	while true do
+		local answer = ask(prompt, items)
+		if answer == nil then
+			return nil
+		end
+		answer = vim.trim(answer)
+		if vim.list_contains(items, answer) then
+			return answer
+		end
+		local matches = vim.tbl_filter(function(item) return answer ~= "" and vim.startswith(item, answer) end, items)
+		if #matches == 1 then
+			return matches[1]
+		end
+		notify(("Unknown choice: %q"):format(answer), WARN)
+	end
+end
+
+---Join names for a prompt: `script | snippet | doc`
+---@param items string[]
+---@return string
+local function options(items) return table.concat(items, " | ") end
+
 ---Create a classified note, picking its type and asking for an optional title
----Cancelling at any step creates nothing
+---Cancelling at any step creates nothing; an empty title creates an untitled note
 function M.new_note()
 	if not require_vault() then
 		return
@@ -624,40 +607,43 @@ function M.new_note()
 	if #types == 0 then
 		return notify("No templates found in " .. template_dir(), WARN)
 	end
-	pick(types, "Type", function(type_)
-		-- Let the picker close before the title prompt opens.
-		vim.schedule(function()
-			vim.ui.input({ prompt = "Title (optional): " }, function(title)
-				if title == nil then
-					return
-				end
-				local path, err = M.create(type_, title)
-				if not path then
-					return notify(err --[[@as string]], ERROR)
-				end
-				open(path)
-			end)
-		end)
-	end, types_header(types))
+
+	local type_ = choose(("Note type (%s): "):format(options(types)), types)
+	if not type_ then
+		return
+	end
+
+	local title = ask("Note title, empty for none: ")
+	if title == nil then
+		return
+	end
+
+	local path, err = M.create(type_, title)
+	if not path then
+		return notify(err --[[@as string]], ERROR)
+	end
+	open(path)
 end
 
----Pick a template and insert it into the current Markdown file
+---Pick a template and insert it into the current Markdown buffer
+---The buffer needs a name but not a file on disk, so a new unsaved note works
 function M.template()
 	local buf = vim.api.nvim_get_current_buf()
-	if not is_markdown_buf(buf) then
-		return notify("Not a Markdown file", WARN)
+	if vim.bo[buf].buftype ~= "" or vim.bo[buf].filetype ~= "markdown" then
+		return notify("Not a Markdown buffer (filetype: " .. vim.bo[buf].filetype .. ")", WARN)
+	end
+	if vim.api.nvim_buf_get_name(buf) == "" then
+		return notify("Save the buffer first so it has a name", WARN)
 	end
 	local names = template_choices()
 	if #names == 0 then
 		return notify("No templates found in " .. template_dir(), WARN)
 	end
-	pick(names, "Insert template", function(name)
-		vim.schedule(function()
-			if vim.api.nvim_buf_is_valid(buf) then
-				insert_template(buf, name)
-			end
-		end)
-	end, types_header(names))
+
+	local name = choose(("Template (%s): "):format(options(names)), names)
+	if name and vim.api.nvim_buf_is_valid(buf) then
+		insert_template(buf, name)
+	end
 end
 
 -- Search
@@ -750,9 +736,8 @@ end
 function M.setup()
 	local cmd = vim.api.nvim_create_user_command
 
-	-- TODO: refactor this to use command line, like in lua/config/keymaps/files.lua.
-	cmd("NotesNew", function() M.new_note() end, { desc = "Notes: new note, picks the type and asks for a title" })
-	cmd("NotesTemplate", function() M.template() end, { desc = "Notes: insert a picked template into the note" })
+	cmd("NotesNew", function() M.new_note() end, { desc = "Notes: new note, asks for the type and an optional title" })
+	cmd("NotesTemplate", function() M.template() end, { desc = "Notes: insert a template into the note" })
 	cmd("NotesDraft", function() M.new_draft() end, { desc = "Notes: quick draft" })
 	cmd("NotesFiles", M.find_files, { desc = "Notes: find notes by name" })
 	cmd("NotesGrep", M.grep, { desc = "Notes: search note contents" })
