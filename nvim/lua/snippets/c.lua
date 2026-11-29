@@ -11,6 +11,16 @@ local ls = require("luasnip")
 local s = ls.snippet
 local t = ls.text_node
 local i = ls.insert_node
+local f = ls.function_node
+local d = ls.dynamic_node
+local h = require("lib.headers")
+local build_header = h.build_header
+local headers = h.headers
+
+---Function name extracted from a pasted signature like `int twoSum(int *nums) {`.
+---@param args table
+---@return string
+local function function_name(args) return (args[1][1] or ""):match("([%w_]+)%s*%(") or "solve" end
 
 return {
 	-- Minimal C program with an int main(void) entry point.
@@ -26,20 +36,35 @@ return {
 	}),
 
 	-- Solution scaffold for practice problems (LeetCode, Kattis, etc.).
-	-- Provides a solve function and an int main that calls it and prints the
-	-- result. The main function can be removed when the judge provides its own
-	-- driver code.
 	s("sol", {
-		t({ "#include <stdio.h>", "", "" }),
-		i(1, "int"),
-		t(" solve("),
-		i(2, "int n"),
-		t({ ") {", "\t" }),
+		d(1, build_header(headers.lhead), {}),
+		t({
+			"#ifdef LOCAL",
+			'#include "algo/debug.h"',
+			"#else",
+			"#define debug(...) ((void)0)",
+			"#define debug_arr(...) ((void)0)",
+			"#endif",
+			"",
+			"",
+		}),
+		i(2, "int solve(int n) {"),
+		t({ "", "\t" }),
 		i(3, "// TODO: implement"),
-		t({ "", "}", "", "int main(void) {" }),
-		t({ "", '\tprintf("%d\\n", solve(' }),
+		t({
+			"",
+			"}",
+			"",
+			"#ifdef LOCAL",
+			"#include <stdio.h>",
+			"",
+			"int main(void) {",
+			'\tprintf("%d\\n", ',
+		}),
+		f(function_name, { 2 }),
+		t("("),
 		i(4, "/* args */"),
-		t({ "));", "\treturn 0;", "}" }),
+		t({ "));", "\treturn 0;", "}", "#endif" }),
 		i(0),
 	}),
 
