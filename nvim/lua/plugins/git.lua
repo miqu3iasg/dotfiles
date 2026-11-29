@@ -3,8 +3,7 @@
 -- Git inside Neovim, through vim-fugitive for repository operations and
 -- gitsigns.nvim for hunk-level changes.
 --
--- Destructive remote operations are left to the terminal, and `:GBrowse`
--- needs vim-rhubarb.
+-- Destructive remote operations are left to the terminal.
 --
 -- Git comes from the distribution.
 --
@@ -41,9 +40,7 @@ end
 ---Open `git log` in a new tab, ported from bruhtus dotfiles
 --- See: https://github.com/bruhtus/dotfiles/blob/master/.vim/after/autoload/enable/fugitive_log.vim
 ---@param args string
-local function git_log(args)
-	vim.cmd(("-tab Git log %s %s"):format(log_format, args))
-end
+local function git_log(args) vim.cmd(("-tab Git log %s %s"):format(log_format, args)) end
 
 ---Return the line range of the function or method enclosing the cursor, via
 ---treesitter, so it does not depend on git knowing the filetype
@@ -108,9 +105,7 @@ end
 vim.api.nvim_create_autocmd("FileType", {
 	group = vim.api.nvim_create_augroup("GitFugitiveBlame", { clear = true }),
 	pattern = "fugitiveblame",
-	callback = function()
-		vim.cmd("vertical resize 45")
-	end,
+	callback = function() vim.cmd("vertical resize 45") end,
 })
 
 require("modules.close_view").setup()
@@ -133,9 +128,6 @@ map("n", "<leader>gd", "<cmd>silent Gvdiffsplit<cr>", "Diff against index")
 map("n", "<leader>gh", "<cmd>silent Gvdiffsplit HEAD<cr>", "Diff against HEAD")
 map("n", "<leader>gb", "<cmd>silent Git blame<cr>", "Git blame")
 map("n", "<leader>ge", "<cmd>.Git blame<cr>", "Git blame (line)")
-
-map("n", "<leader>gw", "<cmd>GBrowse<cr>", "Open file in browser")
-map("x", "<leader>gw", ":GBrowse<cr>", "Open selection in browser")
 
 -- In the 3-way diff, `//2` is the target (ours) and `//3` is the merge
 -- (theirs). Only the entry point uses the leader, so picking a side stays quick.
@@ -161,9 +153,7 @@ require("gitsigns").setup({
 		---@param lhs string
 		---@param rhs string|function
 		---@param desc string
-		local function bmap(mode, lhs, rhs, desc)
-			keys.map(mode, lhs, rhs, desc, { buffer = bufnr })
-		end
+		local function bmap(mode, lhs, rhs, desc) keys.map(mode, lhs, rhs, desc, { buffer = bufnr }) end
 
 		---Navigate hunks, falling back to the native diff motions in diff mode
 		---@param direction "next"|"prev"
@@ -180,18 +170,14 @@ require("gitsigns").setup({
 
 		bmap("n", "]c", nav("next"), "Next hunk")
 		bmap("n", "[c", nav("prev"), "Prev hunk")
+
 		bmap("n", "<leader>hs", gs.stage_hunk, "Stage/unstage hunk")
 		bmap("n", "<leader>hr", gs.reset_hunk, "Reset hunk")
 		bmap("n", "<leader>hp", gs.preview_hunk_inline, "Preview hunk")
 		bmap("n", "<leader>hb", gs.toggle_current_line_blame, "Toggle current line blame")
 
-		bmap("x", "<leader>hs", function()
-			gs.stage_hunk(visual_range())
-		end, "Stage/unstage selection")
-
-		bmap("x", "<leader>hr", function()
-			gs.reset_hunk(visual_range())
-		end, "Reset selection")
+		bmap("x", "<leader>hs", function() gs.stage_hunk(visual_range()) end, "Stage/unstage selection")
+		bmap("x", "<leader>hr", function() gs.reset_hunk(visual_range()) end, "Reset selection")
 
 		bmap("n", "<leader>hd", function()
 			diff_overlay = not diff_overlay
