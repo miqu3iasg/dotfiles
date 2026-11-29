@@ -32,6 +32,9 @@ local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
 ---@type string[]
 local TYPES = { "script", "snippet", "doc", "bug", "adr", "idea", "content" }
 
+---Provisional type: no template, created with a built-in frontmatter
+local DRAFT = "draft"
+
 ---Accented characters mapped to their ASCII fold, built from `base = "chars"` groups
 ---@type table<string, string>
 local ACCENTS = {}
@@ -147,7 +150,7 @@ function M.parse_name(name)
 		return { type = "daily", ts = daily .. "-000000" }
 	end
 	local type_, ts = name:match("^(%a+)%-(%d%d%d%d%d%d%d%d%-%d%d%d%d%d%d)")
-	if type_ and (type_ == "draft" or vim.list_contains(TYPES, type_)) then
+	if type_ and (type_ == DRAFT or vim.list_contains(TYPES, type_)) then
 		return { type = type_, ts = ts }
 	end
 end
@@ -362,48 +365,68 @@ end
 ---@param path string
 local function open(path) vim.cmd.edit(vim.fn.fnameescape(path)) end
 
----Create a classified note from its template
+---Build the content of a draft: a frontmatter and an empty body
+---Drafts have no template on disk, so this is their only source
+---@param iso string ISO timestamp for `date`
+---@return string content
+local function draft_content(iso)
+	return ("---\nid: %s\ndescription:\naliases: []\ndate: %s\n---\n\n"):format(uuid(), iso)
+end
+
+---Open a draft with the cursor at the end, in insert mode
+---@param path string
+local function open_draft(path)
+	open(path)
+	vim.cmd("normal! G")
+	vim.cmd.startinsert()
+end
+
+---Create a classified note from its template, or a draft from the built-in frontmatter
 ---Return nil and a message when the type is invalid, the template is missing or the file exists, writing nothing
----@param type_ string note type, one of `TYPES`
+---@param type_ string note type, one of `TYPES` or `draft`
 ---@param title? string
 ---@return string? path
 ---@return string? err
 function M.create(type_, title)
-	if not vim.list_contains(TYPES, type_) then
+	local is_draft = type_ == DRAFT
+	if not is_draft and not vim.list_contains(TYPES, type_) then
 		return nil, "Invalid type: " .. tostring(type_)
 	end
-	local template, err = read_template(type_)
-	if not template then
-		return nil, err
+
+	local template
+	if not is_draft then
+		local terr
+		template, terr = read_template(type_)
+		if not template then
+			return nil, terr
+		end
 	end
+
 	local ts, iso = now()
 	title = vim.trim(title or "")
 	local slug = M.slugify(title)
 	local name = type_ .. "-" .. ts .. (slug ~= "" and "-" .. slug or "") .. ".md"
 	local path = vault_dir() .. "/" .. name
-	local ok, werr = write_new(path, render(template, { title = title, date = iso }))
+	local content = is_draft and draft_content(iso) or render(template, { title = title, date = iso })
+	local ok, werr = write_new(path, content)
 	if not ok then
 		return nil, "Could not create " .. path .. ": " .. tostring(werr)
 	end
 	return path
 end
 
----Create and open a draft in insert mode, with no prompts
-function M.new_draft()
-	local dir = require_vault()
-	if not dir then
+---Create and open a draft in insert mode
+---Without a title there are no prompts, and the draft is left untitled
+---@param title? string
+function M.new_draft(title)
+	if not require_vault() then
 		return
 	end
-	local ts, iso = now()
-	local path = ("%s/draft-%s.md"):format(dir, ts)
-	local fm = ("---\nid: %s\ndescription:\naliases: []\ndate: %s\n---\n\n"):format(uuid(), iso)
-	local ok, err = write_new(path, fm)
-	if not ok then
-		return notify("Could not create " .. path .. ": " .. tostring(err), ERROR)
+	local path, err = M.create(DRAFT, title)
+	if not path then
+		return notify(err --[[@as string]], ERROR)
 	end
-	open(path)
-	vim.cmd("normal! G")
-	vim.cmd.startinsert()
+	open_draft(path)
 end
 
 ---Return the compact date of the day `offset` days from today
@@ -597,16 +620,15 @@ end
 ---@return string
 local function options(items) return table.concat(items, " | ") end
 
----Create a classified note, picking its type and asking for an optional title
+---Create a note, picking its type and asking for an optional title
+---The types are the typed templates of the vault plus `draft`, which needs no template
 ---Cancelling at any step creates nothing; an empty title creates an untitled note
 function M.new_note()
 	if not require_vault() then
 		return
 	end
 	local types = M.template_names(true)
-	if #types == 0 then
-		return notify("No templates found in " .. template_dir(), WARN)
-	end
+	types[#types + 1] = DRAFT
 
 	local type_ = choose(("Note type (%s): "):format(options(types)), types)
 	if not type_ then
@@ -622,7 +644,11 @@ function M.new_note()
 	if not path then
 		return notify(err --[[@as string]], ERROR)
 	end
-	open(path)
+	if type_ == DRAFT then
+		open_draft(path)
+	else
+		open(path)
+	end
 end
 
 ---Pick a template and insert it into the current Markdown buffer
@@ -736,9 +762,14 @@ end
 function M.setup()
 	local cmd = vim.api.nvim_create_user_command
 
-	cmd("NotesNew", function() M.new_note() end, { desc = "Notes: new note, asks for the type and an optional title" })
+	cmd("NotesNew", function() M.new_note() end, {
+		desc = "Notes: new note, asks for the type (including draft) and an optional title",
+	})
 	cmd("NotesTemplate", function() M.template() end, { desc = "Notes: insert a template into the note" })
-	cmd("NotesDraft", function() M.new_draft() end, { desc = "Notes: quick draft" })
+	cmd("NotesDraft", function(o) M.new_draft(o.args) end, {
+		nargs = "*",
+		desc = "Notes: quick draft, optional title as argument, no prompts",
+	})
 	cmd("NotesFiles", M.find_files, { desc = "Notes: find notes by name" })
 	cmd("NotesGrep", M.grep, { desc = "Notes: search note contents" })
 	cmd("NotesLast", M.last, { desc = "Notes: reopen the last note" })
