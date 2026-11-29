@@ -48,7 +48,7 @@ local DEFAULT_COMMAND = {
 	["*"] = "make -k ",
 	python = "python -u -X dev %",
 	lua = "lua %",
-	c = "cc -Wall -Wextra -g -o %:r.out % && ./%:r.out",
+	c = "cc -Wall -Wextra -g -DLOCAL -I$HOME/dev/scripts -o %:r.out % && ./%:r.out",
 	cpp = "c++ -std = c++23 -Wall -Wextra -g -o %:r.out % && ./%:r.out",
 	java = "javac -Xlint:all -d out % && java -ea -cp out %:t:r",
 	javascript = "node --enable-source-maps --trace-warnings %",
