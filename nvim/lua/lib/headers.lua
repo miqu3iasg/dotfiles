@@ -24,6 +24,10 @@ local M = {}
 ---@return string
 local function get_date() return os.date("%Y-%m-%d") end
 
+---Current date and time as dd/mm/yyyy hh:mm:ss, used in the compact headers.
+---@return string
+local function get_datetime() return os.date("%d/%m/%Y %H:%M:%S") end
+
 ---Current year, used in copyright notices.
 ---@return string
 local function get_year() return os.date("%Y") end
@@ -217,6 +221,9 @@ end
 -- at the level of the header fields.
 local USAGE_INDENT = "  "
 local USAGE_NOTE_INDENT = "    "
+
+-- Indent of the entries of the compact headers, relative to the comment prefix.
+local COMPACT_INDENT = "    "
 
 -- Pads a usage label so the commands line up in a column.
 ---@param text string
@@ -632,6 +639,56 @@ function H.line(prefix, placeholder, use_clipboard)
 	end
 end
 
+-- Compact headers: a leading SPDX line comment above a block of indented
+-- entries. The leading line must be the first field, since it ends with a line
+-- break and the next field opens the block.
+
+-- SPDX identifier on its own line comment, before the block opener, with a
+-- fixed license and no tab stop. Uses the single-line comment symbol, even when
+-- the block that follows is a block comment.
+---@param license string SPDX license identifier.
+---@return HeaderField
+function H.spdx_leading(license)
+	return function(ctx) ctx.add(t({ line_comment_sym(ctx.ft) .. " SPDX-License-Identifier: " .. license, "" })) end
+end
+
+-- Author entry of the compact headers, with fixed text and no tab stop. It
+-- opens the block, so it follows `H.spdx_leading`.
+---@param text? string Default author line.
+---@return HeaderField
+function H.compact_author(text)
+	return function(ctx)
+		local author = text or "Miquéias Alves Medeiros <https://github.com/miqu3iasg>"
+		open_and_first_line(ctx.add, ctx.style, COMPACT_INDENT .. "author:  " .. author)
+	end
+end
+
+-- Creation date and time entry of the compact headers, formatted as
+-- dd/mm/yyyy hh:mm:ss.
+---@return HeaderField
+function H.compact_created()
+	return function(ctx)
+		ctx.add(t({ "", wrap(ctx.style, COMPACT_INDENT .. "created: ") }))
+		ctx.add(f(get_datetime, {}))
+	end
+end
+
+-- Problem link entry of the compact headers. The URL is fixed text, taken from
+-- the clipboard when it holds one and otherwise from `default`, and the empty
+-- tab stop right after it leaves the cursor at the end of the URL, ready to
+-- type the slug.
+---@param default string URL used when the clipboard holds no URL.
+---@return HeaderField
+function H.problem_link(default)
+	return function(ctx)
+		local clip = M.get_clipboard()
+		local url = clip:match("^https?://") and clip or default
+		ctx.add(t({ "", line_prefix(ctx.style) .. COMPACT_INDENT .. url }))
+		ctx.add(i(ctx.idx))
+		ctx.idx = ctx.idx + 1
+	end
+end
+
 -- Header specs. The field order matches the rendered header.
 local headers = {
 	-- `head`: File, Author, Created, Description, license line.
@@ -679,14 +736,15 @@ local headers = {
 		H.spdx("AGPL-3.0-only"),
 		H.copyright("."),
 	},
-	-- `lhead`: minimal LeetCode header. Git already records author and date,
-	-- so only the title, the link (from the clipboard), the topics and the
-	-- license remain. Three tab stops.
+	-- `lhead`: compact LeetCode header: the SPDX line above a block with the
+	-- author, the creation date and time, and the problem link. The link comes
+	-- from the clipboard when it holds a URL, and the single tab stop leaves
+	-- the cursor right after it, ready for the slug.
 	lhead = {
-		H.title("number. Problem Title (Difficulty)"),
-		H.line("", "https://leetcode.com/problems/problem-slug/", true),
-		H.line("Topics: ", "Topic 1, Topic 2"),
-		H.spdx_fixed("AGPL-3.0-only"),
+		H.spdx_leading("AGPL-3.0-only"),
+		H.compact_author(),
+		H.compact_created(),
+		H.problem_link("https://leetcode.com/problems/"),
 	},
 }
 
@@ -787,6 +845,7 @@ end
 
 -- Exported API. The consumers destructure into locals with the original names.
 M.get_date = get_date
+M.get_datetime = get_datetime
 M.get_year = get_year
 M.get_filename = get_filename
 M.get_relpath = get_relpath
