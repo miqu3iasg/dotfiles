@@ -42,10 +42,22 @@ end
 local rg_globs = join('-g "!%s"')
 local fd_excludes = join("--exclude %s")
 
+local function set_bar_hl()
+	local cl = vim.api.nvim_get_hl(0, { name = "CursorLine", link = false })
+	local bg = cl.bg or vim.api.nvim_get_hl(0, { name = "Visual", link = false }).bg
+	vim.api.nvim_set_hl(0, "FzfBar", { fg = bg, bg = bg })
+end
+
 ---Set up fzf-lua. Called once per session by `lib.lazy`, after fzf-lua is
 ---loaded; the setup needs the module, so it cannot run as a `configure`.
 function M.after()
 	local fzf_lua = require("fzf-lua")
+
+	set_bar_hl()
+	vim.api.nvim_create_autocmd("ColorScheme", {
+		group = vim.api.nvim_create_augroup("FzfBar", { clear = true }),
+		callback = set_bar_hl,
+	})
 
 	fzf_lua.setup({
 		-- A built-in base profile goes first, so every key below overrides it.
@@ -69,7 +81,19 @@ function M.after()
 				scrollbar = false,
 				layout = "vertical",
 				vertical = "down:70%",
+				winopts = {
+					number = false,
+					relativenumber = false,
+					signcolumn = "no",
+					foldcolumn = "0",
+					cursorline = false,
+				},
 			},
+		},
+
+		hls = {
+			border = "FzfBar",
+			preview_border = "FzfBar",
 		},
 
 		defaults = {
@@ -84,8 +108,6 @@ function M.after()
 			["--no-scrollbar"] = true,
 			["--no-separator"] = true,
 			["--history"] = vim.fn.stdpath("data") .. "/fzf_history",
-			-- ["--header"] = ":: C-g cancel  C-n/C-p move  M-n/M-p history  C-q select all  C-x split  C-t tab",
-			-- ["--header-border"] = "none",
 		},
 
 		fzf_colors = {
@@ -126,8 +148,6 @@ function M.after()
 				["ctrl-g"] = "abort",
 				["ctrl-n"] = "down",
 				["ctrl-p"] = "up",
-				["alt-n"] = "next-history",
-				["alt-p"] = "previous-history",
 				["ctrl-k"] = "kill-line",
 				["ctrl-z"] = "abort",
 				["ctrl-u"] = "unix-line-discard",
@@ -183,6 +203,7 @@ km("n", "<leader>fw", function() fzf().grep_cword() end, { desc = "Fzf: grep the
 km("v", "<leader>fw", function() fzf().grep_visual() end, { desc = "Fzf: grep the visual selection" })
 km("n", "<leader>fc", function() fzf().resume() end, { desc = "Fzf: resume the last picker" })
 km("n", "<leader>fb", function() fzf().buffers() end, { desc = "Fzf: switch buffer" })
+km("n", "<leader>fh", function() fzf().helptags() end, { desc = "Fzf: Grep help tags" })
 
 -- Notes buffers also trigger the load, so the obsidian picker resolves before
 -- any picker was opened.
