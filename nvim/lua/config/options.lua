@@ -34,13 +34,13 @@ vim.opt.smartcase = true -- Case-sensitive only when the pattern has uppercase.
 vim.opt.inccommand = "nosplit"
 vim.opt.wildignorecase = true
 vim.opt.wildignore:append({ "*/.git/*", "*/node_modules/*", "*/target/*", "*/dist/*" })
-vim.opt.completeopt = "menuone,noselect,fuzzy,popup"
+vim.opt.completeopt = "menuone,noselect,fuzzy,menu"
 
 vim.opt.path:append("**") -- Makes `:find` and `gf` recursive.
 vim.opt.wildmenu = true
--- Tab completes the common prefix and lists the matches without stealing the
--- typed text, and Enter accepts the text, like `find-file` in Emacs.
-vim.opt.wildmode = "noselect:longest:full,full"
+-- Tab inserts the best fuzzy match right away and opens the menu; further
+-- Tabs cycle through the others.
+vim.opt.wildmode = "full"
 vim.opt.wildoptions = "pum,fuzzy"
 vim.opt.pumheight = 15
 
