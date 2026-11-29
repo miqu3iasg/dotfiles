@@ -126,7 +126,6 @@ return {
 		t({
 			"",
 			" *",
-			" * @author Miquéias Alves Medeiros",
 			" * @version 1.0",
 			" */",
 			"class Solution {",
