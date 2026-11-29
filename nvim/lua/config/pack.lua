@@ -66,9 +66,6 @@ vim.pack.add({
 	-- Git wrapper for staging, committing, diffing and blaming.
 	{ src = "https://github.com/tpope/vim-fugitive" },
 
-	-- Opens the current file, selection or line on GitHub in the browser.
-	{ src = "https://github.com/tpope/vim-rhubarb" },
-
 	-- Git change markers in the buffer, with hunk staging, preview and blame.
 	{ src = "https://github.com/lewis6991/gitsigns.nvim" },
 
