@@ -42,23 +42,10 @@ end
 local rg_globs = join('-g "!%s"')
 local fd_excludes = join("--exclude %s")
 
-local function set_bar_hl()
-	local cl = vim.api.nvim_get_hl(0, { name = "CursorLine", link = false })
-	local bg = cl.bg or vim.api.nvim_get_hl(0, { name = "Visual", link = false }).bg
-	vim.api.nvim_set_hl(0, "FzfBar", { fg = bg, bg = bg })
-end
-
 ---Set up fzf-lua. Called once per session by `lib.lazy`, after fzf-lua is
 ---loaded; the setup needs the module, so it cannot run as a `configure`.
 function M.after()
 	local fzf_lua = require("fzf-lua")
-
-	set_bar_hl()
-	vim.api.nvim_create_autocmd("ColorScheme", {
-		group = vim.api.nvim_create_augroup("FzfBar", { clear = true }),
-		callback = set_bar_hl,
-	})
-
 	fzf_lua.setup({
 		-- A built-in base profile goes first, so every key below overrides it.
 		{ "ivy", "hide" },
@@ -67,20 +54,18 @@ function M.after()
 			fullscreen = true,
 			title = false,
 			title_flags = false,
-
 			on_create = function(e)
 				if e.winid and vim.api.nvim_win_is_valid(e.winid) then
 					vim.api.nvim_win_set_config(e.winid, { title = "" })
 				end
 			end,
-
 			preview = {
 				hidden = false,
 				title = false,
 				wrap = true,
 				scrollbar = false,
-				layout = "vertical",
-				vertical = "up:70%",
+				layout = "horizontal",
+				horizontal = "right:60%",
 				winopts = {
 					number = false,
 					relativenumber = false,
@@ -90,17 +75,7 @@ function M.after()
 				},
 			},
 		},
-
-		hls = {
-			border = "FzfBar",
-			preview_border = "FzfBar",
-		},
-
-		defaults = {
-			file_icons = false,
-			git_icons = false,
-		},
-
+		defaults = { file_icons = false, git_icons = false },
 		fzf_opts = {
 			["--info"] = "hidden",
 			["--highlight-line"] = true,
@@ -109,7 +84,6 @@ function M.after()
 			["--no-separator"] = true,
 			["--history"] = vim.fn.stdpath("data") .. "/fzf_history",
 		},
-
 		fzf_colors = {
 			["bg+"] = { "bg", "CursorLine" },
 			["fg+"] = { "fg", "Normal" },
@@ -121,14 +95,12 @@ function M.after()
 			["hl"] = { "fg", "Special", "bold", "underline" },
 			["hl+"] = { "fg", "Special", "bold", "underline" },
 		},
-
 		previewers = {
 			builtin = {
 				title = false,
 				treesitter = { enabled = true },
 			},
 		},
-
 		-- Bind tables replace the fzf-lua defaults instead of merging with
 		-- them, so `enter` and `ctrl-t` must be listed here too.
 		actions = {
@@ -138,7 +110,6 @@ function M.after()
 				["ctrl-x"] = fzf_lua.actions.file_split,
 			},
 		},
-
 		keymap = {
 			builtin = {
 				["<C-f>"] = "preview-page-down",
@@ -159,7 +130,6 @@ function M.after()
 			fd_opts = "--color=never --hidden --type f --type l " .. fd_excludes,
 			fzf_opts = { ["--exact"] = true },
 		},
-
 		-- The line and column fields are hidden from the results.
 		grep = {
 			prompt = "Ripgrep: ",
@@ -172,7 +142,6 @@ function M.after()
 			},
 		},
 	})
-
 	fzf_lua.register_ui_select()
 end
 
