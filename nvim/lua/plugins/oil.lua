@@ -12,6 +12,8 @@
 
 local oil = require("oil")
 
+local keys = require("lib.keys")
+
 -- Viewer app by extension. `gx` opens the entry with the matching app, or
 -- with the system default.
 ---@type table<string, string>
@@ -106,6 +108,4 @@ vim.api.nvim_create_autocmd("FileType", {
 	callback = function(args) vim.b[args.buf].explorer = true end,
 })
 
-vim.keymap.set("n", "go", "<CMD>Oil<CR>", { desc = "Open parent directory" })
-vim.keymap.set("n", "g~", open_home, { desc = "Open home directory" })
-vim.keymap.set("n", "g.", open_cwd, { desc = "Open cwd" })
+keys.map("n", "go", "<CMD>Oil<CR>", "Open parent directory")
