@@ -88,9 +88,6 @@ vim.pack.add({
 	-- Navigation between Neovim splits and tmux panes with the same keybindings.
 	{ src = "https://github.com/christoomey/vim-tmux-navigator" },
 
-	-- Highlights color codes such as hex and rgb with their actual color.
-	{ src = "https://github.com/catgoose/nvim-colorizer.lua" },
-
 	-- Java client for the Eclipse JDT language server.
 	{ src = "https://github.com/mfussenegger/nvim-jdtls" },
 
@@ -103,6 +100,4 @@ vim.pack.add({
 	-- Label-based navigation that jumps to any visible match, with Tree-sitter selection.
 	{ src = "https://github.com/folke/flash.nvim" },
 
-	-- Render markdown notes in the browser, needed to read documentations with mermaid diagrams.
-	{ src = "https://github.com/iamcco/markdown-preview.nvim" },
 })
