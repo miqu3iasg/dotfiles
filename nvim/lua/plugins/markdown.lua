@@ -19,7 +19,7 @@ local notes = require("modules.notes")
 
 local VAULT_PATH = notes.vault()
 
-local km = vim.keymap.set
+local keys = require("lib.keys")
 
 notes.setup()
 
@@ -62,47 +62,24 @@ require("img-clip").setup({
 	},
 })
 
-vim.g.mkdp_auto_start = 0
-vim.g.mkdp_auto_close = 1
-vim.g.mkdp_refresh_slow = 0
-vim.g.mkdp_theme = "dark"
-vim.g.mkdp_filetypes = { "markdown" }
-vim.g.mkdp_echo_preview_url = 1
-vim.g.mkdp_page_title = "${name}"
+keys.map("n", "<leader>oa", notes.new_draft, "Quick draft")
+keys.map("n", "<leader>oc", notes.capture, "Capture task into TODO.md")
+keys.map("n", "<leader>on", notes.new_note, "New note (pick type and title)")
+keys.map("n", "<leader>od", notes.daily, "Open today's daily note")
+keys.map("n", "<leader>ot", notes.template, "Insert template")
+keys.map("n", "<leader>of", notes.find_files, "Find notes by name")
+keys.map("n", "<leader>og", notes.grep, "Search note contents")
+keys.map("n", "<leader>ol", notes.last, "Reopen the last note")
+keys.map("n", "<leader>ov", notes.open_vault, "Open the vault folder")
+keys.map("n", "<leader>ow", "<cmd>e ~/dev/arcanum/TODO.md<cr>", "Open TODO file")
 
--- Run this manually after installing or updating the plugin, otherwise the
--- preview stays empty; `vim.pack` cannot run it.
--- :call mkdp#util#install()
-vim.api.nvim_create_autocmd("FileType", {
-	group = vim.api.nvim_create_augroup("markdown_preview_keymap", { clear = true }),
-	pattern = "markdown",
-	callback = function()
-		km("n", "<leader>op", "<cmd>MarkdownPreviewToggle<cr>", {
-			buffer = true,
-			silent = true,
-			desc = "Toggle browser preview",
-		})
-	end,
-})
-
-km("n", "<leader>oa", notes.new_draft, { desc = "Quick draft" })
-km("n", "<leader>oc", notes.capture, { desc = "Capture task into TODO.md" })
-km("n", "<leader>on", notes.new_note, { desc = "New note (pick type and title)" })
-km("n", "<leader>od", notes.daily, { desc = "Open today's daily note" })
-km("n", "<leader>ot", notes.template, { desc = "Insert template" })
-km("n", "<leader>of", notes.find_files, { desc = "Find notes by name" })
-km("n", "<leader>og", notes.grep, { desc = "Search note contents" })
-km("n", "<leader>ol", notes.last, { desc = "Reopen the last note" })
-km("n", "<leader>ov", notes.open_vault, { desc = "Open the vault folder" })
-km("n", "<leader>ow", "<cmd>e ~/dev/arcanum/TODO.md<cr>", { desc = "Open TODO file" })
-
-km("n", "<leader>ok", function()
+keys.map("n", "<leader>ok", function()
 	notes.daily(1)
-end, { desc = "Open tomorrow's daily note" })
+end, "Open tomorrow's daily note")
 
-km("n", "<leader>oj", function()
+keys.map("n", "<leader>oj", function()
 	notes.daily(-1)
-end, { desc = "Open yesterday's daily note" })
+end, "Open yesterday's daily note")
 
 local opts = {
 	legacy_commands = false,
