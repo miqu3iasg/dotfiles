@@ -38,37 +38,13 @@ local ai_opts = {
 }
 ai.setup(ai_opts)
 
-vim.keymap.set("n", "<c-h>", "<cmd>TmuxNavigateLeft<cr>")
-vim.keymap.set("n", "<c-j>", "<cmd>TmuxNavigateDown<cr>")
-vim.keymap.set("n", "<c-k>", "<cmd>TmuxNavigateUp<cr>")
-vim.keymap.set("n", "<c-l>", "<cmd>TmuxNavigateRight<cr>")
-vim.keymap.set("n", "<c-\\>", "<cmd>TmuxNavigatePrevious<cr>")
+local keys = require("lib.keys")
 
--- The LSP color provider fights with this plugin, so it loses.
-if vim.lsp.document_color then
-	vim.lsp.document_color.enable(false)
-end
-
-require("colorizer").setup({
-	filetypes = {
-		"css",
-		"scss",
-		"lua",
-		"vue",
-		"svelte",
-		"astro",
-		"html",
-		"javascript",
-		"javascriptreact",
-		"typescript",
-		"typescriptreact",
-	},
-	-- Color names and Tailwind classes turn every buffer into a circus.
-	user_default_options = {
-		names = false,
-		tailwind = false,
-	},
-})
+keys.map("n", "<c-h>", "<cmd>TmuxNavigateLeft<cr>", "Tmux: navigate left")
+keys.map("n", "<c-j>", "<cmd>TmuxNavigateDown<cr>", "Tmux: navigate down")
+keys.map("n", "<c-k>", "<cmd>TmuxNavigateUp<cr>", "Tmux: navigate up")
+keys.map("n", "<c-l>", "<cmd>TmuxNavigateRight<cr>", "Tmux: navigate right")
+keys.map("n", "<c-\\>", "<cmd>TmuxNavigatePrevious<cr>", "Tmux: navigate previous")
 
 local flash = require("flash")
 -- The backdrop is off because dimming the whole screen just to jump two words
@@ -91,8 +67,8 @@ flash.setup({
 	},
 })
 
-vim.keymap.set({ "n", "x", "o" }, "s", function() flash.jump() end, { desc = "Flash" })
-vim.keymap.set({ "n", "x", "o" }, "S", function() flash.treesitter() end, { desc = "Flash Treesitter" })
-vim.keymap.set("o", "r", function() flash.remote() end, { desc = "Remote Flash" })
-vim.keymap.set({ "o", "x" }, "R", function() flash.treesitter_search() end, { desc = "Treesitter Search" })
-vim.keymap.set("c", "<c-s>", function() flash.toggle() end, { desc = "Toggle Flash Search" })
+keys.map({ "n", "x", "o" }, "s", function() flash.jump() end, "Flash")
+keys.map({ "n", "x", "o" }, "S", function() flash.treesitter() end, "Flash Treesitter")
+keys.map("o", "r", function() flash.remote() end, "Remote Flash")
+keys.map({ "o", "x" }, "R", function() flash.treesitter_search() end, "Treesitter Search")
+keys.map("c", "<c-s>", function() flash.toggle() end, "Toggle Flash Search")
