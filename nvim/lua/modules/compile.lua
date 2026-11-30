@@ -37,7 +37,7 @@ M.config = {
 ---@field done boolean Finished, interrupted or replaced. Late events are ignored.
 ---@field exited boolean The process is gone (its exit callback ran).
 ---@field msg_id integer|string? Id of the progress message.
----@field reported_running boolean The "started" notification was already shown.
+---@field reported_running boolean At least one "running" report was sent; the first one skips the rate limit.
 ---@field last_report integer Timestamp (ms) of the last progress update.
 
 ---@type string
@@ -103,7 +103,10 @@ local ERRORFORMAT = table.concat({
 ---@type table<string, CompileRun>
 local running = {}
 
----@type table<string, string>
+---Last command run in a directory, remembered with the filetype it was built
+---for. `prompt` only reuses it when the current file is the same filetype, so
+---switching languages does not reuse the previous language's command.
+---@type table<string, {cmd: string, ft: string}>
 local last_command = {}
 
 ---Newest run of any directory. Only this run writes into the buffer.
@@ -139,16 +142,23 @@ local function truncate(msg)
 end
 
 ---Show the state of `run`. With progress messages the same message is updated
----in place while the command runs; otherwise it notifies once when the command
----starts and once when it finishes. The full output is always in the buffer.
+---in place while the command runs; otherwise `vim.notify` is used, throttled so
+---a fast stream does not flood the message area (or a notify plugin). Either
+---way the full output is always in the buffer, and the final status is always
+---shown.
 ---@param run CompileRun
 ---@param status "running"|"success"|"failed"|"cancel"
 ---@param msg string
 local function report(run, status, msg)
-	if status == "running" and not progress_ok then
-		if run.reported_running then
+	-- "running" updates are rate-limited so a fast output stream does not spam.
+	-- The first one (reported_running still false) always goes through, and
+	-- every final status change skips the limit entirely.
+	if status == "running" then
+		local now = vim.uv.now()
+		if run.reported_running and now - run.last_report < REPORT_INTERVAL_MS then
 			return
 		end
+		run.last_report = now
 		run.reported_running = true
 	end
 
@@ -233,6 +243,19 @@ local function context_buf()
 		return last_file_buf
 	end
 	return cur
+end
+
+---Filetype of the context buffer. A `.java` file with an empty filetype (no
+---ftplugin loaded yet) is treated as Java, so `:e Foo.java` works before
+---`filetype` detection has run.
+---@return string
+local function context_ft()
+	local buf = context_buf()
+	local ft = vim.bo[buf].filetype
+	if ft == "" and vim.api.nvim_buf_get_name(buf):match("%.java$") then
+		ft = "java"
+	end
+	return ft
 end
 
 ---Expand `%`, `%:r`, `%:t:r`, `#`, ... exactly like `:make` does.
@@ -367,13 +390,9 @@ end
 ---expanded here, see `expand`.
 ---@return string
 local function default_for_ft()
-	local buf = context_buf()
-	local ft = vim.bo[buf].filetype
-	if ft == "" and vim.api.nvim_buf_get_name(buf):match("%.java$") then
-		ft = "java"
-	end
+	local ft = context_ft()
 	if ft == "java" then
-		return java_default(buf)
+		return java_default(context_buf())
 	end
 	return DEFAULT_COMMAND[ft] or DEFAULT_COMMAND["*"] or ""
 end
@@ -585,17 +604,13 @@ local function emit(run, lines)
 	end
 	append(run, cleaned)
 
-	-- The progress message follows the last non-blank line, at a limited rate.
-	if progress_ok then
-		local now = vim.uv.now()
-		if now - run.last_report >= REPORT_INTERVAL_MS then
-			for i = #cleaned, 1, -1 do
-				if cleaned[i]:match("%S") then
-					run.last_report = now
-					report(run, "running", cleaned[i])
-					break
-				end
-			end
+	-- Live feedback follows the last non-blank line. The rate limit is applied
+	-- inside `report`, so this works with both progress messages and the
+	-- `vim.notify` fallback.
+	for i = #cleaned, 1, -1 do
+		if cleaned[i]:match("%S") then
+			report(run, "running", cleaned[i])
+			break
 		end
 	end
 end
@@ -719,8 +734,9 @@ function M.command(cmd, cwd, opts)
 		abort(prev, "Replaced")
 	end
 
-	-- Stored as a template, so the next run uses the file that is current then.
-	last_command[cwd] = cmd
+	-- Stored as a template with the filetype it was built for, so `prompt`
+	-- can tell a tweak of the same language from a stale command of another.
+	last_command[cwd] = { cmd = cmd, ft = context_ft() }
 
 	---@type CompileRun
 	local run = {
@@ -787,9 +803,14 @@ end
 ---@param opts? { open?: boolean }
 function M.prompt(opts)
 	local cwd = vim.uv.cwd() or "."
+	-- Prefer the last command only when it was for the same filetype as the
+	-- current file: that preserves manual tweaks (extra flags, a different
+	-- target) without reusing, say, the Java command on a Python file.
+	local last = last_command[cwd]
+	local default = (last and last.ft == context_ft() and last.cmd) or default_for_ft()
 	vim.ui.input({
 		prompt = "Compile: ",
-		default = last_command[cwd] or default_for_ft(),
+		default = default,
 	}, function(input)
 		if input and input ~= "" then
 			M.command(input, cwd, opts)
@@ -816,8 +837,9 @@ end
 ---@param opts? { open?: boolean }
 function M.recompile(opts)
 	local cwd = vim.uv.cwd() or "."
-	if last_command[cwd] then
-		M.command(last_command[cwd], cwd, opts)
+	local last = last_command[cwd]
+	if last then
+		M.command(last.cmd, cwd, opts)
 	else
 		M.prompt(opts)
 	end
