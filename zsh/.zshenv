@@ -11,7 +11,7 @@ export ZDOTDIR="$HOME/dotfiles/zsh"
 [[ -d $ZDOTDIR ]] || unset ZDOTDIR
 
 # Programming note taking vault
-export ARCANUM_DIR="$HOME/dev/arcanum"
+export NOTES_DIR="$HOME/dev/notes"
 
 # Rust toolchain: available to every shell, including non-interactive ones
 # (e.g. building from scripts). See: conf.d/env.zsh for interactive PATHs.

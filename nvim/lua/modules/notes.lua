@@ -3,37 +3,35 @@
 -- Flat Markdown note vault behind the `:Notes*` commands: drafts, typed
 -- notes from templates, daily notes, task capture and search.
 --
--- The vault is `$ARCANUM_DIR`, or `~/dev/arcanum` when unset. Only `.md`
+-- The vault is `$NOTES_DIR`, or `~/dev/notes` when unset. Only `.md`
 -- files directly in its root are notes.
 --
 -- The search (`:NotesFiles`, `:NotesGrep`) runs on fzf-lua, which needs fzf
--- and ripgrep. Note creation and template insertion use command line
--- prompts with completion instead.
+-- and ripgrep.
 --
 -- $ sudo pacman -S fzf ripgrep
 --
 -- See: doc/modules.md
 -- See: lua/plugins/markdown.lua
 -- See: lua/config/keymaps/files.lua
--- See: ~/dev/arcanum/README.md
+-- See: ~/dev/notes/README.md
 
 local M = {}
 
 local uv = vim.uv or vim.loop
-local unpack = table.unpack or unpack
 local WARN, ERROR = vim.log.levels.WARN, vim.log.levels.ERROR
 
-local DEFAULT_VAULT = "~/dev/arcanum"
+local DEFAULT_VAULT = "~/dev/notes"
 local SLUG_MAX = 80
 -- One UTF-8 character: a lead byte followed by its continuation bytes.
 local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
 
----Valid note types; `draft` is provisional and deliberately not part of them
----@type string[]
-local TYPES = { "script", "snippet", "doc", "bug", "adr", "idea", "content" }
-
----Provisional type: no template, created with a built-in frontmatter
+---Provisional type: no template on disk, created with a built-in frontmatter
 local DRAFT = "draft"
+
+---Note types offered by `:NotesNew`, besides `draft`
+---@type string[]
+local TYPES = { "bug", "content", "doc", "idea", "script", "snippet" }
 
 ---Accented characters mapped to their ASCII fold, built from `base = "chars"` groups
 ---@type table<string, string>
@@ -82,7 +80,7 @@ end
 ---Resolve the vault directory without checking that it exists
 ---@return string dir
 local function vault_dir()
-	local dir = vim.env.ARCANUM_DIR
+	local dir = vim.env.NOTES_DIR
 	if not dir or dir == "" then
 		dir = DEFAULT_VAULT
 	end
@@ -185,24 +183,16 @@ local function write_new(path, content)
 	return true
 end
 
----List the `.md` files of a directory, unsorted
----@param dir string
----@return string[] names
-local function list_md(dir)
-	local names = {}
-	for name, kind in vim.fs.dir(dir) do
-		if kind == "file" and name:match("%.md$") then
-			names[#names + 1] = name
-		end
-	end
-	return names
-end
-
 ---List the notes of the vault, newest first by the timestamp in the name
 ---Names that break the convention go last, and ties are broken by name
 ---@return string[] names
 function M.notes()
-	local names = vim.tbl_filter(function(n) return n ~= "README.md" end, list_md(vault_dir()))
+	local names = {}
+	for name, kind in vim.fs.dir(vault_dir()) do
+		if kind == "file" and name:match("%.md$") and name ~= "README.md" then
+			names[#names + 1] = name
+		end
+	end
 	local key = {}
 	for _, name in ipairs(names) do
 		local info = M.parse_name(name)
@@ -243,10 +233,7 @@ local function fm_get(lines, key)
 	for i = 2, fm_end(lines) - 1 do
 		local v = lines[i]:match("^" .. key .. ":%s*(.-)%s*$")
 		if v then
-			local quoted = v:match('^"(.*)"$')
-			if quoted then
-				v = quoted:gsub('\\(["\\])', "%1")
-			end
+			v = v:match('^"(.*)"$') or v
 			return v ~= "" and v or nil
 		end
 	end
@@ -254,37 +241,38 @@ end
 
 -- Templates
 
----Return the template directory of the vault
----@return string dir
-local function template_dir() return vault_dir() .. "/_templates" end
+---Build the content of a draft: a frontmatter and an empty body
+---Drafts have no template on disk, so this is their only source
+---@param iso string ISO timestamp for `date`
+---@return string content
+local function draft_content(iso) return ("---\ndescription:\naliases: []\ndate: %s\n---\n\n"):format(iso) end
 
----List the template names on disk, sorted
----With `typed_only`, keep the names of valid note types, which leaves out generic templates such as `meeting`
----@param typed_only? boolean
+---List the templates that can be inserted into a note
+---Every `.md` file of `_templates/` counts, whether or not it is a note type,
+---sorted by name, with `draft` last because it has no file on disk
 ---@return string[] names
-function M.template_names(typed_only)
+local function template_names()
 	local names = {}
-	for _, file in ipairs(list_md(template_dir())) do
-		local name = file:gsub("%.md$", "")
-		if not typed_only or vim.list_contains(TYPES, name) then
-			names[#names + 1] = name
+	for name, kind in vim.fs.dir(vault_dir() .. "/_templates") do
+		local base = name:match("^(.+)%.md$")
+		if kind == "file" and base and base ~= DRAFT then
+			names[#names + 1] = base
 		end
 	end
 	table.sort(names)
+	names[#names + 1] = DRAFT
 	return names
 end
 
----List the templates that fit the current buffer
----Notes of the vault take typed templates only, any other Markdown file takes all of them
----@return string[] names
-local function template_choices() return M.template_names(M.is_note_path(vim.api.nvim_buf_get_name(0))) end
-
----Read the content of a template
+---Read a template from `_templates/`, or build it for `draft`
 ---@param name string template name, without extension
 ---@return string? content
 ---@return string? err
 local function read_template(name)
-	local path = ("%s/%s.md"):format(template_dir(), name)
+	if name == DRAFT then
+		return draft_content("{{date}}")
+	end
+	local path = ("%s/_templates/%s.md"):format(vault_dir(), name)
 	local content = read_file(path)
 	if not content then
 		return nil, "Template not found: " .. path
@@ -292,71 +280,58 @@ local function read_template(name)
 	return content
 end
 
----Return the zero-padded number for the next note of a type
----It counts the existing notes, so deleting one makes its number be reused
----@param type_ string
----@return string number
-local function next_number(type_)
-	local count = 0
-	for _, name in ipairs(M.notes()) do
-		local info = M.parse_name(name)
-		if info and info.type == type_ then
-			count = count + 1
+---Format tokens of `{{date:FORMAT}}`, longest first so that `YYYY` wins over `YY`
+---@type string[][]
+local DATE_TOKENS = {
+	{ "YYYY", "%Y" },
+	{ "MMMM", "%B" },
+	{ "dddd", "%A" },
+	{ "MMM", "%b" },
+	{ "ddd", "%a" },
+	{ "YY", "%y" },
+	{ "MM", "%m" },
+	{ "DD", "%d" },
+	{ "HH", "%H" },
+	{ "mm", "%M" },
+	{ "ss", "%S" },
+}
+
+---Format a time with a `YYYY-MM-DD` style pattern, other characters stay as they are
+---@param fmt string pattern such as `DD/MM/YYYY`
+---@param t integer time
+---@return string formatted
+local function format_date(fmt, t)
+	local out, i = {}, 1
+	while i <= #fmt do
+		local matched = false
+		for _, tok in ipairs(DATE_TOKENS) do
+			if fmt:sub(i, i + #tok[1] - 1) == tok[1] then
+				out[#out + 1] = date(tok[2], t)
+				i = i + #tok[1]
+				matched = true
+				break
+			end
+		end
+		if not matched then
+			out[#out + 1] = fmt:sub(i, i)
+			i = i + 1
 		end
 	end
-	return ("%03d"):format(count + 1)
+	return table.concat(out)
 end
 
----Generate a random (version 4) UUID
----@return string uuid
-local function uuid()
-	local b = { uv.random(16):byte(1, 16) }
-	b[7] = b[7] % 16 + 64 -- version 4
-	b[9] = b[9] % 64 + 128 -- variant 10xx
-	return ("%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x"):format(unpack(b))
-end
-
----Placeholders written bare when a template quotes them
----Every other placeholder is quoted as a YAML string
----@type table<string, boolean>
-local RAW = { date = true, id = true }
-
----Quote a value as a YAML double-quoted string
----@param v string
----@return string quoted
-local function quote(v) return '"' .. v:gsub('[\\"]', "\\%0") .. '"' end
-
----@class notes.RenderCtx
----@field title? string note title, empty when omitted
----@field date string ISO timestamp for `{{date}}`
----@field id? string existing id to keep, a new UUID when omitted
----@field vars? table<string, string> extra placeholders
-
----Substitute the `{{name}}` placeholders of a template
----Unknown names are left as they are
+---Substitute `{{date}}` and `{{date:FORMAT}}`, the only placeholders
+---A quoted `"{{date}}"` is written bare, as a YAML timestamp
+---`{{date:FORMAT}}` accepts `YYYY YY MMMM MMM MM DD dddd ddd HH mm ss`
 ---@param content string template text
----@param ctx notes.RenderCtx
+---@param iso string ISO timestamp for `{{date}}`
+---@param t? integer time for `{{date:FORMAT}}`, now by default
 ---@return string rendered
-local function render(content, ctx)
-	local vars = { title = ctx.title or "", date = ctx.date, id = ctx.id or uuid() }
-	if content:find("{{adr_number}}", 1, true) then
-		vars.adr_number = next_number("adr")
-	end
-	for name, value in pairs(ctx.vars or {}) do
-		vars[name] = value
-	end
-
-	-- A `key: "{{var}}"` line gets an escaped YAML string, so a title with
-	-- quotes or colons cannot break the frontmatter. The values of RAW names
-	-- are safe, so they go in without quotes.
-	content = content:gsub('(\n[%w_%-]+:[ \t]*)"{{([%w_]+)}}"', function(key, name)
-		local v = vars[name]
-		if v == nil then
-			return nil
-		end
-		return key .. (RAW[name] and v or quote(v))
-	end)
-	return (content:gsub("{{([%w_]+)}}", function(name) return vars[name] end))
+local function render(content, iso, t)
+	t = t or os.time()
+	content = content:gsub('"{{date}}"', function() return iso end)
+	content = content:gsub("{{date}}", function() return iso end)
+	return (content:gsub("{{date:([^}]+)}}", function(fmt) return format_date(fmt, t) end))
 end
 
 -- Creation
@@ -364,14 +339,6 @@ end
 ---Open a file in the current window
 ---@param path string
 local function open(path) vim.cmd.edit(vim.fn.fnameescape(path)) end
-
----Build the content of a draft: a frontmatter and an empty body
----Drafts have no template on disk, so this is their only source
----@param iso string ISO timestamp for `date`
----@return string content
-local function draft_content(iso)
-	return ("---\nid: %s\ndescription:\naliases: []\ndate: %s\n---\n\n"):format(uuid(), iso)
-end
 
 ---Open a draft with the cursor at the end, in insert mode
 ---@param path string
@@ -381,34 +348,27 @@ local function open_draft(path)
 	vim.cmd.startinsert()
 end
 
----Create a classified note from its template, or a draft from the built-in frontmatter
+---Create a note from its template, or a draft from the built-in frontmatter
 ---Return nil and a message when the type is invalid, the template is missing or the file exists, writing nothing
 ---@param type_ string note type, one of `TYPES` or `draft`
----@param title? string
+---@param title? string used only for the file name
 ---@return string? path
 ---@return string? err
 function M.create(type_, title)
-	local is_draft = type_ == DRAFT
-	if not is_draft and not vim.list_contains(TYPES, type_) then
+	if type_ ~= DRAFT and not vim.list_contains(TYPES, type_) then
 		return nil, "Invalid type: " .. tostring(type_)
 	end
 
-	local template
-	if not is_draft then
-		local terr
-		template, terr = read_template(type_)
-		if not template then
-			return nil, terr
-		end
+	local template, terr = read_template(type_)
+	if not template then
+		return nil, terr
 	end
 
 	local ts, iso = now()
-	title = vim.trim(title or "")
-	local slug = M.slugify(title)
+	local slug = M.slugify(vim.trim(title or ""))
 	local name = type_ .. "-" .. ts .. (slug ~= "" and "-" .. slug or "") .. ".md"
 	local path = vault_dir() .. "/" .. name
-	local content = is_draft and draft_content(iso) or render(template, { title = title, date = iso })
-	local ok, werr = write_new(path, content)
+	local ok, werr = write_new(path, render(template, iso))
 	if not ok then
 		return nil, "Could not create " .. path .. ": " .. tostring(werr)
 	end
@@ -429,15 +389,20 @@ function M.new_draft(title)
 	open_draft(path)
 end
 
----Return the compact date of the day `offset` days from today
+---Return the time of the day `offset` days from today, at noon
 ---@param offset integer days from today, negative for the past
----@return string compact `YYYYMMDD`
-local function daily_date(offset)
+---@return integer time
+local function daily_time(offset)
 	-- `os.time` normalizes the day overflow, and noon keeps DST shifts from
 	-- moving the day.
 	local t = os.date("*t") --[[@as osdate]]
-	return date("%Y%m%d", os.time({ year = t.year, month = t.month, day = t.day + offset, hour = 12 }))
+	return os.time({ year = t.year, month = t.month, day = t.day + offset, hour = 12 })
 end
+
+---Return the compact date of the day `offset` days from today
+---@param offset integer days from today, negative for the past
+---@return string compact `YYYYMMDD`
+local function daily_date(offset) return date("%Y%m%d", daily_time(offset)) end
 
 ---Open the daily note of `offset` days from today
 ---Create it from the `daily` template when it does not exist
@@ -455,14 +420,8 @@ function M.daily(offset)
 		if not template then
 			return notify(err --[[@as string]], ERROR)
 		end
-		local content = render(template, {
-			date = date("%Y-%m-%dT%H:%M:%S"),
-			vars = {
-				previous_note = "[[daily-" .. daily_date(offset - 1) .. "]]",
-				next_note = "[[daily-" .. daily_date(offset + 1) .. "]]",
-			},
-		})
-		local ok, werr = write_new(path, content)
+		-- `{{date:FORMAT}}` takes the day of the note, `{{date}}` the current time.
+		local ok, werr = write_new(path, render(template, select(2, now()), daily_time(offset)))
 		-- EEXIST: another session created it first, open theirs.
 		if not ok and not tostring(werr):find("EEXIST", 1, true) then
 			return notify("Could not create " .. path .. ": " .. tostring(werr), ERROR)
@@ -481,7 +440,7 @@ function M.capture(title)
 		return
 	end
 	if not title or title == "" then
-		return vim.ui.input({ prompt = "Capture task: " }, function(t)
+		return vim.ui.input({ prompt = "Task: " }, function(t)
 			if t and t ~= "" then
 				M.capture(t)
 			end
@@ -500,15 +459,6 @@ end
 
 -- Templates in an existing note
 
----Derive a title from a note file name
----Use the slug when the name has one, and the whole name otherwise
----@param name string file name, without directory
----@return string title
-local function title_from_name(name)
-	local slug = name:match("^%a+%-%d+%-%d+%-(.+)%.md$")
-	return slug and (slug:gsub("%-", " ")) or (name:gsub("%.md$", ""))
-end
-
 ---Apply a template to a note
 ---Replace the frontmatter by the template one and insert the template body below the cursor
 ---@param buf integer
@@ -522,13 +472,8 @@ local function insert_template(buf, name)
 	local old = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
 	local old_end = fm_end(old) -- 0 when the note has no frontmatter
 
-	-- The note keeps its own id, date and title, so applying a template never
-	-- changes its identity.
-	local rendered = render(template, {
-		title = fm_get(old, "title") or title_from_name(vim.fs.basename(vim.api.nvim_buf_get_name(buf))),
-		date = fm_get(old, "date") or select(2, now()),
-		id = fm_get(old, "id"),
-	})
+	-- The note keeps its own date, so applying a template never changes it.
+	local rendered = render(template, fm_get(old, "date") or select(2, now()))
 	local new = vim.split(rendered, "\n", { plain = true })
 	local new_end = fm_end(new)
 
@@ -571,7 +516,7 @@ end
 
 ---Read a line on the command line, with completion when `items` is given
 ---The prompt starts empty, and `<Tab>` opens the completion menu
----@param prompt string full prompt text, with the trailing colon
+---@param prompt string full prompt text
 ---@param items? string[] completion candidates
 ---@return string? answer nil when cancelled, `""` when left empty
 local function ask(prompt, items)
@@ -594,16 +539,21 @@ end
 
 ---Ask for one of `items`, asking again on an unknown answer
 ---An unambiguous prefix is accepted, so `sn<CR>` picks `snippet`
----@param prompt string full prompt text, with the trailing colon
+---An empty answer picks `default` when there is one
+---@param prompt string full prompt text
 ---@param items string[]
+---@param default? string item picked by an empty answer
 ---@return string? item nil when cancelled
-local function choose(prompt, items)
+local function choose(prompt, items, default)
 	while true do
 		local answer = ask(prompt, items)
 		if answer == nil then
 			return nil
 		end
 		answer = vim.trim(answer)
+		if answer == "" and default then
+			return default
+		end
 		if vim.list_contains(items, answer) then
 			return answer
 		end
@@ -615,27 +565,21 @@ local function choose(prompt, items)
 	end
 end
 
----Join names for a prompt: `script | snippet | doc`
----@param items string[]
----@return string
-local function options(items) return table.concat(items, " | ") end
-
 ---Create a note, picking its type and asking for an optional title
----The types are the typed templates of the vault plus `draft`, which needs no template
----Cancelling at any step creates nothing; an empty title creates an untitled note
+---An empty type creates a draft, and an empty title leaves the slug out of the
+---file name (`type-timestamp.md`); cancelling at any step creates nothing
 function M.new_note()
 	if not require_vault() then
 		return
 	end
-	local types = M.template_names(true)
-	types[#types + 1] = DRAFT
+	local types = vim.list_extend(vim.deepcopy(TYPES), { DRAFT })
 
-	local type_ = choose(("Note type (%s): "):format(options(types)), types)
+	local type_ = choose("Note type (or leave empty to default): ", types, DRAFT)
 	if not type_ then
 		return
 	end
 
-	local title = ask("Note title, empty for none: ")
+	local title = ask("Note title (optional): ")
 	if title == nil then
 		return
 	end
@@ -661,12 +605,9 @@ function M.template()
 	if vim.api.nvim_buf_get_name(buf) == "" then
 		return notify("Save the buffer first so it has a name", WARN)
 	end
-	local names = template_choices()
-	if #names == 0 then
-		return notify("No templates found in " .. template_dir(), WARN)
-	end
 
-	local name = choose(("Template (%s): "):format(options(names)), names)
+	local names = template_names()
+	local name = choose(("Template (%s): "):format(table.concat(names, "/")), names)
 	if name and vim.api.nvim_buf_is_valid(buf) then
 		insert_template(buf, name)
 	end
@@ -763,7 +704,7 @@ function M.setup()
 	local cmd = vim.api.nvim_create_user_command
 
 	cmd("NotesNew", function() M.new_note() end, {
-		desc = "Notes: new note, asks for the type (including draft) and an optional title",
+		desc = "Notes: new note, asks for the type (draft by default) and an optional title",
 	})
 	cmd("NotesTemplate", function() M.template() end, { desc = "Notes: insert a template into the note" })
 	cmd("NotesDraft", function(o) M.new_draft(o.args) end, {

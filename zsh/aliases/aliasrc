@@ -308,7 +308,7 @@ _open_vault() {
 }
 
 oo()  { _open_vault "$OBSIDIAN_VAULT_PATH"; }
-arc() { _open_vault "$HOME/dev/arcanum"; }
+notes() { _open_vault "$HOME/dev/notes"; }
 
 # Yazi
 

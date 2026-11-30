@@ -3,7 +3,7 @@
 -- Markdown note-taking through obsidian.nvim and img-clip.nvim. Note creation,
 -- naming and search live in `lua/modules/notes.lua`.
 --
--- The vault is `$ARCANUM_DIR`, or `~/dev/arcanum` when unset, and must exist.
+-- The vault is `$NOTES_DIR`, or `~/dev/notes` when unset, and must exist.
 --
 -- $ sudo pacman -S obsidian
 -- :MasonInstall marksman
@@ -71,7 +71,7 @@ keys.map("n", "<leader>of", notes.find_files, "Find notes by name")
 keys.map("n", "<leader>og", notes.grep, "Search note contents")
 keys.map("n", "<leader>ol", notes.last, "Reopen the last note")
 keys.map("n", "<leader>ov", notes.open_vault, "Open the vault folder")
-keys.map("n", "<leader>ow", "<cmd>e ~/dev/arcanum/TODO.md<cr>", "Open TODO file")
+keys.map("n", "<leader>ow", "<cmd>e ~/dev/notes/TODO.md<cr>", "Open TODO file")
 
 keys.map("n", "<leader>ok", function()
 	notes.daily(1)

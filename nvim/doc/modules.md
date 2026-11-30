@@ -71,7 +71,7 @@ An Emacs-like compile runner. It runs a command asynchronously through `sh -c` a
 
 State is per working directory: starting a new compile in the same directory kills the previous process, `:Recompile` reruns the last command of that directory, and `:CompileInterrupt` kills it. Only the newest process of a directory owns the state, so an older process still reports its output but does not clobber the new one.
 
-The default command by filetype is `make -k` for the fallback, `python %` for Python, `lua %` for Lua, `cc -o %:r.out % && ./%:r.out` for C, `c++ -std=c++23 -o %:r.out % && ./%:r.out` for C++, and `javac -d out % && java -cp out %:t:r` for Java. `%`, `%:r` and `%:t:r` are expanded word by word.
+The default command by filetype is `make -k` for the fallback, `python %` for Python, `lua %` for Lua, `cc -o %:r.out % && ./%:r.out` for C, `c++ -std=c++23 -o %:r.out % && ./%:r.out` for C++, and `javac -d out % && java -cp out %:t:r` for Java. `%`, `%:r` and `%:t:r` are expanded word by word. For Java, when the working directory holds an executable `./mvnw` or `./gradlew`, or a `pom.xml`/`build.gradle`, the default runs the whole Spring Boot application (`./mvnw --debug spring-boot:run`, `mvn --debug spring-boot:run`, `./gradlew bootRun --info --stacktrace` or `gradle bootRun --info --stacktrace`) instead of compiling a single file.
 
 API: `M.command`, `M.prompt`, `M.recompile`, `M.interrupt`, `M.setup`.
 Commands: `:Compile [cmd]`, `:Recompile`, `:CompileInterrupt`.
@@ -89,7 +89,7 @@ Buffer-local commands: `:Pandoc [fmt] [profile]`, `:PandocPreview [fmt] [profile
 
 ### `notes.lua`
 
-A flat vault of Markdown notes managed from Neovim: quick drafts, typed notes from user-maintained templates, template insertion, task capture, daily notes, search by name and content, and reopening the last note. The vault is `$ARCANUM_DIR`, or `~/dev/arcanum` when unset, and must already exist.
+A flat vault of Markdown notes managed from Neovim: quick drafts, typed notes from user-maintained templates, template insertion, task capture, daily notes, search by name and content, and reopening the last note. The vault is `$NOTES_DIR`, or `~/dev/notes` when unset, and must already exist.
 
 Names follow `TYPE-YYYYMMDD-HHmmss[-SLUG].md`; daily notes are `daily-YYYYMMDD.md`. Templates live in `_templates/`, pasted images in `attachments/`. The module owns the template list, the name parser, the slug rules, the ADR numbering and the two-note history in `stdpath("state")/notes-last`. The full contract is in [notes](./notes.md).
 
