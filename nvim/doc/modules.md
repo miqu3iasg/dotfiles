@@ -71,7 +71,7 @@ An Emacs-like compile runner. It runs a command asynchronously through `sh -c` a
 
 State is per working directory: starting a new compile in the same directory kills the previous process, `:Recompile` reruns the last command of that directory, and `:CompileInterrupt` kills it. Only the newest process of a directory owns the state, so an older process still reports its output but does not clobber the new one.
 
-The default command by filetype is `make -k` for the fallback, `python %` for Python, `lua %` for Lua, `cc -o %:r.out % && ./%:r.out` for C, `c++ -std=c++23 -o %:r.out % && ./%:r.out` for C++, and `javac -d out % && java -cp out %:t:r` for Java. `%`, `%:r` and `%:t:r` are expanded word by word. For Java, when the working directory holds an executable `./mvnw` or `./gradlew`, the default runs the whole Spring Boot application (`./mvnw --debug spring-boot:run` or `./gradlew bootRun --info --stacktrace`) instead of compiling a single file.
+The default command by filetype is `make -k` for the fallback, `python %` for Python, `lua %` for Lua, `cc -o %:r.out % && ./%:r.out` for C, `c++ -std=c++23 -o %:r.out % && ./%:r.out` for C++, and `javac -d out % && java -cp out %:t:r` for Java. `%`, `%:r` and `%:t:r` are expanded word by word. For Java, when the working directory holds an executable `./mvnw` or `./gradlew`, or a `pom.xml`/`build.gradle`, the default runs the whole Spring Boot application (`./mvnw --debug spring-boot:run`, `mvn --debug spring-boot:run`, `./gradlew bootRun --info --stacktrace` or `gradle bootRun --info --stacktrace`) instead of compiling a single file.
 
 API: `M.command`, `M.prompt`, `M.recompile`, `M.interrupt`, `M.setup`.
 Commands: `:Compile [cmd]`, `:Recompile`, `:CompileInterrupt`.

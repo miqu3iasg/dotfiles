@@ -208,6 +208,12 @@ local function java_default(cwd)
 	if vim.fn.executable(cwd .. "/gradlew") == 1 then
 		return "./gradlew bootRun --info --stacktrace"
 	end
+	if vim.fn.filereadable(cwd .. "/pom.xml") == 1 then
+		return "mvn --debug spring-boot:run"
+	end
+	if vim.fn.filereadable(cwd .. "/build.gradle") == 1 or vim.fn.filereadable(cwd .. "/build.gradle.kts") == 1 then
+		return "gradle bootRun --info --stacktrace"
+	end
 	return DEFAULT_COMMAND.java
 end
 
@@ -215,7 +221,14 @@ end
 ---expanded here, see `expand`.
 ---@return string
 local function default_for_ft()
-	local ft = vim.bo[context_buf()].filetype
+	local buf = context_buf()
+	local ft = vim.bo[buf].filetype
+	if ft == "" then
+		local ext = vim.fn.expand("%:e")
+		if ext == "java" then
+			ft = "java"
+		end
+	end
 	if ft == "java" then
 		return java_default(vim.uv.cwd() or ".")
 	end
