@@ -69,6 +69,7 @@ local ERRORFORMAT = table.concat({
 	"%f(%l\\,%c): %tarning %m",
 	"%f:%l:%c: %m",
 	"%f:%l: %m",
+	"%f:[%l\\,%c]: %m",   -- javac/Maven/Gradle: file.java:[12,35]: cannot find symbol
 	'%A  File "%f"\\, line %l\\, in %.%#',
 	"%-C  %.%#",
 	"%Z%[%^ ]%\\@=%m",
@@ -195,11 +196,29 @@ local function expand(cmd)
 	return pcall(vim.api.nvim_buf_call, ctx, function() return vim.fn.expandcmd(cmd) end)
 end
 
+---Return the default command template for Java in `cwd`. When the directory is
+---a Maven or Gradle project it runs the whole application; otherwise it falls
+---back to compiling a single file with `javac`.
+---@param cwd string
+---@return string
+local function java_default(cwd)
+	if vim.fn.executable(cwd .. "/mvnw") == 1 then
+		return "./mvnw --debug spring-boot:run"
+	end
+	if vim.fn.executable(cwd .. "/gradlew") == 1 then
+		return "./gradlew bootRun --info --stacktrace"
+	end
+	return DEFAULT_COMMAND.java
+end
+
 ---Return the default command template for the current filetype. It is not
 ---expanded here, see `expand`.
 ---@return string
 local function default_for_ft()
 	local ft = vim.bo[context_buf()].filetype
+	if ft == "java" then
+		return java_default(vim.uv.cwd() or ".")
+	end
 	return DEFAULT_COMMAND[ft] or DEFAULT_COMMAND["*"] or ""
 end
 
