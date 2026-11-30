@@ -80,7 +80,7 @@ function M.after()
 				wrap = true,
 				scrollbar = false,
 				layout = "vertical",
-				vertical = "down:70%",
+				vertical = "up:70%",
 				winopts = {
 					number = false,
 					relativenumber = false,
@@ -191,19 +191,19 @@ local function files_in(dir)
 	return function() fzf().files({ cwd = vim.fn.expand(dir) }) end
 end
 
-local km = vim.keymap.set
+local keys = require("lib.keys")
 
-km("n", "<leader>fr", files_in("~/dev/repos/studies"), { desc = "Fzf: find files in ~/dev/repos/studies/" })
-km("n", "<leader>fn", files_in("~/dotfiles/nvim"), { desc = "Fzf: find files in ~/dotfiles/nvim" })
-km("n", "<leader>fd", files_in("%:p:h"), { desc = "Fzf: find files in the current buffer's directory" })
-km("n", "<leader>fg", function() fzf().live_grep({ rg_glob = true }) end, { desc = "Fzf: live grep in cwd" })
-km("n", "<leader>ff", function() fzf().files() end, { desc = "Fzf: find files in cwd" })
-km("n", "<leader>fo", function() fzf().oldfiles() end, { desc = "Fzf: reopen recently edited files" })
-km("n", "<leader>fw", function() fzf().grep_cword() end, { desc = "Fzf: grep the word under the cursor in cwd" })
-km("v", "<leader>fw", function() fzf().grep_visual() end, { desc = "Fzf: grep the visual selection" })
-km("n", "<leader>fc", function() fzf().resume() end, { desc = "Fzf: resume the last picker" })
-km("n", "<leader>fb", function() fzf().buffers() end, { desc = "Fzf: switch buffer" })
-km("n", "<leader>fh", function() fzf().helptags() end, { desc = "Fzf: Grep help tags" })
+keys.map("n", "<leader>fr", files_in("~/dev/repos/studies"), "Fzf: find files in ~/dev/repos/studies/")
+keys.map("n", "<leader>fn", files_in("~/dotfiles/nvim"), "Fzf: find files in ~/dotfiles/nvim")
+keys.map("n", "<leader>fd", files_in("%:p:h"), "Fzf: find files in the current buffer's directory")
+keys.map("n", "<leader>fg", function() fzf().live_grep({ rg_glob = true }) end, "Fzf: live grep in cwd")
+keys.map("n", "<leader>ff", function() fzf().files() end, "Fzf: find files in cwd")
+keys.map("n", "<leader>fo", function() fzf().oldfiles() end, "Fzf: reopen recently edited files")
+keys.map("n", "<leader>fw", function() fzf().grep_cword() end, "Fzf: grep the word under the cursor in cwd")
+keys.map("v", "<leader>fw", function() fzf().grep_visual() end, "Fzf: grep the visual selection")
+keys.map("n", "<leader>fc", function() fzf().resume() end, "Fzf: resume the last picker")
+keys.map("n", "<leader>fb", function() fzf().buffers() end, "Fzf: switch buffer")
+keys.map("n", "<leader>fh", function() fzf().helptags() end, "Fzf: Grep help tags")
 
 -- Notes buffers also trigger the load, so the obsidian picker resolves before
 -- any picker was opened.
