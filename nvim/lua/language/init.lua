@@ -84,18 +84,10 @@ vim.api.nvim_create_autocmd("LspAttach", {
 
 		km("i", "<C-j>", vim.lsp.buf.signature_help, "Signature help")
 
-		km("n", "grp", vim.lsp.buf.signature_help, "Show signature help")
-		km("n", "grc", vim.lsp.buf.declaration, "Go to declaration")
 		km("n", "gd", vim.lsp.buf.definition, "Go to definition")
-		km("n", "grw", vim.lsp.buf.workspace_symbol, "Workspace symbols")
 
-		km("n", "grn", vim.lsp.buf.rename, "Rename symbol")
-		km("n", "gra", vim.lsp.buf.code_action, "Code action")
-
-		km("n", "grs", function()
-			vim.cmd("vsplit")
-			vim.lsp.buf.implementation()
-		end, "Go to implementation in split")
+		km("n", "[e", function() vim.diagnostic.jump({ count = -1, float = true }) end, "Go to previous diagnostic")
+		km("n", "]e", function() vim.diagnostic.jump({ count = 1, float = true }) end, "Go to next diagnostic")
 
 		km(
 			"n",
@@ -103,12 +95,6 @@ vim.api.nvim_create_autocmd("LspAttach", {
 			function() vim.lsp.buf.code_action({ context = { only = { "source.organizeImports" } }, apply = true }) end,
 			"Organize imports"
 		)
-
-		km("n", "gre", function() vim.diagnostic.open_float({ scope = "cursor" }) end, "Show diagnostic under cursor")
-
-		km("n", "[e", function() vim.diagnostic.jump({ count = -1, float = true }) end, "Go to previous diagnostic")
-
-		km("n", "]e", function() vim.diagnostic.jump({ count = 1, float = true }) end, "Go to next diagnostic")
 
 		local client = vim.lsp.get_client_by_id(ev.data.client_id)
 		local mod = client and servers[client.name] or nil
