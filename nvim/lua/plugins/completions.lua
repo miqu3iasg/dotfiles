@@ -81,19 +81,10 @@ vim.lsp.completion.enable = function(on, client_id, bufnr, opts)
 	enable(on, client_id, bufnr, opts)
 end
 
--- Tracked per buffer, so it survives the client id changing.
----@type table<integer, boolean>
-local completion_bufs = {}
-
--- The toggle forces the popup on everywhere; off keeps the filetype default.
-local autotrigger_enabled = false
-
----Enable native LSP completion on `buf`, restricting only the automatic popup
----to `TRIGGER_FILETYPES` and skipping huge files.
----@param client vim.lsp.Client
----@param buf integer
+-- Enable native LSP completion on every attach. The automatic popup follows
+-- `TRIGGER_FILETYPES`; filetypes not in that list only complete on request.
 local function maybe_enable(client, buf)
-	if completion_bufs[buf] or not vim.api.nvim_buf_is_valid(buf) then
+	if not vim.api.nvim_buf_is_valid(buf) then
 		return
 	end
 	if not client:supports_method("textDocument/completion", buf) then
@@ -103,9 +94,7 @@ local function maybe_enable(client, buf)
 		return
 	end
 
-	completion_bufs[buf] = true
-
-	local autotrigger = autotrigger_enabled or TRIGGER_FILETYPES[vim.bo[buf].filetype] == true
+	local autotrigger = TRIGGER_FILETYPES[vim.bo[buf].filetype] == true
 	vim.lsp.completion.enable(true, client.id, buf, { autotrigger = autotrigger })
 end
 
@@ -120,13 +109,6 @@ vim.api.nvim_create_autocmd("LspAttach", {
 	end,
 })
 
--- A wiped buffer or a detached client must clear the flag, or a recycled buffer
--- number, or the same buffer after a reload, never gets completion.
-vim.api.nvim_create_autocmd({ "BufWipeout", "LspDetach" }, {
-	group = vim.api.nvim_create_augroup("NativeLspCompletion", { clear = false }),
-	callback = function(ev) completion_bufs[ev.buf] = nil end,
-})
-
 -- Buffers attached before this file ran, such as restored sessions, missed
 -- their LspAttach event.
 for _, client in ipairs(vim.lsp.get_clients()) do
@@ -134,45 +116,6 @@ for _, client in ipairs(vim.lsp.get_clients()) do
 		maybe_enable(client, buf)
 	end
 end
-
----Rebuild the completion handle of `buf`, since Neovim installs the autotrigger
----autocmds only when the handle is first created.
----@param buf integer
-local function apply_autotrigger(buf)
-	local autotrigger = autotrigger_enabled or TRIGGER_FILETYPES[vim.bo[buf].filetype] == true
-	local clients = vim.lsp.get_clients({ bufnr = buf, method = "textDocument/completion" })
-
-	-- All clients must go before any comes back, or the handle survives.
-	for _, client in ipairs(clients) do
-		vim.lsp.completion.enable(false, client.id, buf)
-	end
-	for _, client in ipairs(clients) do
-		vim.lsp.completion.enable(true, client.id, buf, { autotrigger = autotrigger })
-	end
-end
-
----Force the automatic popup on, or restore the filetype default.
----@param enable? boolean Force a state; omit to toggle.
----@return boolean enabled The new state.
-local function toggle_autotrigger(enable)
-	if enable == nil then
-		autotrigger_enabled = not autotrigger_enabled
-	else
-		autotrigger_enabled = enable
-	end
-
-	for buf in pairs(completion_bufs) do
-		if vim.api.nvim_buf_is_valid(buf) then
-			apply_autotrigger(buf)
-		end
-	end
-
-	vim.notify("Completion popup " .. (autotrigger_enabled and "enabled" or "disabled"), vim.log.levels.INFO)
-
-	return autotrigger_enabled
-end
-
-vim.keymap.set("n", "<leader>uc", function() toggle_autotrigger() end, { desc = "Toggle automatic completion popup" })
 
 -- Markdown stays out of `TRIGGER_FILETYPES`, so note-link completion comes
 -- from Obsidian's LSP only.
@@ -239,7 +182,7 @@ for _, buf in ipairs(vim.api.nvim_list_bufs()) do
 	end
 end
 
-local map = vim.keymap.set
+local keys = require("lib.keys")
 
 ---Open the completion menu using LSP completion when a client supports it,
 ---keyword completion as a fallback. Returns the keys for the expr mapping.
@@ -255,18 +198,19 @@ end
 
 -- The check runs on every press, so a buffer without an attached client falls
 -- back to keyword completion. With the menu open the key accepts the item.
-map("i", "<C-y>", function()
+keys.map("i", "<C-y>", function()
 	if vim.fn.pumvisible() == 1 then
 		return "<C-y>" -- Returned keys are not remapped, so this is the builtin.
 	end
 	return open_menu(1)
-end, { expr = true, desc = "LSP completion, buffer words as fallback" })
+end, "LSP completion, buffer words as fallback", { expr = true })
 
-map(
+keys.map(
 	"i",
 	"<CR>",
 	function() return vim.fn.pumvisible() == 1 and "<C-y>" or "<CR>" end,
-	{ expr = true, desc = "Accept completion or newline" }
+	"Accept completion or newline",
+	{ expr = true }
 )
 
 ---Build a keymap callback that moves the selection or the snippet choice,
@@ -286,12 +230,12 @@ local function select_item(dir)
 	end
 end
 
-map("i", "<C-n>", select_item(1), { expr = true, desc = "Next completion item / cycle snippet choice / open menu" })
-map("i", "<C-p>", select_item(-1), { expr = true, desc = "Prev completion item / cycle snippet choice / open menu" })
+keys.map("i", "<C-n>", select_item(1), "Next completion item / cycle snippet choice / open menu", { expr = true })
+keys.map("i", "<C-p>", select_item(-1), "Prev completion item / cycle snippet choice / open menu", { expr = true })
 
 -- A single expr mapping, so the checks run in order and fall through. An
 -- active placeholder wins over the completion menu, or Tab never leaves it.
-map({ "i", "s" }, "<Tab>", function()
+keys.map({ "i", "s" }, "<Tab>", function()
 	if luasnip.expandable() then
 		return "<cmd>lua require('luasnip').expand()<cr>"
 	end
@@ -302,9 +246,9 @@ map({ "i", "s" }, "<Tab>", function()
 		return "<C-n>"
 	end
 	return "<Tab>"
-end, { expr = true, desc = "Expand snippet, next placeholder or next completion item" })
+end, "Expand snippet, next placeholder or next completion item", { expr = true })
 
-map({ "i", "s" }, "<S-Tab>", function()
+keys.map({ "i", "s" }, "<S-Tab>", function()
 	if luasnip.locally_jumpable(-1) then
 		return "<cmd>lua require('luasnip').jump(-1)<cr>"
 	end
@@ -313,10 +257,10 @@ map({ "i", "s" }, "<S-Tab>", function()
 	end
 	-- Native dedent
 	return "<C-d>"
-end, { expr = true, desc = "Previous placeholder, prev completion item or dedent" })
+end, "Previous placeholder, prev completion item or dedent", { expr = true })
 
-map("i", "<C-q>", function()
+keys.map("i", "<C-q>", function()
 	if luasnip.in_snippet() then
 		luasnip.unlink_current()
 	end
-end, { desc = "Unlink active snippet" })
+end, "Unlink active snippet")
