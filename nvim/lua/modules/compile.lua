@@ -102,10 +102,15 @@ local LEVEL = {
 
 ---Update the progress message of `run`. Without Neovim 0.12 progress messages,
 ---only the final status is shown, through `vim.notify`.
+---While the command is running nothing is echoed: the output lives in the
+---`*compilation*` buffer and the command line stays quiet.
 ---@param run CompileRun
 ---@param status "running"|"success"|"failed"|"cancel"
 ---@param msg string
 local function report(run, status, msg)
+	if status == "running" then
+		return
+	end
 	if HAS_PROGRESS then
 		local ok, id = pcall(vim.api.nvim_echo, { { msg } }, status ~= "running", {
 			id = run.msg_id,
