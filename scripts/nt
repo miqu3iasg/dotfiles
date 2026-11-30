@@ -2,7 +2,7 @@
 
 # nt - Notes CLI
 #
-# Single-file Zsh command line for the Arcanum vault, a flat Markdown vault of
+# Single-file Zsh command line for the Notes vault, a flat Markdown vault of
 # software-development notes. It captures drafts, creates typed notes from
 # user-maintained templates, opens the daily note of a day (nt daily), and
 # lists, searches, renames, retypes and audits notes. Creating a note also
@@ -28,7 +28,7 @@
 #
 # $ install -m 755 nt ~/.local/bin/nt
 #
-# The vault is $ARCANUM_DIR, or $HOME/dev/arcanum when unset. Every
+# The vault is $NOTES_DIR, or $HOME/dev/notes when unset. Every
 # command resolves it the same way and never depends on the current directory.
 
 emulate -R zsh
@@ -92,10 +92,10 @@ _nt_init() {
 	trap _nt_cleanup EXIT
 	trap 'exit 130' INT TERM
 
-	local v=${ARCANUM_DIR:-$HOME/dev/arcanum}
+	local v=${NOTES_DIR:-$HOME/dev/notes}
 	v=${v/#\~/$HOME}
 	if [[ $v != /* ]]; then
-		_nt_die $EX_ERROR "ARCANUM_DIR must be an absolute path: $v"
+		_nt_die $EX_ERROR "NOTES_DIR must be an absolute path: $v"
 	fi
 	VAULT=${v:A}
 
@@ -150,7 +150,7 @@ _nt_have_tty() {
 _nt_require_vault() {
 	[[ -d $VAULT ]] && return 0
 	_nt_err "vault not found: $VAULT"
-	print -ru2 -- "Create it, or point ARCANUM_DIR to an existing vault."
+	print -ru2 -- "Create it, or point NOTES_DIR to an existing vault."
 	exit $EX_IO
 }
 
@@ -1217,7 +1217,7 @@ H_ERRORS[check]='1 at least one error was found, 6 note not found'
 H_DESC[doctor]='Diagnose the environment.'
 H_SYNTAX[doctor]='nt doctor'
 H_ARGS[doctor]='(none)'
-H_BEHAVIOR[doctor]=$'Checks the vault, its folders and permissions, the editor, fzf, rg, bat,\nARCANUM_DIR, the history directory, Zsh and name conflicts with another\n"nt" executable. Required items fail; optional ones only warn and say\nwhich feature they affect. Nothing is installed or modified.'
+H_BEHAVIOR[doctor]=$'Checks the vault, its folders and permissions, the editor, fzf, rg, bat,\nNOTES_DIR, the history directory, Zsh and name conflicts with another\n"nt" executable. Required items fail; optional ones only warn and say\nwhich feature they affect. Nothing is installed or modified.'
 H_EXAMPLES[doctor]='nt doctor'
 H_ERRORS[doctor]='1 a required item failed'
 
@@ -1258,7 +1258,7 @@ _nt_help_general() {
 	_nt_help_section SYNTAX "$syntax"
 	_nt_help_section 'DEFAULT BEHAVIOR' $'With no command, nt creates a draft (id, description, aliases, date) in\nthe vault root, prints its path and opens it in the editor. The first argument is a command only when it is one\nof the names above; anything else is the title of the draft. Use\n"nt -- TITLE" to force a title such as "open".'
 	_nt_help_section 'NOTE TYPES' $'script snippet doc bug adr idea content\n"draft" is a provisional state, not a type.'
-	_nt_help_section ENVIRONMENT $'ARCANUM_DIR      vault directory (default: $HOME/dev/arcanum)\nVISUAL, EDITOR    editor (default: nvim)\nNO_COLOR          disables colors\nXDG_STATE_HOME    base of the history directory (default: ~/.local/state)'
+	_nt_help_section ENVIRONMENT $'NOTES_DIR       vault directory (default: $HOME/dev/notes)\nVISUAL, EDITOR    editor (default: nvim)\nNO_COLOR          disables colors\nXDG_STATE_HOME    base of the history directory (default: ~/.local/state)'
 	_nt_help_section EXAMPLES $'nt\nnt "Spring security notes"\nnt new bug "Login failure"\nnt ls bug\nnt find "spring security"\nnt open'
 	_nt_help_section 'EXIT CODES' $'0 success            1 general error      2 invalid arguments\n3 invalid type       4 template missing   5 file collision\n6 note not found     7 missing dependency 8 read/write failure'
 	print -r -- "Use 'nt help <command>' for details: ${(j: :)${NT_COMMANDS:#help}}"
@@ -1748,10 +1748,10 @@ cmd_doctor() {
 	else
 		_nt_row fail vault "not found: $VAULT"
 	fi
-	if [[ -n ${ARCANUM_DIR-} ]]; then
-		_nt_row ok ARCANUM_DIR $ARCANUM_DIR
+	if [[ -n ${NOTES_DIR-} ]]; then
+		_nt_row ok NOTES_DIR $NOTES_DIR
 	else
-		_nt_row ok ARCANUM_DIR "unset, using the default"
+		_nt_row ok NOTES_DIR "unset, using the default"
 	fi
 	print
 	print -r -- "${C_BOLD}Vault layout${C_RESET}"
