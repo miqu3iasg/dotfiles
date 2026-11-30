@@ -6,14 +6,14 @@ The flat Markdown note vault: naming, templates, daily notes, capture and search
 
 - `lua/modules/notes.lua` — the notes module
 - `lua/plugins/markdown.lua` — the Markdown and Obsidian integration
-- `$ARCANUM_DIR` — the vault, or `~/dev/arcanum` when unset
+- `$NOTES_DIR` — the vault, or `~/dev/notes` when unset
 - `doc/notes.md` — this page
 
 ## Description
 
 The notes workflow is a flat vault of Markdown files managed from Neovim. It is deliberately not a database and not a hierarchy: notes live in the vault root, templates in `_templates/`, and pasted images in `attachments/`. The vault is a normal folder that any editor or script can read; `modules/notes.lua` only owns creation, naming, templates, search and the last-note history.
 
-The vault is resolved once per call from `$ARCANUM_DIR`, falling back to `~/dev/arcanum`. It must already exist; a missing vault produces an error notification and leaves a nil result. `M.vault()` returns the resolved path whether or not it exists.
+The vault is resolved once per call from `$NOTES_DIR`, falling back to `~/dev/notes`. It must already exist; a missing vault produces an error notification and leaves a nil result. `M.vault()` returns the resolved path whether or not it exists.
 
 The vault's own `README.md` is the contract for daily notes and the `nt` command-line companion. It is not a note: `M.is_note_path` excludes it, and search excludes it as well.
 

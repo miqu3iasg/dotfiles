@@ -165,7 +165,7 @@ The adapter adds history helpers for the current file, the selected range and th
 - obsidian.nvim uses wiki links, shortest format, the vault folder as its only workspace, and fzf-lua as its picker. Its UI, footer and frontmatter handling are off, because the notes module owns names, templates and dates;
 - markdown-preview.nvim is configured for dark theme, auto-close and no auto-start. Its runtime needs a manual `:call mkdp#util#install()` after install or update, which `vim.pack` cannot run.
 
-The vault is `$ARCANUM_DIR`, or `~/dev/arcanum` when unset, and must already exist. The full workflow is `doc/notes.md`.
+The vault is `$NOTES_DIR`, or `~/dev/notes` when unset, and must already exist. The full workflow is `doc/notes.md`.
 
 ### Lisp
 

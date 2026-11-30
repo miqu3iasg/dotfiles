@@ -95,7 +95,7 @@ Open the export folder through the path printed by the module, or inspect `M.las
 
 ## Notes
 
-- A missing vault: set `$ARCANUM_DIR` or create `~/dev/arcanum`. The module never creates the vault itself.
+- A missing vault: set `$NOTES_DIR` or create `~/dev/notes`. The module never creates the vault itself.
 - A missing template: add `_templates/<type>.md` to the vault. `:NotesNew` and `:NotesDaily` create nothing without it.
 - File and content search require fzf-lua; type and template pickers fall back to `vim.ui.select`.
 - An existing note is never overwritten. A name collision gets a `-2`, `-3`, and so on. If the counter reaches 99, creation stops with an error.

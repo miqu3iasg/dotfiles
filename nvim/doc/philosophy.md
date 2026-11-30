@@ -59,7 +59,7 @@ The workflow assumptions are visible everywhere, and they are the point:
 - a single notes vault rules note creation, naming, templates and search;
 - documents are exported to `exports/` through Pandoc, in the layout `lib/exports.lua` computes;
 - Linux is the host. `lib/system.lua` still reports the others, but the tooling assumes pacman, zathura and `xdg-open`;
-- the note vault lives at `$ARCANUM_DIR` and is shared with a command-line companion.
+- the note vault lives at `$NOTES_DIR` and is shared with a command-line companion.
 
 When the workflow changes, the modules change with it. That is the trade this config makes on purpose, and the price is maintenance, accepted as part of the deal.
 

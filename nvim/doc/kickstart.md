@@ -48,7 +48,7 @@ sudo pacman -S git tmux fzf ripgrep fd nodejs npm \
 
 4. Start Neovim. `vim.pack` installs the declared plugins on first launch; Mason is asked for the language servers after startup.
 5. Run `:checkhealth config`. Fix errors before warnings.
-6. If you use the note workflow, create or point at the vault: `$ARCANUM_DIR`, or `~/dev/arcanum`.
+6. If you use the note workflow, create or point at the vault: `$NOTES_DIR`, or `~/dev/notes`.
 7. For the Markdown browser preview, run `:call mkdp#util#install()` once after the plugin installs or updates.
 
 LuaSnip needs `make` and a C compiler to build `jsregexp`; jdtls needs Python 3; Tree-sitter needs the tree-sitter CLI. Formatters and linters are external and are installed through Mason or the distribution; only language servers are requested automatically at startup.
