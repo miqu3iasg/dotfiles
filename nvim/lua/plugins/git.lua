@@ -16,7 +16,17 @@
 local keys = require("lib.keys")
 local map = keys.map
 
-local log_format = "--color=never --date=short --pretty=format:'%h %cd  %s (%an)%d'"
+-- `%d` and `--decorate` (ref decorations) are left out on purpose, since they
+-- force git to load every ref and match it to each commit.
+local log_format = "--color=never --date=short --pretty=format:'%h %cd  %s (%an)'"
+
+-- Cap on the number of commits every log loads. Fugitive builds the buffer
+-- synchronously, so an unbounded log freezes the UI on large histories.
+-- Raise it, or run `git log` in the terminal, when you need more.
+local log_limit = 300
+
+-- The expanded log builds a full patch per commit, so it gets a smaller cap.
+local log_limit_expanded = 50
 
 ---Return the ordered visual selection range
 ---@return integer[] range `{ first, last }`
@@ -38,9 +48,9 @@ local function log_target()
 end
 
 ---Open `git log` in a new tab, ported from bruhtus dotfiles
---- See: https://github.com/bruhtus/dotfiles/blob/master/.vim/after/autoload/enable/fugitive_log.vim
+---See: https://github.com/bruhtus/dotfiles/blob/master/.vim/after/autoload/enable/fugitive_log.vim
 ---@param args string
-local function git_log(args) vim.cmd(("-tab Git log %s %s"):format(log_format, args)) end
+local function git_log(args) vim.cmd(("-tab Git log -n %d %s %s"):format(log_limit, log_format, args)) end
 
 ---Return the line range of the function or method enclosing the cursor, via
 ---treesitter, so it does not depend on git knowing the filetype
@@ -118,16 +128,24 @@ map("n", "<leader>gc", "<cmd>Git commit<cr>", "Commit")
 
 map("n", "<leader>gp", "<cmd>Git push<cr>", "Push")
 
-map("n", "<leader>gl", "<cmd>-tab Git log --color=never --oneline --graph --decorate<cr>", "Git log (oneline)")
-map("n", "<leader>gL", "<cmd>-tab Git log --color=never --stat -p --decorate --date=short<cr>", "Git log (expanded)")
+map(
+	"n",
+	"<leader>gl",
+	("<cmd>-tab Git log -n %d --color=never --oneline --graph<cr>"):format(log_limit),
+	"Git log (oneline)"
+)
+map(
+	"n",
+	"<leader>gL",
+	("<cmd>-tab Git log -n %d --color=never --stat -p --date=short<cr>"):format(log_limit_expanded),
+	"Git log (expanded)"
+)
 map("n", "<leader>go", git_log_file, "Git log (file)")
 map("x", "<leader>go", git_log_visual, "Git log (selection)")
 map("n", "<leader>gf", git_log_function, "Git log (function)")
 
 map("n", "<leader>gd", "<cmd>silent Gvdiffsplit<cr>", "Diff against index")
 map("n", "<leader>gh", "<cmd>silent Gvdiffsplit HEAD<cr>", "Diff against HEAD")
-map("n", "<leader>gb", "<cmd>silent Git blame<cr>", "Git blame")
-map("n", "<leader>ge", "<cmd>.Git blame<cr>", "Git blame (line)")
 
 -- In the 3-way diff, `//2` is the target (ours) and `//3` is the merge
 -- (theirs). Only the entry point uses the leader, so picking a side stays quick.
@@ -173,8 +191,6 @@ require("gitsigns").setup({
 
 		bmap("n", "<leader>hs", gs.stage_hunk, "Stage/unstage hunk")
 		bmap("n", "<leader>hr", gs.reset_hunk, "Reset hunk")
-		bmap("n", "<leader>hp", gs.preview_hunk_inline, "Preview hunk")
-		bmap("n", "<leader>hb", gs.toggle_current_line_blame, "Toggle current line blame")
 
 		bmap("x", "<leader>hs", function() gs.stage_hunk(visual_range()) end, "Stage/unstage selection")
 		bmap("x", "<leader>hr", function() gs.reset_hunk(visual_range()) end, "Reset selection")
@@ -184,7 +200,5 @@ require("gitsigns").setup({
 			gs.toggle_deleted(diff_overlay)
 			gs.toggle_linehl(diff_overlay)
 		end, "Toggle diff overlay")
-
-		bmap({ "o", "x" }, "ih", "<cmd>Gitsigns select_hunk<cr>", "Select hunk")
 	end,
 })
