@@ -100,17 +100,20 @@ local LEVEL = {
 	cancel = vim.log.levels.WARN,
 }
 
----Update the progress message of `run`. Without Neovim 0.12 progress messages,
----only the final status is shown, through `vim.notify`.
----While the command is running nothing is echoed: the output lives in the
----`*compilation*` buffer and the command line stays quiet.
+---Update the progress message of `run`. Notifies once when the command starts
+---and once when it finishes; each output line goes to the `*compilation*`
+---buffer only, so the command line stays quiet.
 ---@param run CompileRun
 ---@param status "running"|"success"|"failed"|"cancel"
 ---@param msg string
 local function report(run, status, msg)
 	if status == "running" then
-		return
+		if run.reported_running then
+			return
+		end
+		run.reported_running = true
 	end
+	-- Running: notify once so the user knows the command started.
 	-- Final status: always notify so the user sees success/failure even when
 	-- the output split is closed. The full output stays in the buffer.
 	vim.notify("Compile: " .. msg, LEVEL[status] or vim.log.levels.INFO)
@@ -452,6 +455,7 @@ function M.command(cmd, cwd, opts)
 		log = { cwd .. " > " .. expanded, "" },
 		partial = "",
 		done = false,
+		reported_running = false,
 	}
 	current_run = run
 	running[cwd] = run
