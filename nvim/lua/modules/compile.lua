@@ -38,7 +38,7 @@ local BUFFER_NAME = "*compilation*"
 local SPLIT_HEIGHT = 25
 
 ---@type boolean
-local HAS_PROGRESS = vim.fn.has("nvim-0.12") == 1
+local SPLIT_HEIGHT = 25
 
 ---Default command per filetype. The "*" key is the fallback. These are
 ---templates: `%`, `%:r`, `%:t:r`, ... are expanded by `vim.fn.expandcmd` only
@@ -111,23 +111,9 @@ local function report(run, status, msg)
 	if status == "running" then
 		return
 	end
-	if HAS_PROGRESS then
-		local ok, id = pcall(vim.api.nvim_echo, { { msg } }, status ~= "running", {
-			id = run.msg_id,
-			kind = "progress",
-			source = "compile",
-			title = "Compile",
-			status = status,
-		})
-		if ok then
-			run.msg_id = id or run.msg_id
-			return
-		end
-	end
-
-	if status ~= "running" then
-		vim.notify("Compile: " .. msg, LEVEL[status] or vim.log.levels.INFO)
-	end
+	-- Final status: always notify so the user sees success/failure even when
+	-- the output split is closed. The full output stays in the buffer.
+	vim.notify("Compile: " .. msg, LEVEL[status] or vim.log.levels.INFO)
 end
 
 ---Build the final status and message from the current quickfix list and the
