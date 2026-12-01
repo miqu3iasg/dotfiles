@@ -16,6 +16,7 @@ local i = ls.insert_node
 local f = ls.function_node
 local d = ls.dynamic_node
 local c = ls.choice_node
+local fmta = require("luasnip.extras.fmt").fmta
 local h = require("lib.headers")
 local build_header = h.build_header
 local headers = h.headers
@@ -26,19 +27,6 @@ local function get_classname()
 	local name = vim.fn.expand("%:t:r")
 	return name ~= "" and name or "Untitled"
 end
-
----Class name for the local runner of the `sol` snippet. Avoids clashing with
----`class Solution` when the file itself is named Solution.java.
----@return string
-local function harness_name()
-	local name = get_classname()
-	return name == "Solution" and "Main" or name
-end
-
----Method name extracted from a pasted signature like `public int twoSum(...) {`.
----@param args table
----@return string
-local function method_name(args) return (args[1][1] or ""):match("([%w_]+)%s*%(") or "solve" end
 
 ---Package name inferred from the buffer directory, falling back to
 ---`com.example` outside the Maven/Gradle layout.
@@ -116,67 +104,51 @@ local function method(trig, modifier)
 end
 
 return {
-	-- LeetCode scaffold
-	s("sol", {
-		d(1, build_header(headers.lhead), {}),
-		t({ "import java.util.*;", "", "/**", " * " }),
-		i(6, "Solves the problem."),
-		t({ "", " *", " * <p>" }),
-		i(7, "Approach. Time O(n), space O(n)."),
-		t({
-			"",
-			" *",
-			" * @version 1.0",
-			" */",
-			"class Solution {",
-			"    ",
-		}),
-		i(2, "public int solve(int[] nums) {"),
-		t({ "", "        " }),
-		i(5, "// TODO"),
-		t({
-			"",
-			"    }",
-			"}",
-			"",
-			"/** Local runner for {@link Solution}. Not submitted. */",
-			"public class ",
-		}),
-		f(harness_name, {}),
-		t({
-			" {",
-			"    public static void main(String[] args) {",
-			"        Solution sol = new Solution();",
-			"        check(sol.",
-		}),
-		f(method_name, { 2 }),
-		t("("),
-		i(3, "/* input */"),
-		t("), "),
-		i(4, "/* expected */"),
-		t({
-			");",
-			"    }",
-			"",
-			"    static int[] ia(int... a) { return a; }",
-			"",
-			"    static void check(Object got, Object want) {",
-			"        boolean ok = Objects.deepEquals(got, want);",
-			"        int line = new Throwable().getStackTrace()[1].getLineNumber();",
-			'        System.out.println((ok ? "PASS" : "FAIL") + " (line " + line + ")");',
-			'        System.out.println("  got:      " + show(got));',
-			'        System.out.println("  expected: " + show(want));',
-			"    }",
-			"",
-			"    static String show(Object o) {",
-			"        if (o instanceof int[] a) return Arrays.toString(a);",
-			"        if (o instanceof Object[] a) return Arrays.deepToString(a);",
-			"        return String.valueOf(o);",
-			"    }",
-			"}",
-		}),
-		i(0),
-	}),
+	-- LeetCode scaffold: header, study notes as Javadoc, a single Solution class
+	-- with a fixed `solve` method, a one-line local test in main, and a minimal
+	-- PASS/FAIL helper.
+	-- Tab order: return type, parameters, solution, test input, expected value,
+	-- summary, approach.
+	-- Note: fmta uses < > as placeholder delimiters, so <<p>> outputs a literal <p>.
+	s(
+		"sol",
+		fmta(
+			[[
+<header>import java.util.*;
+
+/**
+ * <summary>
+ *
+ * <<p>><approach>
+ *
+ * @version 1.0
+ */
+class Solution {
+    public <ret> solve(<params>) {
+        <body>
+    }
+
+    public static void main(String[] args) {
+        System.out.println(new Solution().solve(<input>)); // expected: <expected>
+    }
+
+    static void check(Object got, Object want) {
+        System.out.println(Objects.deepEquals(got, want) ? "PASS" : "FAIL: " + Arrays.deepToString(new Object[] { got }));
+    }
+}
+]],
+			{
+				header = d(1, build_header(headers.lhead), {}),
+				ret = i(2, "int[]"),
+				params = i(3, "int[] nums, int target"),
+				body = i(4, "// your solution"),
+				input = i(5, "/* input */"),
+				expected = i(6, "..."),
+				summary = i(7, "Solves the problem."),
+				approach = i(8, "Approach. Time O(n), space O(n)."),
+			}
+		)
+	),
 
 	-- Runnable public class named after the current file.
 	s("run", {
