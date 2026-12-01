@@ -13,87 +13,94 @@ endif
 
 let g:colors_name='darcula'
 
+let s:fg=['#C8C8C8', 7]
+let s:orange=['#CC7832', 3]
+let s:yellow=['#FFC66D', 11]
+let s:green=['#6A8759', 2]
+let s:blue=['#6897BB', 12]
+let s:grey=['#808080', 8]
+
 let s:p={
       \ 'null': ['NONE', 'NONE'],
-      \ 'bg': ['#000000', 16],
-      \ 'gutter': ['#080808', 232],
-      \ 'fg': ['#C8C8C8', 251],
-      \ 'cursor': ['#BBBBBB', 250],
-      \ 'identifierUnderCaret': ['#344134', 237],
-      \ 'identifierUnderCaretWrite': ['#40332B', 58],
-      \ 'selection': ['#214283', 24],
-      \ 'cursorLine': ['#121212', 233],
-      \ 'cursorLineNr': ['#A4A3A3', 248],
-      \ 'errorMsg': ['#CC666E', 174],
-      \ 'error': ['#BC3F3C', 131],
-      \ 'warning': ['#ABABAB', 248],
-      \ 'muted': ['#606060', 241],
-      \ 'link': ['#287BDE', 32],
-      \ 'stdOutput': ['#BBBBBB', 250],
-      \ 'lineNumber': ['#606060', 241],
-      \ 'matchBraceFg': ['#FFEF28', 220],
-      \ 'matchBraceBg': ['#3B514D', 59],
-      \ 'todo': ['#A8C023', 142],
-      \ 'search': ['#32593D', 23],
-      \ 'foldedFg': ['#8C8C8C', 245],
-      \ 'foldedBg': ['#3A3A3A', 237],
-      \ 'constant': ['#9876AA', 103],
-      \ 'keyword': ['#CC7832', 172],
-      \ 'comment': ['#808080', 244],
-      \ 'docComment': ['#629755', 65],
-      \ 'string': ['#6A8759', 101],
-      \ 'number': ['#6897BB', 103],
-      \ 'delimiter': ['#CC7832', 172],
-      \ 'specialComment': ['#8A653B', 95],
-      \ 'function': ['#FFC66D', 216],
-      \ 'diffAdd': ['#294436', 23],
-      \ 'diffText': ['#385570', 60],
-      \ 'diffDelete': ['#484A4A', 239],
-      \ 'diffChange': ['#303C47', 23],
-      \ 'addStripe': ['#384C38', 66],
-      \ 'stripeWhiteSpace': ['#4C4638', 59],
-      \ 'changeStripe': ['#374752', 60],
-      \ 'deleteStripe': ['#666666', 242],
-      \ 'typo': ['#659C6B', 72],
-      \ 'metaData': ['#BBB529', 142],
-      \ 'macroName': ['#908B25', 100],
-      \ 'cDataStructure': ['#B5B6E3', 146],
-      \ 'cStructField': ['#9373A5', 103],
-      \ 'debug': ['#696969', 242],
-      \ 'codeError': ['#532B2E', 52],
-      \ 'codeWarning': ['#52503A', 59],
-      \ 'errorStripe': ['#9E2927', 124],
-      \ 'warnStripe': ['#BE9117', 136],
-      \ 'infoStripe': ['#756D56', 101],
-      \ 'hintStripe': ['#6C6C6C', 242],
-      \ 'typeDef': ['#B9BCD1', 146],
-      \ 'menu': ['#121212', 233],
-      \ 'menuFg': ['#BBBBBB', 250],
-      \ 'menuSel': ['#113A5C', 23],
-      \ 'menuSBar': ['#3C3C3C', 237],
-      \ 'tag': ['#E8BF6A', 180],
-      \ 'entity': ['#6D9CBE', 109],
-      \ 'htmlAttribute': ['#BABABA', 250],
-      \ 'htmlString': ['#A5C261', 143],
-      \ 'tsObject': ['#507874', 66],
-      \ 'statusLine': ['#3C3C3C', 237],
-      \ 'statusLineFg': ['#BBBBBB', 250],
-      \ 'statusLineNC': ['#787878', 243],
-      \ 'statuslineFg': ['#000000', 16],
-      \ 'statuslineBg': ['#D0D0D0', 252],
-      \ 'statuslineNcFg': ['#3E3D32', 237],
-      \ 'statuslineNcBg': ['#B0B0B0', 249],
-      \ 'tabLineSel': ['#4E4E4E', 239],
-      \ 'shCommand': ['#C57633', 137],
-      \ 'templateLanguage': ['#232525', 235],
-      \ 'rustMacro': ['#4EADE5', 74],
-      \ 'rustLifetime': ['#20999D', 37],
-      \ 'duplicateFromServer': ['#5E5339', 59],
-      \ 'hintBg': ['#3B3B3B', 237],
-      \ 'hintFg': ['#787878', 243],
-      \ 'wrapGuide': ['#2F2F2F', 236],
-      \ 'UIBorder': ['#616161', 241],
-      \ 'UISelection': ['#0D293E', 17],
+      \ 'bg': ['#000000', 0],
+      \ 'gutter': ['#080808', 0],
+      \ 'fg': s:fg,
+      \ 'cursor': ['#BBBBBB', 7],
+      \ 'identifierUnderCaret': ['#344134', 8],
+      \ 'identifierUnderCaretWrite': ['#40332B', 8],
+      \ 'selection': ['#214283', 4],
+      \ 'cursorLine': ['#121212', 'NONE'],
+      \ 'cursorLineNr': ['#A4A3A3', 7],
+      \ 'errorMsg': ['#CC666E', 9],
+      \ 'error': ['#BC3F3C', 1],
+      \ 'warning': ['#ABABAB', 7],
+      \ 'muted': ['#606060', 8],
+      \ 'link': s:blue,
+      \ 'stdOutput': ['#BBBBBB', 7],
+      \ 'lineNumber': ['#606060', 8],
+      \ 'matchBraceFg': ['#FFEF28', 11],
+      \ 'matchBraceBg': ['#3B514D', 8],
+      \ 'todo': s:yellow,
+      \ 'search': ['#32593D', 2],
+      \ 'foldedFg': ['#8C8C8C', 7],
+      \ 'foldedBg': ['#3A3A3A', 8],
+      \ 'constant': s:blue,
+      \ 'keyword': s:orange,
+      \ 'comment': s:grey,
+      \ 'docComment': s:green,
+      \ 'string': s:green,
+      \ 'number': s:blue,
+      \ 'delimiter': s:orange,
+      \ 'specialComment': s:grey,
+      \ 'function': s:fg,
+      \ 'diffAdd': ['#294436', 2],
+      \ 'diffText': ['#385570', 6],
+      \ 'diffDelete': ['#484A4A', 1],
+      \ 'diffChange': ['#303C47', 4],
+      \ 'addStripe': ['#384C38', 2],
+      \ 'stripeWhiteSpace': ['#4C4638', 3],
+      \ 'changeStripe': ['#374752', 4],
+      \ 'deleteStripe': ['#666666', 1],
+      \ 'typo': s:green,
+      \ 'metaData': s:yellow,
+      \ 'macroName': s:yellow,
+      \ 'cDataStructure': s:fg,
+      \ 'cStructField': s:fg,
+      \ 'debug': ['#696969', 8],
+      \ 'codeError': ['#532B2E', 1],
+      \ 'codeWarning': ['#52503A', 8],
+      \ 'errorStripe': ['#9E2927', 1],
+      \ 'warnStripe': ['#BE9117', 3],
+      \ 'infoStripe': ['#756D56', 8],
+      \ 'hintStripe': ['#6C6C6C', 8],
+      \ 'typeDef': s:orange,
+      \ 'menu': ['#121212', 8],
+      \ 'menuFg': ['#BBBBBB', 7],
+      \ 'menuSel': ['#113A5C', 4],
+      \ 'menuSBar': ['#3C3C3C', 7],
+      \ 'tag': s:orange,
+      \ 'entity': s:blue,
+      \ 'htmlAttribute': s:fg,
+      \ 'htmlString': s:green,
+      \ 'tsObject': s:fg,
+      \ 'statusLine': ['#3C3C3C', 8],
+      \ 'statusLineFg': ['#BBBBBB', 7],
+      \ 'statusLineNC': ['#787878', 8],
+      \ 'statuslineFg': ['#000000', 0],
+      \ 'statuslineBg': ['#D0D0D0', 7],
+      \ 'statuslineNcFg': ['#3E3D32', 7],
+      \ 'statuslineNcBg': ['#B0B0B0', 8],
+      \ 'tabLineSel': ['#4E4E4E', 0],
+      \ 'shCommand': s:yellow,
+      \ 'templateLanguage': ['#232525', 0],
+      \ 'rustMacro': s:yellow,
+      \ 'rustLifetime': s:blue,
+      \ 'duplicateFromServer': ['#5E5339', 8],
+      \ 'hintBg': ['#3B3B3B', 8],
+      \ 'hintFg': ['#787878', 7],
+      \ 'wrapGuide': ['#2F2F2F', 8],
+      \ 'UIBorder': ['#616161', 8],
+      \ 'UISelection': ['#0D293E', 4],
       \ 'ANSIBlack': ['#FFFFFF', 231],
       \ 'ANSIRed': ['#FF6B68', 210],
       \ 'ANSIGreen': ['#A8C023', 142],
@@ -110,21 +117,21 @@ let s:p={
       \ 'ANSIBrightMagenta': ['#FF99FF', 219],
       \ 'ANSIBrightCyan': ['#6CDADA', 116],
       \ 'ANSIWhite': ['#1F1F1F', 234],
-      \ 'UIBlue': ['#3592C4', 67],
-      \ 'UIGreen': ['#499C54', 71],
-      \ 'UIRed': ['#C75450', 131],
-      \ 'UIBrown': ['#93896C', 102],
-      \ 'searchFg': ['#A6E3B0', 151],
-      \ 'curSearch': ['#5C4B12', 94],
-      \ 'curSearchFg': ['#FFE066', 221],
-      \ 'mdBold': ['#FFFFFF', 231],
-      \ 'mdCode': ['#B9BCD1', 146],
-      \ 'mdCodeBg': ['#0D0D0D', 233],
-      \ 'mdItalic': ['#6D9CBE', 109],
-      \ 'mdLink': ['#9876AA', 103],
-      \ 'mdWiki': ['#6CDADA', 116],
-      \ 'mdWikiDim': ['#20999D', 37],
-      \ 'mdMuted': ['#707070', 242]
+      \ 'UIBlue': ['#3592C4', 4],
+      \ 'UIGreen': ['#499C54', 2],
+      \ 'UIRed': ['#C75450', 1],
+      \ 'UIBrown': ['#93896C', 3],
+      \ 'searchFg': ['#A6E3B0', 0],
+      \ 'curSearch': ['#5C4B12', 11],
+      \ 'curSearchFg': ['#FFE066', 0],
+      \ 'mdBold': ['#FFFFFF', 15],
+      \ 'mdCode': s:fg,
+      \ 'mdCodeBg': ['#0D0D0D', 0],
+      \ 'mdItalic': s:fg,
+      \ 'mdLink': s:blue,
+      \ 'mdWiki': s:blue,
+      \ 'mdWikiDim': s:grey,
+      \ 'mdMuted': ['#707070', 8]
       \ }
 
 " expose the palette
@@ -229,21 +236,21 @@ call s:Hi('Comment', s:p.comment)
 hi! link Identifier NormalFg
 hi! link Type Keyword
 call s:Hi('Typedef', s:p.typeDef)
-call s:Hi('Todo', s:p.todo, s:p.null, 'italic')
+call s:Hi('Todo', s:p.todo, s:p.null)
 hi! link Special PreProc
-call s:Hi('Constant', s:p.constant, s:p.null, 'italic')
+call s:Hi('Constant', s:p.constant, s:p.null)
 call s:Hi('String', s:p.string)
 hi! link Character String
 call s:Hi('Number', s:p.number)
 call s:Hi('Delimiter', s:p.delimiter)
-call s:Hi('SpecialComment', s:p.specialComment, s:p.null, 'italic')
+call s:Hi('SpecialComment', s:p.specialComment, s:p.null)
 hi! link Statement Keyword
 call s:Hi('Keyword', s:p.keyword)
 call s:Hi('Underlined', s:p.fg, s:p.null, 'underline')
 call s:Hi('PreProc', s:p.metaData)
 hi! link Tag Keyword
-call s:Hi('Debug', s:p.debug, s:p.null, 'italic')
-call s:Hi('Function', s:p.function)
+call s:Hi('Debug', s:p.debug, s:p.null)
+hi! link Function NormalFg
 
 " helper groups
 call s:Hi('docComment', s:p.docComment, s:p.null, 'italic')
@@ -261,7 +268,7 @@ call s:Hi('InfoSign', s:p.infoStripe, s:p.gutter)
 call s:Hi('HintSign', s:p.hintStripe, s:p.gutter)
 call s:Hi('IdentifierUnderCaret', s:p.null, s:p.identifierUnderCaret)
 call s:Hi('IdentifierUnderCaretWrite', s:p.null, s:p.identifierUnderCaretWrite)
-call s:Hi('InstanceField', s:p.constant)
+call s:Hi('InstanceField', s:p.fg)
 call s:Hi('UIDialog', s:p.fg, s:p.statusLine)
 call s:Hi('UIBorder', s:p.UIBorder, s:p.statusLine)
 call s:Hi('UISelection', s:p.null, s:p.UISelection)
@@ -366,6 +373,35 @@ if has('nvim')
   hi! link TSVariable Normal
   hi! link TSVariableBuiltin Keyword
 
+  " nvim-treesitter
+  hi! link @type Normal
+  hi! link @type.definition Normal
+  hi! link @type.builtin Keyword
+  hi! link @type.qualifier Keyword
+  hi! link @module Normal
+  hi! link @namespace Normal
+  hi! link @constructor Function
+  hi! link @attribute PreProc
+  hi! link @property InstanceField
+  hi! link @variable.member InstanceField
+  hi! link @variable NormalFg
+  hi! link @variable.parameter NormalFg
+  hi! link @parameter NormalFg
+  hi! link @variable.builtin Keyword
+  hi! link @function NormalFg
+  hi! link @function.call NormalFg
+  hi! link @function.method NormalFg
+  hi! link @function.method.call NormalFg
+  hi! link @function.builtin NormalFg
+  hi! link @function.macro cMacroName
+  hi! link @method NormalFg
+  hi! link @method.call NormalFg
+  hi! link @lsp.type.variable NormalFg
+  hi! link @lsp.type.parameter NormalFg
+  hi! link @lsp.type.property InstanceField
+  hi! link @lsp.type.function NormalFg
+  hi! link @lsp.type.method NormalFg
+
   " LSP
   hi! link LspDiagnosticsDefaultError CodeError
   hi! link LspDiagnosticsDefaultWarning CodeWarning
@@ -433,28 +469,6 @@ hi! link cSpecial Keyword
 hi! link cEnum Keyword
 call s:Hi('cSomeMacro', s:p.macroName)
 
-" Rust
-call s:Hi('rustDeriveTrait', s:p.metaData)
-hi! link rustQuestionMark Keyword
-hi! link rustComma Keyword
-hi! link rustSemicolon Keyword
-hi! link rustOperator NormalFg
-call s:Hi('rustCommentLineDoc', s:p.docComment, s:p.null, 'italic')
-call s:Hi('rustMacro', s:p.rustMacro)
-hi! link rustAssert rustMacro
-hi! link rustPanic rustMacro
-hi! link rustEscape Keyword
-hi! link rustSigil NormalFg
-hi! link rustSelf Keyword
-call s:Hi('rustLifetime', s:p.rustLifetime, s:p.null, 'italic')
-call s:Hi('rustTypeParameter', s:p.rustLifetime)
-hi! link rustEnumVariant Constant
-hi! link rustModPath NormalFg
-hi! link rustModPathSep NormalFg
-hi! link rustAs Keyword
-hi! link rustConst Constant
-hi! link rustVarField InstanceField
-
 " Vim
 hi! link vimOption Constant
 hi! link vimFunction Function
@@ -464,54 +478,6 @@ hi! link vimBracket PreProc
 hi! link vimOper NormalFg
 hi! link vimSep NormalFg
 hi! link vimCommentString Comment
-
-" JavaScript
-hi! link jsNoise Keyword
-hi! link JsImport Keyword
-hi! link JsFrom Keyword
-hi! link JsOperator NormalFg
-hi! link jsArrowFunction NormalFg
-hi! link jsFuncArgCommas Delimiter
-hi! link jsObjectKey InstanceField
-hi! link jsTernaryIfOperator NormalFg
-hi! link jsObjectSeparator Keyword
-hi! link jsSpreadOperator NormalFg
-hi! link jsModuleComma Keyword
-hi! link jsClassDefinition NormalFg
-hi! link jsSuper Keyword
-hi! link jsThis Keyword
-hi! link jsObjectProp InstanceField
-hi! link jsDestructuringNoise Keyword
-hi! link jsClassProperty Function
-hi! link jsBooleanTrue Keyword
-hi! link jsBooleanFalse Keyword
-hi! link jsObjectShorthandProp NormalFg
-hi! link jsObjectColon NormalFg
-hi! link jsExport Keyword
-hi! link jsModuleAs Keyword
-
-" TypeScript
-hi! link typescriptBraces NormalFg
-hi! link typescriptDocComment docComment
-hi! link typescriptDocParam docComment
-hi! link typescriptParens NormalFg
-hi! link typescriptOpSymbols InstanceField
-hi! link typescriptRegexpString Number
-hi! link typescriptSpecial Keyword
-hi! link typescriptLogicSymbols InstanceField
-hi! link typescriptExceptions Keyword
-call s:Hi('typescriptDocTags', s:p.docComment, s:p.null, 'bold,italic,underline')
-call s:Hi('typescriptGlobalObjects', s:p.tsObject)
-
-" JSON
-hi! link jsonBraces NormalFg
-hi! link jsonKeyword InstanceField
-hi! link jsonNoise Keyword
-hi! link jsonKeywordMatch Keyword
-hi! link jsonBoolean Keyword
-hi! link jsonNull Keyword
-hi! link jsonEscape Keyword
-hi! link jsonStringMatch String
 
 " XML
 call s:Hi('xmlTagName', s:p.tag)
@@ -557,7 +523,6 @@ if has('nvim')
 endif
 
 " Markdown
-" headings e bold: branco puro
 call s:Hi('markdownH1', s:p.mdBold, s:p.null, 'bold')
 for s:i in range(2, 6)
   execute 'hi! link markdownH' . s:i . ' markdownH1'
@@ -567,17 +532,13 @@ hi! link markdownHeadingDelimiter markdownH1
 call s:Hi('markdownBold', s:p.mdBold, s:p.null, 'bold')
 call s:Hi('markdownBoldItalic', s:p.mdBold, s:p.null, 'bold,italic')
 call s:Hi('markdownBoldDelimiter', s:p.mdMuted)
-" italic: cor própria
 call s:Hi('markdownItalic', s:p.mdItalic, s:p.null, 'italic')
 call s:Hi('markdownItalicDelimiter', s:p.mdMuted)
-" code inline com fundo; bloco de código sem fundo
 call s:Hi('markdownCode', s:p.mdCode, s:p.mdCodeBg)
 call s:Hi('markdownCodeDelimiter', s:p.mdMuted, s:p.mdCodeBg)
 call s:Hi('markdownCodeBlock', s:p.mdCode)
 call s:Hi('markdownCodeLang', s:p.keyword)
-" math inline: mesmas cores do code, sem fundo
 call s:Hi('markdownMath', s:p.mdCode)
-" links
 call s:Hi('markdownLinkText', s:p.mdLink, s:p.null, 'underline')
 call s:Hi('markdownAutomaticLink', s:p.mdLink, s:p.null, 'underline')
 call s:Hi('markdownUrl', s:p.mdLink, s:p.null, 'underline')
@@ -588,10 +549,8 @@ hi! link markdownUrlDelimiter markdownLinkDelimiter
 call s:Hi('markdownIdDelimiter', s:p.mdMuted)
 call s:Hi('markdownIdDeclaration', s:p.mdMuted)
 call s:Hi('markdownId', s:p.mdMuted)
-" estrutura: listas, citações, regras, tabelas
 call s:Hi('markdownListMarker', s:p.keyword)
 call s:Hi('markdownOrderedListMarker', s:p.keyword)
-" tarefas: checkbox marcada em laranja queimado, pendente em cinza, texto concluído em cinza sem itálico
 call s:Hi('markdownTaskDone', s:p.shCommand)
 call s:Hi('markdownTaskTodo', s:p.mdMuted)
 call s:Hi('markdownTaskDoneText', s:p.mdMuted)
@@ -600,8 +559,6 @@ call s:Hi('markdownRule', s:p.mdMuted)
 call s:Hi('markdownFootnote', s:p.mdMuted)
 call s:Hi('markdownFootnoteDefinition', s:p.mdMuted)
 hi! link markdownUrlTitleDelimiter markdownLinkDelimiter
-
-" plasticboy / preservim vim-markdown (mkd*)
 hi! link mkdHeading markdownH1
 hi! link mkdBold markdownBold
 hi! link mkdItalic markdownItalic
@@ -624,7 +581,6 @@ hi! link mkdWikiLink markdownWikiLink
 hi! link mkdFootnote markdownFootnote
 hi! link mkdNonListItemBlock NormalFg
 
-" Neovim: treesitter, render-markdown.nvim, obsidian.nvim
 if has('nvim')
   hi! link @markup.heading markdownH1
   for s:i in range(1, 6)
@@ -647,7 +603,6 @@ if has('nvim')
   hi! link @punctuation.delimiter.markdown markdownLinkDelimiter
   hi! link @string.escape.markdown markdownLinkDelimiter
   hi! link @label.markdown markdownCodeLang
-  " nomes antigos (nvim < 0.10)
   hi! link @text.title markdownH1
   hi! link @text.strong markdownBold
   hi! link @text.emphasis markdownItalic
@@ -655,72 +610,7 @@ if has('nvim')
   hi! link @text.math markdownMath
   hi! link @text.uri markdownUrl
   hi! link @text.reference markdownLinkText
-  " render-markdown.nvim
-  for s:i in range(1, 6)
-    call s:Hi('RenderMarkdownH' . s:i, s:p.mdBold, s:p.null, 'bold')
-    call s:Hi('RenderMarkdownH' . s:i . 'Bg', s:p.null, s:p.null)
-  endfor
-  call s:Hi('RenderMarkdownCode', s:p.mdCode, s:p.mdCodeBg)
-  call s:Hi('RenderMarkdownCodeInline', s:p.mdCode, s:p.mdCodeBg)
-  call s:Hi('RenderMarkdownCodeInfo', s:p.keyword)
-  call s:Hi('RenderMarkdownMath', s:p.mdCode)
-  call s:Hi('RenderMarkdownBullet', s:p.keyword)
-  call s:Hi('RenderMarkdownChecked', s:p.shCommand)
-  call s:Hi('RenderMarkdownUnchecked', s:p.mdMuted)
-  call s:Hi('RenderMarkdownCheckedText', s:p.mdMuted)
-  call s:Hi('RenderMarkdownTodo', s:p.mdMuted)
-  call s:Hi('RenderMarkdownQuote', s:p.comment)
-  call s:Hi('RenderMarkdownDash', s:p.mdMuted)
-  call s:Hi('RenderMarkdownTableHead', s:p.mdBold, s:p.null, 'bold')
-  call s:Hi('RenderMarkdownTableRow', s:p.mdMuted)
-  call s:Hi('RenderMarkdownTableFill', s:p.mdMuted)
-  call s:Hi('RenderMarkdownLink', s:p.mdLink, s:p.null, 'underline')
-  call s:Hi('RenderMarkdownWikiLink', s:p.mdWiki, s:p.null, 'underline')
-  " obsidian.nvim
-  call s:Hi('ObsidianRefText', s:p.mdWiki, s:p.null, 'underline')
-  call s:Hi('ObsidianExtLinkIcon', s:p.mdLink)
-  call s:Hi('ObsidianTag', s:p.mdWikiDim, s:p.null, 'italic')
-  call s:Hi('ObsidianBullet', s:p.keyword)
-  call s:Hi('ObsidianDone', s:p.shCommand)
-  call s:Hi('ObsidianTodo', s:p.mdMuted)
-  call s:Hi('ObsidianHighlightText', s:p.fg, s:p.selection)
 endif
-
-" HTML
-let html_no_rendering=1
-call s:Hi('htmlTag', s:p.tag)
-hi! link htmlTagName htmlTag
-hi! link htmlEndTag htmlTag
-call s:Hi('htmlArg', s:p.htmlAttribute)
-call s:Hi('htmlString', s:p.htmlString)
-hi! link htmlValue htmlString
-hi! link htmlComment Comment
-hi! link htmlCommentError Comment
-hi! link htmlCommentPart Comment
-call s:Hi('htmlSpecialChar', s:p.entity)
-hi! link htmlSpecialTagName htmlTag
-
-" CSS
-hi! link cssAtKeyword Keyword
-hi! link cssBraces NormalFg
-hi! link cssAttributeSelector htmlTag
-hi! link cssSelectorOp NormalFg
-hi! link cssClassName htmlTag
-hi! link cssNoise Keyword
-hi! link cssAttrComma Keyword
-hi! link cssFunctionComma Keyword
-hi! link cssMediaComma Keyword
-hi! link cssComment Comment
-hi! link cssClassNameDot NormalFg
-call s:Hi('cssFunctionName', s:p.tag)
-call s:Hi('cssColor', s:p.number)
-call s:Hi('cssIdentifier', s:p.tag)
-call s:Hi('cssPseudoClassId', s:p.tag)
-call s:Hi('cssImportant', s:p.keyword, s:p.null, 'bold')
-call s:Hi('cssProp', s:p.htmlAttribute)
-call s:Hi('cssAttr', s:p.htmlString)
-call s:Hi('cssAttrRegion', s:p.htmlString)
-call s:Hi('cssURL', s:p.link)
 
 " Shell Script
 call s:Hi('sheBang', s:p.fg, s:p.null, 'bold')
