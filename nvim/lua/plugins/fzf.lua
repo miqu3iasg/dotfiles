@@ -65,7 +65,7 @@ function M.after()
 				wrap = true,
 				scrollbar = false,
 				layout = "horizontal",
-				horizontal = "right:60%",
+				horizontal = "down:70%",
 				winopts = {
 					number = false,
 					relativenumber = false,
@@ -125,7 +125,6 @@ function M.after()
 				["ctrl-q"] = "select-all+accept",
 			},
 		},
-
 		files = {
 			fd_opts = "--color=never --hidden --type f --type l " .. fd_excludes,
 			fzf_opts = { ["--exact"] = true },

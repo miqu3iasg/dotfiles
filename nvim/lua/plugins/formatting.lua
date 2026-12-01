@@ -17,9 +17,12 @@
 
 local autoformat = require("lib.autoformat")
 
-vim.keymap.set("n", "<leader>k", function()
-	require("conform").format({ async = true, lsp_format = "fallback" })
-end, { desc = "Format buffer" })
+vim.keymap.set(
+	"n",
+	"<leader>k",
+	function() require("conform").format({ async = true, lsp_format = "fallback" }) end,
+	{ desc = "Format buffer" }
+)
 
 vim.keymap.set("n", "<leader>uf", autoformat.toggle, { desc = "Toggle autoformat" })
 
@@ -29,7 +32,7 @@ require("conform").setup({
 		lua = { "stylua" },
 		c = { "clang_format" },
 		cpp = { "clang_format" },
-		java = { "astyle" },
+		java = { "google-java-format" },
 		python = { "ruff_organize_imports", "ruff_format" },
 		sh = { "shfmt" },
 		bash = { "shfmt" },

@@ -99,5 +99,4 @@ vim.pack.add({
 
 	-- Label-based navigation that jumps to any visible match, with Tree-sitter selection.
 	{ src = "https://github.com/folke/flash.nvim" },
-
 })
