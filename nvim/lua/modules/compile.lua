@@ -306,18 +306,6 @@ local function java_root(start)
 		or up({ "pom.xml", "build.gradle.kts", "build.gradle", "settings.gradle.kts", "settings.gradle" })
 end
 
----Package declared in a Java buffer, needed to launch the class by its full name.
----@param buf integer
----@return string?
-local function java_package(buf)
-	for _, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, 80, false)) do
-		local pkg = line:match("^%s*package%s+([%w_%.]+)%s*;")
-		if pkg then
-			return pkg
-		end
-	end
-end
-
 ---Maven command for the project at `root`. Spring Boot projects are run;
 ---projects with the exec plugin are compiled and executed; anything else is
 ---only compiled. `-B` (batch mode) removes colors and interactive output.
@@ -362,9 +350,9 @@ end
 
 ---Default command template for Java. Inside a Maven or Gradle project the whole
 ---application is built (and run, when it is runnable); otherwise the current
----file is compiled with `javac` and its class is launched, using the declared
----package. When the project root is not Neovim's working directory the command
----starts with a `cd` to it.
+---file is run directly in source-file mode (`java -ea File.java`, Java 11+),
+---which compiles in memory and generates no `.class` files. When the project
+---root is not Neovim's working directory the command starts with a `cd` to it.
 ---@param buf integer
 ---@return string
 local function java_default(buf)
@@ -381,9 +369,7 @@ local function java_default(buf)
 		return cmd
 	end
 
-	local pkg = java_package(buf)
-	local class = pkg and (pkg .. ".%:t:r") or "%:t:r"
-	return "javac -Xlint:all -encoding UTF-8 -d out % && java -ea -cp out " .. class
+	return "java -ea %"
 end
 
 ---Return the default command template for the current filetype. It is not
