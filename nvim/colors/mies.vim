@@ -1,21 +1,12 @@
+" colors/mies.vim
 "
+" Dark colorscheme for Neovim, adapted from Mies.vim by Jared Gorski
+" (https://github.com/jaredgorski/Mies.vim).
 "
+" Copyright (c) Jared Gorski <jaredgorski6@gmail.com>
+" Copyright (c) Miquéias Medeiros <contatomiqueiasalvesdev@gmail.com>
 "
-"      88b           d88 88
-"      888b         d888 ""
-"      88`8b       d8'88
-"      88 `8b     d8' 88 88  ,adPPYba, ,adPPYba,
-"      88  `8b   d8'  88 88 a8P_____88 I8[    ""
-"      88   `8b d8'   88 88 8PP"""""""  `"Y8ba,
-"      88    `888'    88 88 "8b,   ,aa aa    ]8I
-"      88     `8'     88 88  `"Ybbd8"' `"YbbdP"'
-"
-"
-"
-" File:       mies.vim
-" Maintainer: Jared Gorski <jaredgorski6@gmail.com>
-" Repository: https://github.com/jaredgorski/Mies.vim
-" License:    MIT
+" SPDX-License-Identifier: MIT
 
 scriptencoding utf-8
 
@@ -26,9 +17,6 @@ endif
 
 let g:colors_name="mies"
 
-" ==========================
-" Highlighting Function
-" ==========================
 fun! <sid>hi(group, fg, bg, attr, ...)
   if !empty(a:fg)
     exec "hi " . a:group . " guifg=" . a:fg.gui . " ctermfg=" .  a:fg.cterm256
@@ -44,9 +32,6 @@ fun! <sid>hi(group, fg, bg, attr, ...)
   endif
 endfun
 
-" ==========================
-" Color Variables
-" ==========================
 let s:chicagoBlack1 = {'gui': '#080808', 'cterm256': '232'}
 let s:chicagoBlack2 = {'gui': '#000000', 'cterm256': '16'}
 let s:chicagoBlack3 = {'gui': '#1c1c1c', 'cterm256': '234'}
@@ -107,10 +92,6 @@ let s:mdAccent = {'gui': '#738296', 'cterm256': '66'}
 let s:mdUrl = {'gui': '#6382eb', 'cterm256': '68'}
 let s:mdCodeBg = {'gui': '#0d0d0d', 'cterm256': '232'}
 
-" ==========================
-" Definitions
-" ==========================
-" call <sid>hi(GROUP, FOREGROUND, BACKGROUND, ATTRIBUTE [, SPECIAL])
 if &background == 'light'
   " Editor
   call <sid>hi('ColorColumn', s:none, s:chicagoGray4, 'none')
