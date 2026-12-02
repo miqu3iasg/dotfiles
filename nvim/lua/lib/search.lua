@@ -1,22 +1,38 @@
 -- lua/lib/search.lua
 
--- Project and buffer search through `:grep`, `:vimgrep` and `:lvimgrep`, and
--- actions on every match of the last search pattern. Call `setup()` once,
--- then use the other functions from keymaps.
+-- Project and buffer search through `:grep`, `:vimgrep` and `:lvimgrep`,
+-- native file finding through 'findfunc', and actions on every match of the
+-- last search pattern. Call `setup()` once, then use the other functions from
+-- keymaps.
 --
 -- See: doc/lib.md
 -- See: lua/config/keymaps/search.lua
 -- See: lua/config/autocmds.lua
 -- See: :help matchbufline()
+-- See: :help 'findfunc'
 
 local M = {}
 
----Configure the fallback `grepprg` and `grepformat` for when ripgrep is missing.
+---Directory names left out of the file list, matching 'wildignore' in options.lua.
+M.exclude = { ".git", "node_modules", "target", "dist" }
+
+---Configure the fallback `grepprg` and `grepformat` for when ripgrep is missing,
+---and hook `:find` up to the project file list.
 function M.setup()
 	if vim.fn.executable("rg") ~= 1 then
 		vim.o.grepprg = "grep -rIn --exclude-dir=.git $* ."
 		vim.o.grepformat = "%f:%l:%m"
 	end
+
+	if vim.fn.exists("&findfunc") == 1 then
+		vim.o.findfunc = "v:lua.require'lib.search'.findfunc"
+	end
+
+	-- New or removed files must show up in `:find` without waiting for the TTL.
+	vim.api.nvim_create_autocmd({ "BufWritePost", "FocusGained", "DirChanged" }, {
+		group = vim.api.nvim_create_augroup("lib_search_files", { clear = true }),
+		callback = M.invalidate_files,
+	})
 end
 
 ---Get the text of the current visual selection. Must be called while still in
@@ -91,6 +107,123 @@ function M.vimgrep(pattern)
 	end
 end
 
+local FILES_TTL_MS = 30000
+local cache = { cwd = nil, at = 0, files = nil }
+
+---List project files with ripgrep (which honors `.gitignore`), falling back to
+---a plain directory walk when ripgrep is missing or fails.
+---@return string[]
+local function list_files()
+	if vim.fn.executable("rg") == 1 then
+		local cmd = { "rg", "--files", "--hidden" }
+		for _, name in ipairs(M.exclude) do
+			vim.list_extend(cmd, { "--glob", "!" .. name })
+		end
+		local out = vim.fn.systemlist(cmd)
+		if vim.v.shell_error == 0 then
+			return out
+		end
+	end
+
+	local excluded = {}
+	for _, name in ipairs(M.exclude) do
+		excluded[name] = true
+	end
+	local files = {}
+	local walk = vim.fs.dir(".", {
+		depth = math.huge,
+		skip = function(dir) return not excluded[vim.fs.basename(dir)] end,
+	})
+	for name, kind in walk do
+		if kind == "file" then
+			files[#files + 1] = name
+		end
+	end
+	return files
+end
+
+---Drop the cached file list so the next `:find` rebuilds it.
+function M.invalidate_files() cache.files = nil end
+
+---Return the project file list, cached per directory for a short time.
+---@return string[]
+function M.files()
+	local cwd = vim.uv.cwd()
+	local now = vim.uv.now()
+	if not cache.files or cache.cwd ~= cwd or now - cache.at > FILES_TTL_MS then
+		cache = { cwd = cwd, at = now, files = list_files() }
+	end
+	return cache.files
+end
+
+---'findfunc' implementation: fuzzy-matches the project files against `cmdarg`.
+---Used by `:find`, `:sfind` and `:tabfind`.
+---@param cmdarg string
+---@return string[]
+function M.findfunc(cmdarg, _)
+	local files = M.files()
+	if cmdarg == "" then
+		return files
+	end
+	return vim.fn.matchfuzzy(files, cmdarg)
+end
+
+---How many recent files `show_recent()` lists and `open_recent()` can pick by number.
+M.recent_limit = 20
+
+---Recently opened files that still exist, relative to the cwd, most recent first.
+---@return string[]
+local function existing_recent()
+	local seen, list = {}, {}
+	for _, f in ipairs(vim.v.oldfiles) do
+		local rel = vim.fn.fnamemodify(f, ":.")
+		if not seen[rel] and vim.uv.fs_stat(f) then
+			seen[rel] = true
+			list[#list + 1] = rel
+		end
+	end
+	return list
+end
+
+---Complete recently opened files that still exist, fuzzy-matched against `lead`.
+---Covers all recent files, not only the ones listed by `show_recent()`.
+---@param lead string
+---@return string[]
+function M.recent_files(lead)
+	local list = existing_recent()
+	return lead == "" and list or vim.fn.matchfuzzy(list, lead)
+end
+
+---Print the last `M.recent_limit` recent files, numbered like `:ls`.
+function M.list_recent()
+	local list = vim.list_slice(existing_recent(), 1, M.recent_limit)
+	if #list == 0 then
+		vim.notify("No recent files", vim.log.levels.WARN)
+		return
+	end
+
+	local lines = {}
+	for i, f in ipairs(list) do
+		lines[#lines + 1] = ("%3d  %s"):format(i, f)
+	end
+	vim.api.nvim_echo({ { table.concat(lines, "\n") } }, false, {})
+end
+
+---Open a recent file given its number in the `show_recent()` list or its path.
+---@param arg string
+function M.open_recent(arg)
+	local n = tonumber(arg)
+	if n then
+		local list = vim.list_slice(existing_recent(), 1, M.recent_limit)
+		if not list[n] then
+			vim.notify("No recent file #" .. n, vim.log.levels.WARN)
+			return
+		end
+		arg = list[n]
+	end
+	vim.cmd.edit(vim.fn.fnameescape(arg))
+end
+
 ---Return the last search pattern, notifying when there is none
 ---@return string|nil pattern
 local function last_pattern()
@@ -133,9 +266,7 @@ function M.yank_matches(reg)
 		return
 	end
 
-	local texts = vim.tbl_map(function(m)
-		return m.text
-	end, found)
+	local texts = vim.tbl_map(function(m) return m.text end, found)
 	vim.fn.setreg(reg or '"', texts, "l")
 	vim.notify(("Yanked %d matches"):format(#texts))
 end
