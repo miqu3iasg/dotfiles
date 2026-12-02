@@ -1,7 +1,6 @@
 -- lua/plugins/completions.lua
 
--- Native LSP completion with LuaSnip for snippets, without a completion plugin,
--- plus a wrapper that drops dead clients on a buffer reload.
+-- Native LSP completion with LuaSnip for snippets, no completion plugin.
 --
 -- Tree-sitter CLI and system dependencies come from pacman, parsers from Neovim.
 --
@@ -12,28 +11,28 @@
 -- See: lua/language/init.lua
 -- See: :help vim.lsp.completion
 -- See: https://github.com/L3MON4D3/LuaSnip
--- See: https://github.com/nvim-treesitter/nvim-treesitter
 
--- Filetypes are keys and snippet modules are values, required on first use.
----@type table<string, string>
-local snippet_modules = {
-	c = "snippets.c",
-	python = "snippets.python",
-	java = "snippets.java",
-	lisp = "snippets.lisp",
-	lua = "snippets.lua",
-	sql = "snippets.sql",
-	markdown = "snippets.markdown",
-	common = "snippets.common",
+local keys = require("lib.keys")
+local luasnip = require("luasnip")
+
+-- The automatic popup only follows these; other filetypes complete on request.
+---@type table<string, boolean>
+local TRIGGER_FILETYPES = {
+	javascript = true,
+	javascriptreact = true,
+	typescript = true,
+	typescriptreact = true,
+	html = true,
+	htmlangular = true,
+	css = true,
+	scss = true,
+	json = true,
+	jsonc = true,
+	yaml = true,
+	toml = true,
 }
 
----@type table<string, string>
-local aliases = {
-	scheme = "lisp",
-	mysql = "sql",
-	plsql = "sql",
-}
-
+-- Filetypes that also get `snippets/common.lua`.
 ---@type table<string, boolean>
 local common_filetypes = {
 	python = true,
@@ -55,72 +54,33 @@ local common_filetypes = {
 	vim = true,
 }
 
----@type table<string, boolean>
-local TRIGGER_FILETYPES = {
-	javascript = true,
-	javascriptreact = true,
-	typescript = true,
-	typescriptreact = true,
-	html = true,
-	htmlangular = true,
-	css = true,
-	scss = true,
-	json = true,
-	jsonc = true,
-	yaml = true,
-	toml = true,
+-- Filetypes that borrow the snippets of another one.
+---@type table<string, string>
+local aliases = {
+	scheme = "lisp",
+	mysql = "sql",
+	plsql = "sql",
 }
-
--- A detached server re-calls this with a stale client id on the next reload,
--- so drop dead clients here.
-local enable = vim.lsp.completion.enable
-vim.lsp.completion.enable = function(on, client_id, bufnr, opts)
-	if on and not vim.lsp.get_client_by_id(client_id) then
-		return
-	end
-	enable(on, client_id, bufnr, opts)
-end
 
 -- Enable native LSP completion on every attach. The automatic popup follows
 -- `TRIGGER_FILETYPES`; filetypes not in that list only complete on request.
-local function maybe_enable(client, buf)
-	if not vim.api.nvim_buf_is_valid(buf) then
-		return
-	end
-	if not client:supports_method("textDocument/completion", buf) then
-		return
-	end
-	if vim.b[buf].completion == false or require("lib.bigfile").is_big(buf) then
-		return
-	end
-
-	local autotrigger = TRIGGER_FILETYPES[vim.bo[buf].filetype] == true
-	vim.lsp.completion.enable(true, client.id, buf, { autotrigger = autotrigger })
-end
-
+-- Markdown stays out of the list, so note-link completion comes from
+-- Obsidian's LSP only.
 vim.api.nvim_create_autocmd("LspAttach", {
 	group = vim.api.nvim_create_augroup("NativeLspCompletion", { clear = true }),
 	callback = function(ev)
 		local client = vim.lsp.get_client_by_id(ev.data.client_id)
-		if not client then
+		if not client or not client:supports_method("textDocument/completion", ev.buf) then
 			return
 		end
-		maybe_enable(client, ev.buf)
+		if vim.b[ev.buf].completion == false or require("lib.bigfile").is_big(ev.buf) then
+			return
+		end
+		vim.lsp.completion.enable(true, client.id, ev.buf, {
+			autotrigger = TRIGGER_FILETYPES[vim.bo[ev.buf].filetype] == true,
+		})
 	end,
 })
-
--- Buffers attached before this file ran, such as restored sessions, missed
--- their LspAttach event.
-for _, client in ipairs(vim.lsp.get_clients()) do
-	for buf in pairs(client.attached_buffers) do
-		maybe_enable(client, buf)
-	end
-end
-
--- Markdown stays out of `TRIGGER_FILETYPES`, so note-link completion comes
--- from Obsidian's LSP only.
-
-local luasnip = require("luasnip")
 
 luasnip.setup({
 	enable_autosnippets = true,
@@ -130,6 +90,7 @@ luasnip.setup({
 	delete_check_events = "TextChanged",
 })
 
+-- The snippets themselves load lazily below; only the inheritance is set here.
 for ft in pairs(common_filetypes) do
 	luasnip.filetype_extend(ft, { "common" })
 end
@@ -142,17 +103,20 @@ end
 ---@type table<string, boolean>
 local loaded = {}
 
----Require one snippet module and register its snippets, reporting failures
----instead of raising.
----@param name string Key of `snippet_modules`, after alias resolution.
+---Require `snippets/<name>.lua` and register its snippets, reporting failures
+---instead of raising. Names without a file are ignored.
+---@param name string Filetype after alias resolution, or `common`.
 local function load(name)
-	local module = snippet_modules[name]
+	if loaded[name] then
+		return
+	end
 
-	if not module or loaded[name] then
+	if not vim.api.nvim_get_runtime_file("lua/snippets/" .. name .. ".lua", false)[1] then
 		return
 	end
 
 	loaded[name] = true
+	local module = "snippets." .. name
 	local ok, snippets = pcall(require, module)
 	if ok then
 		luasnip.add_snippets(name, snippets)
@@ -182,7 +146,7 @@ for _, buf in ipairs(vim.api.nvim_list_bufs()) do
 	end
 end
 
-local keys = require("lib.keys")
+local function pum() return vim.fn.pumvisible() == 1 end
 
 ---Open the completion menu using LSP completion when a client supports it,
 ---keyword completion as a fallback. Returns the keys for the expr mapping.
@@ -199,7 +163,7 @@ end
 -- The check runs on every press, so a buffer without an attached client falls
 -- back to keyword completion. With the menu open the key accepts the item.
 keys.map("i", "<C-y>", function()
-	if vim.fn.pumvisible() == 1 then
+	if pum() then
 		return "<C-y>" -- Returned keys are not remapped, so this is the builtin.
 	end
 	return open_menu(1)
@@ -208,7 +172,7 @@ end, "LSP completion, buffer words as fallback", { expr = true })
 keys.map(
 	"i",
 	"<CR>",
-	function() return vim.fn.pumvisible() == 1 and "<C-y>" or "<CR>" end,
+	function() return pum() and "<C-y>" or "<CR>" end,
 	"Accept completion or newline",
 	{ expr = true }
 )
@@ -223,7 +187,7 @@ local function select_item(dir)
 			vim.schedule(function() luasnip.change_choice(dir) end)
 			return ""
 		end
-		if vim.fn.pumvisible() == 1 then
+		if pum() then
 			return dir == 1 and "<C-n>" or "<C-p>"
 		end
 		return open_menu(dir)
@@ -236,27 +200,17 @@ keys.map("i", "<C-p>", select_item(-1), "Prev completion item / cycle snippet ch
 -- A single expr mapping, so the checks run in order and fall through. An
 -- active placeholder wins over the completion menu, or Tab never leaves it.
 keys.map({ "i", "s" }, "<Tab>", function()
-	if luasnip.expandable() then
-		return "<cmd>lua require('luasnip').expand()<cr>"
+	if luasnip.expand_or_locally_jumpable() then
+		return "<cmd>lua require('luasnip').expand_or_jump()<cr>"
 	end
-	if luasnip.locally_jumpable(1) then
-		return "<cmd>lua require('luasnip').jump(1)<cr>"
-	end
-	if vim.fn.pumvisible() == 1 then
-		return "<C-n>"
-	end
-	return "<Tab>"
+	return pum() and "<C-n>" or "<Tab>"
 end, "Expand snippet, next placeholder or next completion item", { expr = true })
 
 keys.map({ "i", "s" }, "<S-Tab>", function()
 	if luasnip.locally_jumpable(-1) then
 		return "<cmd>lua require('luasnip').jump(-1)<cr>"
 	end
-	if vim.fn.pumvisible() == 1 then
-		return "<C-p>"
-	end
-	-- Native dedent
-	return "<C-d>"
+	return pum() and "<C-p>" or "<C-d>" -- Native dedent.
 end, "Previous placeholder, prev completion item or dedent", { expr = true })
 
 keys.map("i", "<C-q>", function()
