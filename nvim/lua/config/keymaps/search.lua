@@ -38,13 +38,35 @@ end, { desc = "Search word under cursor" })
 
 km("n", "<Esc>", "<cmd>nohlsearch<cr>", { desc = "Clear search highlights" })
 
-km(
-	"n",
-	"ym",
-	function() search.yank_matches(vim.v.register) end,
-	{ desc = "Yank all matches of last search (accepts a register)" }
+-- See: lua/lib/search.lua
+vim.api.nvim_create_user_command(
+	"Recent",
+	function(opts) search.open_recent(opts.args) end,
+	{ nargs = 1, complete = search.recent_files, desc = "Open a recent file by number or path" }
 )
 
-km("n", "cm", ":%s///g<Left><Left>", {
-	desc = "Substitute all matches of last search (type the replacement)",
-})
+vim.api.nvim_create_user_command(
+	"RecentList",
+	function() search.list_recent() end,
+	{ nargs = 0, desc = "List the last recent files" }
+)
+
+km("n", "<leader>ff", ":find ", { desc = "Find file by name" })
+km("n", "<leader>fb", ":ls<CR>:buffer ", { desc = "List buffers and switch" })
+km("n", "<leader>fo", ":RecentList<CR>:Recent ", { desc = "List recent files and open" })
+km(
+	"n",
+	"<leader>sg",
+	function() search.grep(vim.fn.expand("<cword>"), "-F -w") end,
+	{ desc = "Grep word under cursor" }
+)
+km("v", "<leader>sg", function() search.grep(search.get_selection(), "-F") end, { desc = "Grep selection" })
+km("n", "<leader>sG", function() search.grep(vim.fn.input("Grep: ")) end, { desc = "Grep project" })
+km(
+	"n",
+	"<leader>fl",
+	function() search.buffer_grep(vim.fn.input("Buffer grep: ")) end,
+	{ desc = "Grep current buffer" }
+)
+km("n", "<leader>sn", ":edit ~/dotfiles/nvim/**/", { desc = "Edit file in nvim config" })
+km("n", "<leader>ss", ":edit ~/dev/repos/studies/**/", { desc = "Edit file in studies repo" })
