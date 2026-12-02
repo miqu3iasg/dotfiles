@@ -163,15 +163,18 @@ local keys = require("lib.keys")
 
 keys.map("n", "<leader>fr", files_in("~/dev/repos/studies"), "Fzf: find files in ~/dev/repos/studies/")
 keys.map("n", "<leader>fn", files_in("~/dotfiles/nvim"), "Fzf: find files in ~/dotfiles/nvim")
-keys.map("n", "<leader>fd", files_in("%:p:h"), "Fzf: find files in the current buffer's directory")
 keys.map("n", "<leader>fg", function() fzf().live_grep({ rg_glob = true }) end, "Fzf: live grep in cwd")
-keys.map("n", "<leader>ff", function() fzf().files() end, "Fzf: find files in cwd")
-keys.map("n", "<leader>fo", function() fzf().oldfiles() end, "Fzf: reopen recently edited files")
 keys.map("n", "<leader>fw", function() fzf().grep_cword() end, "Fzf: grep the word under the cursor in cwd")
 keys.map("v", "<leader>fw", function() fzf().grep_visual() end, "Fzf: grep the visual selection")
 keys.map("n", "<leader>fc", function() fzf().resume() end, "Fzf: resume the last picker")
-keys.map("n", "<leader>fb", function() fzf().buffers() end, "Fzf: switch buffer")
-keys.map("n", "<leader>fh", function() fzf().helptags() end, "Fzf: Grep help tags")
+
+-- Trying to use the default searching
+
+-- keys.map("n", "<leader>fd", files_in("%:p:h"), "Fzf: find files in the current buffer's directory")
+-- keys.map("n", "<leader>fo", function() fzf().oldfiles() end, "Fzf: reopen recently edited files")
+-- keys.map("n", "<leader>ff", function() fzf().files() end, "Fzf: find files in cwd")
+-- keys.map("n", "<leader>fh", function() fzf().helptags() end, "Fzf: Grep help tags")
+-- keys.map("n", "<leader>fb", function() fzf().buffers() end, "Fzf: switch buffer")
 
 -- Notes buffers also trigger the load, so the obsidian picker resolves before
 -- any picker was opened.
