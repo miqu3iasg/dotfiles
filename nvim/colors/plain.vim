@@ -51,7 +51,7 @@ hi TabLineSel term=bold cterm=bold gui=bold
 hi TabLineFill term=reverse cterm=reverse gui=reverse
 hi CursorColumn term=reverse ctermbg=7 guibg=Grey90
 hi CursorLine term=underline cterm=underline guibg=Grey90
-hi ColorColumn term=reverse ctermbg=248 guibg=LightGrey
+hi ColorColumn term=reverse cterm=NONE ctermbg=236 gui=NONE guibg=#303030
 hi StatusLineTerm term=bold,reverse cterm=bold,reverse gui=bold,reverse
 hi StatusLineTermNC term=reverse cterm=reverse gui=reverse
 hi Added ctermfg=2 guifg=SeaGreen
@@ -70,7 +70,7 @@ hi Ignore ctermfg=15 guifg=bg
 hi Changed ctermfg=7 guifg=Grey
 hi Removed ctermfg=9 guifg=Red
 hi Error term=reverse ctermfg=15 ctermbg=9 guifg=White guibg=Red
-hi Todo term=standout ctermfg=0 ctermbg=11 guifg=Black guibg=Yellow
+hi Todo term=bold cterm=bold ctermfg=11 ctermbg=NONE gui=bold guifg=Yellow guibg=NONE
 hi Bold term=bold cterm=bold gui=bold
 hi Italic term=italic cterm=italic gui=italic
 hi BoldItalic term=bold,italic cterm=bold,italic gui=bold,italic
@@ -123,3 +123,22 @@ hi! link SpecialChar Special
 hi! link Delimiter Special
 hi! link SpecialComment Comment
 hi! link Debug Special
+
+" Highlight the whole marker, colon included: "TODO:", "FIXME:", etc.
+function! s:MatchTodo() abort
+  if get(g:, 'colors_name', '') ==# 'plain'
+    if !exists('w:plain_todo')
+      let w:plain_todo = matchadd('Todo', '\C\<\%(TODO\|FIXME\|XXX\|HACK\|NOTE\|BUG\):', -1)
+    endif
+  elseif exists('w:plain_todo')
+    silent! call matchdelete(w:plain_todo)
+    unlet w:plain_todo
+  endif
+endfunction
+
+augroup plain_todo
+  autocmd!
+  autocmd VimEnter,WinEnter,BufWinEnter,ColorScheme * call s:MatchTodo()
+augroup END
+
+call s:MatchTodo()
