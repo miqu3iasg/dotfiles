@@ -434,6 +434,7 @@ mode "$mode_system" {
 # variable to keep the two blocks in sync.
 # See: https://i3wm.org/docs/userguide.html#_configuring_i3bar
 set $bar_font pango:JetBrainsMono Nerd Font Bold 9
+set $bar_bg #080808
 
 bar {
     id bar-ext
@@ -445,7 +446,7 @@ bar {
     font $bar_font
 
     colors {
-        background #000000
+        background $bar_bg
         statusline #E8E8E8
         separator  #2a2a2a
 
@@ -468,7 +469,7 @@ bar {
     font $bar_font
 
     colors {
-        background #000000
+        background $bar_bg
         statusline #E8E8E8
         separator  #2a2a2a
 
