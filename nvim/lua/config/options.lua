@@ -45,7 +45,7 @@ vim.opt.wildoptions = "pum,fuzzy"
 vim.opt.pumheight = 15
 
 vim.opt.backspace = "indent,eol,start"
-vim.opt.belloff = "all"
+vim.opt.belloff = "cursor,complete,ctrlg,hangul"
 vim.opt.matchpairs:append("<:>") -- Lets `%` jump between angle brackets.
 vim.opt.nrformats:remove("octal")
 vim.opt.isfname:append("@-@")
