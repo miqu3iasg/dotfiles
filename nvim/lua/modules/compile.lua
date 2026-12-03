@@ -36,6 +36,8 @@ M.config = {
 ---@field partial string Incomplete last line of the stream.
 ---@field done boolean Finished, interrupted or replaced. Late events are ignored.
 ---@field exited boolean The process is gone (its exit callback ran).
+---@field eof boolean The stdout stream was closed.
+---@field code integer? Exit code, set when the process exits.
 ---@field msg_id integer|string? Id of the progress message.
 ---@field reported_running boolean At least one "running" report was sent; the first one skips the rate limit.
 ---@field last_report integer Timestamp (ms) of the last progress update.
@@ -58,12 +60,12 @@ local REPORT_INTERVAL_MS = 100
 ---Default command per filetype. The "*" key is the fallback. These are
 ---templates: `%`, `%:r`, `%:t:r`, ... are expanded by `vim.fn.expandcmd` only
 ---when the command runs, always against the current file.
----Java is special: see `java_default`.
 ---@type table<string, string>
 local DEFAULT_COMMAND = {
 	["*"] = "make -k",
 	python = "python -u -X dev %",
 	lua = "lua %",
+	java = "java -ea %",
 	c = "cc -Wall -Wextra -g -DLOCAL -I$HOME/dev/scripts -o %:r.out % && ./%:r.out",
 	cpp = "c++ -std=c++23 -Wall -Wextra -g -o %:r.out % && ./%:r.out",
 	javascript = "node --enable-source-maps --trace-warnings %",
@@ -89,6 +91,16 @@ local ERRORFORMAT = table.concat({
 	-- tsc
 	"%f(%l\\,%c): %trror %m",
 	"%f(%l\\,%c): %tarning %m",
+	-- Java stack frames: "\tat pkg.Cls.method(File.java:12)". JDK frames dropped.
+	"%-G%*[\t ]at java.%.%#",
+	"%-G%*[\t ]at jdk.%.%#",
+	"%-G%*[\t ]at sun.%.%#",
+	"%*[\t ]at %.%#(%f:%l)",
+	-- Node stack frames: "    at fn (/abs/file.js:3:11)". Internal frames dropped.
+	"%-G%*[\t ]at %.%#(node:%.%#",
+	"%-G%*[\t ]at node:%.%#",
+	"%*[\t ]at %.%#(%f:%l:%c)",
+	"%*[\t ]at %f:%l:%c",
 	-- lua: file.lua:3: message
 	"lua: %f:%l: %m",
 	"%f:%l:%c: %m",
@@ -270,118 +282,10 @@ local function expand(cmd)
 	return pcall(vim.api.nvim_buf_call, ctx, function() return vim.fn.expandcmd(cmd) end)
 end
 
--- Java
-
----@param path string
----@return string?
-local function read_file(path)
-	local f = io.open(path, "r")
-	if not f then
-		return nil
-	end
-	local content = f:read("*a")
-	f:close()
-	return content
-end
-
----@param path string
----@return boolean
-local function exists(path) return vim.uv.fs_stat(path) ~= nil end
-
----@param path string
----@return boolean
-local function is_executable(path) return vim.fn.executable(path) == 1 end
-
----Nearest Maven/Gradle project root above `start`. A wrapper (`mvnw`/`gradlew`)
----wins over a plain build file, so a sub-module inside a multi-module project
----resolves to the top-level project that owns the wrapper.
----@param start string Directory to search upward from.
----@return string?
-local function java_root(start)
-	local function up(names)
-		local found = vim.fs.find(names, { path = start, upward = true, limit = 1 })[1]
-		return found and vim.fs.dirname(found) or nil
-	end
-	return up({ "mvnw", "gradlew" })
-		or up({ "pom.xml", "build.gradle.kts", "build.gradle", "settings.gradle.kts", "settings.gradle" })
-end
-
----Maven command for the project at `root`. Spring Boot projects are run;
----projects with the exec plugin are compiled and executed; anything else is
----only compiled. `-B` (batch mode) removes colors and interactive output.
----@param root string
----@return string
-local function maven_command(root)
-	local tool = is_executable(root .. "/mvnw") and "./mvnw" or "mvn"
-	local pom = read_file(root .. "/pom.xml") or ""
-	local goals = "compile"
-	if pom:find("spring-boot", 1, true) then
-		goals = "spring-boot:run"
-	elseif pom:find("exec-maven-plugin", 1, true) then
-		goals = "compile exec:java"
-	end
-	return ("%s -B %s"):format(tool, goals)
-end
-
----@param text string Contents of a build.gradle(.kts) file.
----@return boolean
-local function gradle_has_application_plugin(text)
-	return text:find("id%s*%(?%s*[\"']application[\"']") ~= nil
-		or text:find("apply%s+plugin:%s*[\"']application[\"']") ~= nil
-		or text:find("plugins%s*{[^}]*%f[%w]application%f[%W]") ~= nil
-end
-
----Gradle command for the project at `root`. Spring Boot projects use
----`bootRun`, projects with the `application` plugin use `run`, anything else
----is only compiled. `--console=plain` removes the animated console output.
----@param root string
----@return string
-local function gradle_command(root)
-	local tool = is_executable(root .. "/gradlew") and "./gradlew" or "gradle"
-	local text = read_file(root .. "/build.gradle.kts") or read_file(root .. "/build.gradle") or ""
-	local task = "classes"
-	if text:find("org.springframework.boot", 1, true) then
-		task = "bootRun"
-	elseif gradle_has_application_plugin(text) then
-		task = "run"
-	end
-	return ("%s --console=plain %s --stacktrace"):format(tool, task)
-end
-
----Default command template for Java. Inside a Maven or Gradle project the whole
----application is built (and run, when it is runnable); otherwise the current
----file is run directly in source-file mode (`java -ea File.java`, Java 11+),
----which compiles in memory and generates no `.class` files. When the project
----root is not Neovim's working directory the command starts with a `cd` to it.
----@param buf integer
----@return string
-local function java_default(buf)
-	local cwd = vim.fs.normalize(vim.uv.cwd() or ".")
-	local name = vim.api.nvim_buf_get_name(buf)
-
-	local root = (name ~= "" and java_root(vim.fs.dirname(name))) or java_root(cwd)
-	if root then
-		local has_maven = exists(root .. "/pom.xml") or is_executable(root .. "/mvnw")
-		local cmd = has_maven and maven_command(root) or gradle_command(root)
-		if vim.fs.normalize(root) ~= cwd then
-			cmd = ("cd %s && %s"):format(vim.fn.shellescape(root), cmd)
-		end
-		return cmd
-	end
-
-	return "java -ea %"
-end
-
 ---Return the default command template for the current filetype. It is not
 ---expanded here, see `expand`.
 ---@return string
-local function default_for_ft()
-	local ft = context_ft()
-	if ft == "java" then
-		return java_default(context_buf())
-	end
-	return DEFAULT_COMMAND[ft] or DEFAULT_COMMAND["*"] or ""
-end
+local function default_for_ft() return DEFAULT_COMMAND[context_ft()] or DEFAULT_COMMAND["*"] or "" end
 
 -- Buffer and windows
 
@@ -678,6 +582,21 @@ local function finish(run, code)
 	report(run, status, msg)
 end
 
+---Finish once the process exited AND its output ended. `force` skips the wait
+---for EOF (a background grandchild may keep the pipe open forever).
+---@param run CompileRun
+---@param force? boolean
+local function try_finish(run, force)
+	if run.done or not run.exited then
+		return
+	end
+	if not (run.eof or force) then
+		return
+	end
+	flush(run)
+	finish(run, run.code --[[@as integer]])
+end
+
 ---Stop a run that is still going and mark it as closed.
 ---@param run CompileRun
 ---@param msg string
@@ -733,6 +652,7 @@ function M.command(cmd, cwd, opts)
 		partial = "",
 		done = false,
 		exited = false,
+		eof = false,
 		reported_running = false,
 		last_report = 0,
 	}
@@ -756,19 +676,22 @@ function M.command(cmd, cwd, opts)
 		text = true,
 		detach = true,
 		stdout = function(_, data)
-			if data then
-				vim.schedule(function() feed(run, data) end)
-			end
+			vim.schedule(function()
+				if data then
+					feed(run, data)
+				else
+					run.eof = true
+					try_finish(run)
+				end
+			end)
 		end,
 	}, function(res)
 		run.exited = true
-		local code = res.code
-		if res.signal and res.signal ~= 0 then
-			code = 128 + res.signal
-		end
+		run.code = (res.signal and res.signal ~= 0) and (128 + res.signal) or res.code
 		vim.schedule(function()
-			flush(run)
-			finish(run, code)
+			try_finish(run)
+			-- Safety net: a background grandchild may hold the pipe open.
+			vim.defer_fn(function() try_finish(run, true) end, 300)
 		end)
 	end)
 
