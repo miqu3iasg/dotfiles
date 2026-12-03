@@ -86,23 +86,9 @@ km(
 
 km(
 	"n",
-	"cU",
-	function() substitute.prompt("%", vim.fn.expand("<cWORD>"), false) end,
-	{ desc = "Substitute WORD in buffer" }
-)
-
-km(
-	"n",
 	"cd",
 	function() substitute.prompt("s", vim.fn.expand("<cword>"), true) end,
 	{ desc = "Substitute word in line" }
-)
-
-km(
-	"n",
-	"cD",
-	function() substitute.prompt("s", vim.fn.expand("<cWORD>"), false) end,
-	{ desc = "Substitute WORD in line" }
 )
 
 km("n", "<leader>cw", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]], {
@@ -130,26 +116,6 @@ km(
 	{ desc = "Substitute selection in project" }
 )
 
-km("n", "<leader>cn", [[*``"_cgn]], {
-	desc = "Change next occurrence of word under cursor (repeat with .)",
-})
-
-km("x", "<leader>cn", [[y/\V<C-r>=escape(@", '/\')<CR><CR>N"_cgn]], {
-	desc = "Change next occurrence of selection (repeat with .)",
-})
-
-km(
-	"n",
-	"<BS>",
-	function() return vim.wo.spell and "mz[s1z=`z" or "<BS>" end,
-	{ expr = true, desc = "Fix previous misspelling with the first suggestion" }
-)
-
-km("n", "<leader>U", function()
-	vim.cmd.packadd("nvim.undotree")
-	vim.cmd.Undotree()
-end, { desc = "Open undotree" })
-
 km("i", "<C-a>", "<Home>", { desc = "Beginning of line" })
 km("i", "<C-f>", "<Right>", { desc = "Forward char" })
 km("i", "<C-b>", "<Left>", { desc = "Backward char" })
@@ -169,14 +135,3 @@ km(
 	function() return vim.fn.col(".") > #vim.fn.getline(".") and "<Del>" or "<C-g>u<C-o>D" end,
 	{ expr = true, desc = "Kill to end of line" }
 )
-
-km(
-	"n",
-	"ym",
-	function() search.yank_matches(vim.v.register) end,
-	{ desc = "Yank all matches of last search (accepts a register)" }
-)
-
-km("n", "cm", ":%s///g<Left><Left>", {
-	desc = "Substitute all matches of last search (type the replacement)",
-})
