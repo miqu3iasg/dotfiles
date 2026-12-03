@@ -16,6 +16,7 @@ local t = ls.text_node
 local i = ls.insert_node
 local f = ls.function_node
 local sn = ls.snippet_node
+local c = ls.choice_node
 local rep = require("luasnip.extras").rep
 
 local M = {}
@@ -24,9 +25,9 @@ local M = {}
 ---@return string
 local function get_date() return os.date("%Y-%m-%d") end
 
----Current date and time as dd/mm/yyyy hh:mm:ss, used in the compact headers.
+---Current date and time as yyyy-mm-dd hh:mm:ss, used in the compact headers.
 ---@return string
-local function get_datetime() return os.date("%d/%m/%Y %H:%M:%S") end
+local function get_datetime() return os.date("%Y-%m-%d %H:%M:%S") end
 
 ---Current year, used in copyright notices.
 ---@return string
@@ -221,9 +222,6 @@ end
 -- at the level of the header fields.
 local USAGE_INDENT = "  "
 local USAGE_NOTE_INDENT = "    "
-
--- Indent of the entries of the compact headers, relative to the comment prefix.
-local COMPACT_INDENT = "    "
 
 -- Pads a usage label so the commands line up in a column.
 ---@param text string
@@ -639,9 +637,12 @@ function H.line(prefix, placeholder, use_clipboard)
 	end
 end
 
--- Compact headers: a leading SPDX line comment above a block of indented
--- entries. The leading line must be the first field, since it ends with a line
--- break and the next field opens the block.
+-- Compact headers: a leading SPDX line comment above a block that opens with
+-- the problem link, followed by the authorship and the usage commands.
+
+-- Extra indent of the compact entries. Added to the space already in the block
+-- prefix, it leaves four spaces between the asterisk and the text.
+local COMPACT_INDENT = "   "
 
 -- SPDX identifier on its own line comment, before the block opener, with a
 -- fixed license and no tab stop. Uses the single-line comment symbol, even when
@@ -652,39 +653,69 @@ function H.spdx_leading(license)
 	return function(ctx) ctx.add(t({ line_comment_sym(ctx.ft) .. " SPDX-License-Identifier: " .. license, "" })) end
 end
 
--- Author entry of the compact headers, with fixed text and no tab stop. It
--- opens the block, so it follows `H.spdx_leading`.
----@param text? string Default author line.
----@return HeaderField
-function H.compact_author(text)
-	return function(ctx)
-		local author = text or "Miquéias Alves Medeiros <https://github.com/miqu3iasg>"
-		open_and_first_line(ctx.add, ctx.style, COMPACT_INDENT .. "author:  " .. author)
-	end
-end
-
--- Creation date and time entry of the compact headers, formatted as
--- dd/mm/yyyy hh:mm:ss.
----@return HeaderField
-function H.compact_created()
-	return function(ctx)
-		ctx.add(t({ "", wrap(ctx.style, COMPACT_INDENT .. "created: ") }))
-		ctx.add(f(get_datetime, {}))
-	end
-end
-
--- Problem link entry of the compact headers. The URL is fixed text, taken from
--- the clipboard when it holds one and otherwise from `default`, and the empty
--- tab stop right after it leaves the cursor at the end of the URL, ready to
--- type the slug.
+-- Problem link entry, which opens the block, so it follows `H.spdx_leading`.
+-- The URL is taken from the clipboard when it holds one and otherwise from
+-- `default`. The empty tab stop leaves the cursor at the end of the URL.
 ---@param default string URL used when the clipboard holds no URL.
 ---@return HeaderField
 function H.problem_link(default)
 	return function(ctx)
 		local clip = M.get_clipboard()
 		local url = clip:match("^https?://") and clip or default
-		ctx.add(t({ "", line_prefix(ctx.style) .. COMPACT_INDENT .. url }))
+		open_and_first_line(ctx.add, ctx.style, COMPACT_INDENT .. url)
 		ctx.add(i(ctx.idx))
+		ctx.idx = ctx.idx + 1
+	end
+end
+
+-- Author entry of the compact headers, with fixed text and no tab stop.
+---@param text? string Default author line.
+---@return HeaderField
+function H.compact_author(text)
+	return function(ctx)
+		local author = text or "Miquéias Alves Medeiros <https://github.com/miqu3iasg>"
+		ctx.add(t({ "", wrap(ctx.style, COMPACT_INDENT .. "Author:  " .. author) }))
+	end
+end
+
+-- Creation date and time entry of the compact headers.
+---@return HeaderField
+function H.compact_created()
+	return function(ctx)
+		ctx.add(t({ "", wrap(ctx.style, COMPACT_INDENT .. "Created: ") }))
+		ctx.add(f(get_datetime, {}))
+	end
+end
+
+-- Usage blocks of the compact headers. The run arguments are editable, and
+-- the Java class name matches the fixed `Solution` class of the `sol` snippet.
+---@type table<string, fun(style: CommentStyle): table>
+local compact_usage_by_ft = {
+	java = function(style)
+		return {
+			t({
+				"",
+				wrap(style, ""),
+				wrap(style, COMPACT_INDENT .. "Usage:"),
+				wrap(style, COMPACT_INDENT .. USAGE_INDENT .. "javac -d out "),
+			}),
+			f(get_filename, {}),
+			t({ "", wrap(style, COMPACT_INDENT .. USAGE_INDENT .. "java -cp out Solution") }),
+			i(1, " < input.txt"),
+		}
+	end,
+}
+
+-- Optional usage entry: a choice between the commands and nothing. Filetypes
+-- without commands get no block and consume no tab stop.
+---@return HeaderField
+function H.compact_usage()
+	return function(ctx)
+		local usage_fn = compact_usage_by_ft[ctx.ft]
+		if not usage_fn then
+			return
+		end
+		ctx.add(c(ctx.idx, { sn(nil, usage_fn(ctx.style)), t("") }))
 		ctx.idx = ctx.idx + 1
 	end
 end
@@ -737,14 +768,14 @@ local headers = {
 		H.copyright("."),
 	},
 	-- `lhead`: compact LeetCode header: the SPDX line above a block with the
-	-- author, the creation date and time, and the problem link. The link comes
-	-- from the clipboard when it holds a URL, and the single tab stop leaves
-	-- the cursor right after it, ready for the slug.
+	-- problem link, the author, the creation date and time, and the optional
+	-- usage commands.
 	lhead = {
 		H.spdx_leading("AGPL-3.0-only"),
+		H.problem_link("https://leetcode.com/problems/"),
 		H.compact_author(),
 		H.compact_created(),
-		H.problem_link("https://leetcode.com/problems/"),
+		H.compact_usage(),
 	},
 }
 
