@@ -49,8 +49,8 @@ hi PmenuShadow ctermfg=242 ctermbg=0 guifg=DarkGrey guibg=Black
 hi TabLine term=underline cterm=underline ctermfg=0 ctermbg=7 gui=underline guifg=Black guibg=LightGrey
 hi TabLineSel term=bold cterm=bold gui=bold
 hi TabLineFill term=reverse cterm=reverse gui=reverse
-hi CursorColumn term=reverse ctermbg=7 guibg=Grey90
-hi CursorLine term=underline cterm=underline guibg=Grey90
+hi CursorColumn term=reverse cterm=NONE ctermbg=235 gui=NONE guibg=#262626
+hi CursorLine term=NONE cterm=NONE ctermbg=235 gui=NONE guibg=#262626
 hi ColorColumn term=reverse cterm=NONE ctermbg=236 gui=NONE guibg=#303030
 hi StatusLineTerm term=bold,reverse cterm=bold,reverse gui=bold,reverse
 hi StatusLineTermNC term=reverse cterm=reverse gui=reverse
