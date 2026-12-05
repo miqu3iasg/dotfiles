@@ -53,6 +53,7 @@ function M.after()
 		winopts = {
 			fullscreen = true,
 			title = false,
+			backdrop = false,
 			title_flags = false,
 			on_create = function(e)
 				if e.winid and vim.api.nvim_win_is_valid(e.winid) then
@@ -62,10 +63,9 @@ function M.after()
 			preview = {
 				hidden = false,
 				title = false,
-				wrap = true,
 				scrollbar = false,
 				layout = "horizontal",
-				horizontal = "down:70%",
+				horizontal = "up:70%",
 				winopts = {
 					number = false,
 					relativenumber = false,
@@ -75,31 +75,15 @@ function M.after()
 				},
 			},
 		},
-		defaults = { file_icons = false, git_icons = false },
 		fzf_opts = {
-			["--info"] = "hidden",
-			["--highlight-line"] = true,
-			["--pointer"] = " ",
-			["--no-scrollbar"] = true,
+			["--layout"] = "default",
 			["--no-separator"] = true,
+			["--no-scrollbar"] = true,
 			["--history"] = vim.fn.stdpath("data") .. "/fzf_history",
 		},
 		fzf_colors = {
+			["prompt"] = { "fg", "Normal" },
 			["bg+"] = { "bg", "CursorLine" },
-			["fg+"] = { "fg", "Normal" },
-			["prompt"] = { "fg", "Normal", "bold" },
-			["info"] = { "fg", "Comment" },
-			["gutter"] = { "bg", "Normal" },
-			["pointer"] = { "bg", "CursorLine" },
-			["marker"] = { "bg", "CursorLine" },
-			["hl"] = { "fg", "Special", "bold", "underline" },
-			["hl+"] = { "fg", "Special", "bold", "underline" },
-		},
-		previewers = {
-			builtin = {
-				title = false,
-				treesitter = { enabled = true },
-			},
 		},
 		-- Bind tables replace the fzf-lua defaults instead of merging with
 		-- them, so `enter` and `ctrl-t` must be listed here too.
@@ -161,20 +145,19 @@ end
 
 local keys = require("lib.keys")
 
-keys.map("n", "<leader>fr", files_in("~/dev/repos/studies"), "Fzf: find files in ~/dev/repos/studies/")
-keys.map("n", "<leader>fn", files_in("~/dotfiles/nvim"), "Fzf: find files in ~/dotfiles/nvim")
-keys.map("n", "<leader>fg", function() fzf().live_grep({ rg_glob = true }) end, "Fzf: live grep in cwd")
-keys.map("n", "<leader>fw", function() fzf().grep_cword() end, "Fzf: grep the word under the cursor in cwd")
-keys.map("v", "<leader>fw", function() fzf().grep_visual() end, "Fzf: grep the visual selection")
-keys.map("n", "<leader>fc", function() fzf().resume() end, "Fzf: resume the last picker")
+-- Trying to use native search
 
--- Trying to use the default searching
-
+-- keys.map("n", "<leader>fg", function() fzf().live_grep({ rg_glob = true }) end, "Fzf: live grep in cwd")
+-- keys.map("n", "<leader>fw", function() fzf().grep_cword() end, "Fzf: grep the word under the cursor in cwd")
+-- keys.map("v", "<leader>fw", function() fzf().grep_visual() end, "Fzf: grep the visual selection")
+-- keys.map("n", "<leader>fc", function() fzf().resume() end, "Fzf: resume the last picker")
 -- keys.map("n", "<leader>fd", files_in("%:p:h"), "Fzf: find files in the current buffer's directory")
 -- keys.map("n", "<leader>fo", function() fzf().oldfiles() end, "Fzf: reopen recently edited files")
 -- keys.map("n", "<leader>ff", function() fzf().files() end, "Fzf: find files in cwd")
 -- keys.map("n", "<leader>fh", function() fzf().helptags() end, "Fzf: Grep help tags")
 -- keys.map("n", "<leader>fb", function() fzf().buffers() end, "Fzf: switch buffer")
+-- keys.map("n", "<leader>fr", files_in("~/dev/repos/studies"), "Fzf: find files in ~/dev/repos/studies/")
+-- keys.map("n", "<leader>fn", files_in("~/dotfiles/nvim"), "Fzf: find files in ~/dotfiles/nvim")
 
 -- Notes buffers also trigger the load, so the obsidian picker resolves before
 -- any picker was opened.
