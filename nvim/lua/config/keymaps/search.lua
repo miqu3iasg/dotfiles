@@ -38,19 +38,6 @@ end, { desc = "Search word under cursor" })
 
 km("n", "<Esc>", "<cmd>nohlsearch<cr>", { desc = "Clear search highlights" })
 
--- See: lua/lib/search.lua
-vim.api.nvim_create_user_command(
-	"Recent",
-	function(opts) search.open_recent(opts.args) end,
-	{ nargs = 1, complete = search.recent_files, desc = "Open a recent file by number or path" }
-)
-
-vim.api.nvim_create_user_command(
-	"RecentList",
-	function() search.list_recent() end,
-	{ nargs = 0, desc = "List the last recent files" }
-)
-
 km("n", "<leader>ff", ":find ", { desc = "Find file by name" })
 km("n", "<leader>fb", ":ls<CR>:buffer ", { desc = "List buffers and switch" })
 km("n", "<leader>fo", ":RecentList<CR>:Recent ", { desc = "List recent files and open" })
@@ -68,5 +55,8 @@ km(
 	function() search.buffer_grep(vim.fn.input("Buffer grep: ")) end,
 	{ desc = "Grep current buffer" }
 )
-km("n", "<leader>sn", ":edit ~/dotfiles/nvim/**/", { desc = "Edit file in nvim config" })
-km("n", "<leader>ss", ":edit ~/dev/repos/studies/**/", { desc = "Edit file in studies repo" })
+
+-- Fuzzy file finders in predefined directories, usable from any cwd.
+km("n", "<leader>fn", function() search.find_in("~/dotfiles/nvim") end, { desc = "Find file in nvim config" })
+km("n", "<leader>fs", function() search.find_in("~/dev/repos/studies") end, { desc = "Find file in studies repo" })
+km("n", "<leader>fe", function() search.find_in("~/dev/notes") end, { desc = "Find file in notes repo" })
