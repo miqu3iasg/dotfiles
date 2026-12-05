@@ -1,8 +1,9 @@
 -- lua/lib/search.lua
 
 -- Project and buffer search through `:grep`, `:vimgrep` and `:lvimgrep`,
--- native file finding through 'findfunc', and actions on every match of the
--- last search pattern. Call `setup()` once, then use the other functions from
+-- native file finding through 'findfunc', fuzzy file finding in predefined
+-- directories, recent files commands, and actions on every match of the last
+-- search pattern. Call `setup()` once, then use the other functions from
 -- keymaps.
 --
 -- See: doc/lib.md
@@ -17,7 +18,8 @@ local M = {}
 M.exclude = { ".git", "node_modules", "target", "dist" }
 
 ---Configure the fallback `grepprg` and `grepformat` for when ripgrep is missing,
----and hook `:find` up to the project file list.
+---hook `:find` up to the project file list, and define the `:Recent` and
+---`:RecentList` commands.
 function M.setup()
 	if vim.fn.executable("rg") ~= 1 then
 		vim.o.grepprg = "grep -rIn --exclude-dir=.git $* ."
@@ -33,6 +35,21 @@ function M.setup()
 		group = vim.api.nvim_create_augroup("lib_search_files", { clear = true }),
 		callback = M.invalidate_files,
 	})
+
+	vim.api.nvim_create_user_command("Recent", function(opts) M.open_recent(opts.args) end, {
+		nargs = 1,
+		complete = M.recent_files,
+		desc = "Open a recent file by number or path",
+	})
+
+	vim.api.nvim_create_user_command("RecentList", function() M.list_recent() end, {
+		nargs = 0,
+		desc = "List the last recent files",
+	})
+
+	-- User commands must start with an uppercase letter, so `:recent` is an
+	-- abbreviation that only expands when it is the first word of the command line.
+	vim.cmd([[cnoreabbrev <expr> recent (getcmdtype() == ':' && getcmdline() ==# 'recent') ? 'Recent' : 'recent']])
 end
 
 ---Get the text of the current visual selection. Must be called while still in
@@ -108,20 +125,22 @@ function M.vimgrep(pattern)
 end
 
 local FILES_TTL_MS = 30000
-local cache = { cwd = nil, at = 0, files = nil }
+local caches = {} -- [root] = { at = ms, files = string[] }
 
----List project files with ripgrep (which honors `.gitignore`), falling back to
----a plain directory walk when ripgrep is missing or fails.
+---List the files of `root` with ripgrep (which honors `.gitignore`), falling
+---back to a plain directory walk when ripgrep is missing or fails. The paths
+---are relative to `root`.
+---@param root string
 ---@return string[]
-local function list_files()
+local function list_files(root)
 	if vim.fn.executable("rg") == 1 then
 		local cmd = { "rg", "--files", "--hidden" }
 		for _, name in ipairs(M.exclude) do
 			vim.list_extend(cmd, { "--glob", "!" .. name })
 		end
-		local out = vim.fn.systemlist(cmd)
-		if vim.v.shell_error == 0 then
-			return out
+		local res = vim.system(cmd, { cwd = root, text = true }):wait()
+		if res.code == 0 then
+			return vim.split(res.stdout, "\n", { trimempty = true })
 		end
 	end
 
@@ -130,7 +149,7 @@ local function list_files()
 		excluded[name] = true
 	end
 	local files = {}
-	local walk = vim.fs.dir(".", {
+	local walk = vim.fs.dir(root, {
 		depth = math.huge,
 		skip = function(dir) return not excluded[vim.fs.basename(dir)] end,
 	})
@@ -142,21 +161,24 @@ local function list_files()
 	return files
 end
 
----Drop the cached file list so the next `:find` rebuilds it.
-function M.invalidate_files() cache.files = nil end
+---Drop the cached file lists, for every root, so the next search rebuilds them.
+function M.invalidate_files() caches = {} end
 
----Return the project file list, cached per directory for a short time.
+---Return the file list of `root` (the cwd by default), cached for a short time.
+---@param root? string
 ---@return string[]
-function M.files()
-	local cwd = vim.uv.cwd()
+function M.files(root)
+	root = root or vim.uv.cwd()
 	local now = vim.uv.now()
-	if not cache.files or cache.cwd ~= cwd or now - cache.at > FILES_TTL_MS then
-		cache = { cwd = cwd, at = now, files = list_files() }
+	local c = caches[root]
+	if not c or now - c.at > FILES_TTL_MS then
+		c = { at = now, files = list_files(root) }
+		caches[root] = c
 	end
-	return cache.files
+	return c.files
 end
 
----'findfunc' implementation: fuzzy-matches the project files against `cmdarg`.
+---'findfunc' implementation: fuzzy-matches the cwd files against `cmdarg`.
 ---Used by `:find`, `:sfind` and `:tabfind`.
 ---@param cmdarg string
 ---@return string[]
@@ -168,7 +190,56 @@ function M.findfunc(cmdarg, _)
 	return vim.fn.matchfuzzy(files, cmdarg)
 end
 
----How many recent files `show_recent()` lists and `open_recent()` can pick by number.
+---Directory of the search in progress; `nil` outside `find_in()`.
+---@type string|nil
+local finder_root = nil
+
+---Completion of the `find_in()` prompt: fuzzy over the files of the active
+---directory. It must be reachable through `v:lua`, so it is public.
+---@param lead string
+---@return string[]
+function M.complete_finder(lead)
+	local files = M.files(finder_root)
+	if lead == "" then
+		return files
+	end
+	return vim.fn.matchfuzzy(files, lead)
+end
+
+---Ask for a file with fuzzy completion in `dir` and open it, from any
+---directory. The prompt shows where the search happens, such as
+---`Find file (~/dev/repos/studies): `. Completion opens with `<Tab>`.
+---@param dir string
+function M.find_in(dir)
+	local root = vim.fs.normalize(dir)
+	finder_root = root
+
+	local ok, answer = pcall(vim.fn.input, {
+		prompt = (":edit %s/"):format(dir),
+		completion = "customlist,v:lua.require'lib.search'.complete_finder",
+		cancelreturn = "",
+	})
+	finder_root = nil
+	if not ok or answer == "" then
+		return
+	end
+
+	-- Enter without picking from the menu leaves only the typed text, which
+	-- is not a path. In that case the best fuzzy result wins.
+	local path = vim.fs.joinpath(root, answer)
+	if not vim.uv.fs_stat(path) then
+		local best = vim.fn.matchfuzzy(M.files(root), answer)[1]
+		if not best then
+			vim.notify("No file matches: " .. answer, vim.log.levels.WARN)
+			return
+		end
+		path = vim.fs.joinpath(root, best)
+	end
+
+	vim.cmd.edit(vim.fn.fnameescape(path))
+end
+
+---How many recent files `list_recent()` lists and `open_recent()` can pick by number.
 M.recent_limit = 20
 
 ---Recently opened files that still exist, relative to the cwd, most recent first.
@@ -186,7 +257,7 @@ local function existing_recent()
 end
 
 ---Complete recently opened files that still exist, fuzzy-matched against `lead`.
----Covers all recent files, not only the ones listed by `show_recent()`.
+---Covers all recent files, not only the ones listed by `list_recent()`.
 ---@param lead string
 ---@return string[]
 function M.recent_files(lead)
@@ -209,7 +280,7 @@ function M.list_recent()
 	vim.api.nvim_echo({ { table.concat(lines, "\n") } }, false, {})
 end
 
----Open a recent file given its number in the `show_recent()` list or its path.
+---Open a recent file given its number in the `list_recent()` list or its path.
 ---@param arg string
 function M.open_recent(arg)
 	local n = tonumber(arg)
