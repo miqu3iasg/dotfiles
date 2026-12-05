@@ -85,29 +85,13 @@ local function build_see_clip(_, _)
 	})
 end
 
----Build a comment with the buffer path relative to the cwd
----@return table snippet
-local function build_filepath(_, _)
-	local pre, post = oneline_delims(vim.bo.filetype)
-	local nodes = { t(pre), f(get_relpath, {}) }
-	if post ~= "" then
-		table.insert(nodes, t(post))
-	end
-	table.insert(nodes, i(0))
-	return sn(nil, nodes)
-end
-
 ---Build the personal e-mail snippet
 ---@return table snippet
-local function build_mail(_, _)
-	return sn(nil, { i(1, "contatomiqueiasalvesdev@gmail.com") })
-end
+local function build_mail(_, _) return sn(nil, { i(1, "contatomiqueiasalvesdev@gmail.com") }) end
 
 ---Build the GitHub profile snippet
 ---@return table snippet
-local function build_gh(_, _)
-	return sn(nil, { i(1, "https://github.com/miqu3iasg") })
-end
+local function build_gh(_, _) return sn(nil, { i(1, "https://github.com/miqu3iasg") }) end
 
 ---Build the `refs` snippet, one bullet per source.
 ---@return table snippet
@@ -149,10 +133,10 @@ return {
 	s("shead", { d(1, build_header(headers.shead), {}) }),
 	s("ahead", { d(1, build_header(headers.ahead), {}) }),
 	s("ehead", { d(1, build_header(headers.ehead), {}) }),
+	s("lhead", { d(1, build_header(headers.lhead), {}) }),
 	s("shb", { d(1, build_shebang, {}) }),
 	s("see", { d(1, build_see, {}) }),
 	s("seec", { d(1, build_see_clip, {}) }),
-	s("path", { d(1, build_filepath, {}) }),
 	s("refs", { d(1, build_refs, {}) }),
 	s("drefs", { d(1, build_snip, {}) }),
 	s("spdx", { d(1, build_spdx, {}) }),
