@@ -45,11 +45,6 @@ km("n", "[Q", "<cmd>cfirst<cr>", { desc = "First quickfix item" })
 km("n", "<leader>s[", "<cmd>colder<cr>", { desc = "Older quickfix list" })
 km("n", "<leader>s]", "<cmd>cnewer<cr>", { desc = "Newer quickfix list" })
 
-km("n", "]l", "<cmd>lnext<cr>zz", { desc = "Next location item" })
-km("n", "[l", "<cmd>lprev<cr>zz", { desc = "Previous location item" })
-km("n", "]L", "<cmd>llast<cr>", { desc = "Last location item" })
-km("n", "[L", "<cmd>lfirst<cr>", { desc = "First location item" })
-
 -- Keys inside the list window are buffer-local, so they are set when the
 -- window opens.
 vim.api.nvim_create_autocmd("FileType", {
