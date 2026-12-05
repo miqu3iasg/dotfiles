@@ -10,7 +10,6 @@ local buffers = require("lib.buffers")
 local keys = require("lib.keys")
 local map = keys.map
 
-map("n", "<leader>bn", "<cmd>enew<CR>", "New buffer")
 map("n", "<leader>bw", "<cmd>write ++p<CR>", "Save buffer")
 map("n", "<leader>bs", "<cmd>noautocmd write<CR>", "Save buffer without auto-formatting")
 
