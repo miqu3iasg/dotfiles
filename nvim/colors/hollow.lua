@@ -103,7 +103,7 @@ local editor = {
 	SignColumn = { fg = p.fg, bg = p.black },
 	FoldColumn = { fg = p.dim, bg = p.black },
 	Folded = { fg = p.dim, bg = p.black },
-	EndOfBuffer = { fg = p.whitespace },
+	EndOfBuffer = { fg = p.dim },
 	NonText = { fg = p.faint }, -- also ghost text (blink.cmp, copilot, ...)
 	Whitespace = { fg = p.whitespace },
 	SpecialKey = { fg = p.whitespace },
