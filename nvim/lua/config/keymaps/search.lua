@@ -47,9 +47,9 @@ km("n", "<Esc>", "<cmd>nohlsearch<cr>", { desc = "Clear search highlights" })
 -- `:grep` and the project finder run from the project root, not from the cwd.
 -- TODO: adicionar vimgrep aqui, pode ser no grep in buffer
 km("n", "<leader>ff", ":find ", { desc = "Find file by name in cwd" })
-km("n", "<leader>fd", search.find_root, { desc = "Find file in project root" })
+km("n", "<leader>fr", search.find_root, { desc = "Find file in project root" })
 km("n", "<leader>fb", ":b ", { desc = "Switch buffers" })
-km("n", "<leader>fr", ":Recent ", { desc = "Open recent file" })
+km("n", "<leader>fo", ":Recent ", { desc = "Open recent file" })
 km("n", "<leader>fw", function() search.grep(vim.fn.expand("<cword>"), "-F") end, { desc = "Grep word" })
 km("v", "<leader>fw", function() search.grep(search.get_selection(), "-F") end, { desc = "Grep selection" })
 km("n", "<leader>fg", function() search.grep(ask("Grep: ")) end, { desc = "Grep project" })
