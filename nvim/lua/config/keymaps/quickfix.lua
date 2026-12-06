@@ -45,6 +45,14 @@ km("n", "[Q", "<cmd>cfirst<cr>", { desc = "First quickfix item" })
 km("n", "<leader>s[", "<cmd>colder<cr>", { desc = "Older quickfix list" })
 km("n", "<leader>s]", "<cmd>cnewer<cr>", { desc = "Newer quickfix list" })
 
+-- Opens the command line as `:cfdo %s/|/ge | update` with the cursor at the
+-- bar, so typing `old/new` and `<CR>` replaces in every file of the list and
+-- saves the ones that changed.
+local replace_tail = "/ge | update"
+km("n", "<leader>sq", ":cfdo %s/" .. replace_tail .. ("<Left>"):rep(#replace_tail), {
+	desc = "Replace in the files of the quickfix list",
+})
+
 -- Keys inside the list window are buffer-local, so they are set when the
 -- window opens.
 vim.api.nvim_create_autocmd("FileType", {
