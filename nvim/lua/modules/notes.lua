@@ -6,13 +6,14 @@
 -- The vault is `$NOTES_DIR`, or `~/dev/notes` when unset. Only `.md`
 -- files directly in its root are notes.
 --
--- The search (`:NotesFiles`, `:NotesGrep`) runs on snacks.nvim, which needs
+-- The search (`:NotesFiles`, `:NotesGrep`) runs on fzf-lua, which needs fzf,
 -- ripgrep and fd.
 --
--- $ sudo pacman -S ripgrep fd
+-- $ sudo pacman -S fzf ripgrep fd
 --
 -- See: doc/modules.md
 -- See: lua/plugins/markdown.lua
+-- See: lua/plugins/picker.lua
 -- See: lua/config/keymaps/files.lua
 -- See: ~/dev/notes/README.md
 
@@ -575,57 +576,57 @@ function M.template()
 	end
 end
 
----Load snacks.nvim on first use and return its picker.
----@return table? picker
+---Load fzf-lua on first use and return it.
+---@return table? fzf
 local function require_picker()
-	-- snacks.nvim is lazy-loaded; force the load so the search commands
+	-- fzf-lua is lazy-loaded; force the load so the search commands
 	-- work from any buffer.
 	-- See: lua/plugins/picker.lua
-	pcall(function() require("lib.lazy").load("snacks.nvim") end)
-	local ok, snacks = pcall(require, "snacks")
+	pcall(function() require("lib.lazy").load("fzf-lua") end)
+	local ok, fzf = pcall(require, "fzf-lua")
 	if not ok then
-		notify("snacks.nvim is required for searching", ERROR)
+		notify("fzf-lua is required for searching", ERROR)
 		return nil
 	end
-	return snacks.picker
+	return fzf
 end
 
----Options shared by the searches: only `.md` files in the vault root
----`--max-depth 1` is understood by both `fd` and `rg`
----@type table
-local SEARCH_OPTS = {
-	args = { "--max-depth", "1" },
-	exclude = { "README.md", "_templates", "attachments" },
-}
-
----Search notes by file name with a preview
----Templates and attachments are not listed
+---Search notes by file name
+---Only the `.md` files in the vault root are listed, so `README.md`,
+---`_templates/` and `attachments/` are left out
 function M.find_files()
 	local dir = require_vault()
-	local picker = dir and require_picker()
-	if not (dir and picker) then
+	local fzf = dir and require_picker()
+	if not (dir and fzf) then
 		return
 	end
-	picker.files(vim.tbl_extend("force", SEARCH_OPTS, {
+	fzf.files({
 		cwd = dir,
-		ft = "md",
-		prompt = "Find notes: ",
-	}))
+		cmd = "fd --type f --max-depth 1 --extension md --exclude README.md --color=never",
+		prompt = "Find notes> ",
+	})
 end
 
 ---Search the content of the notes with live ripgrep
 ---Only the `.md` files in the vault root are searched, `README.md` excluded
 function M.grep()
 	local dir = require_vault()
-	local picker = dir and require_picker()
-	if not (dir and picker) then
+	local fzf = dir and require_picker()
+	if not (dir and fzf) then
 		return
 	end
-	picker.grep(vim.tbl_extend("force", SEARCH_OPTS, {
+	fzf.live_grep({
 		cwd = dir,
-		glob = "*.md",
-		prompt = "Grep notes: ",
-	}))
+		-- Same as the fzf-lua default, plus the vault filters. It must end
+		-- with `-e`, since the query is appended right after it.
+		rg_opts = table.concat({
+			"--column --line-number --no-heading --color=always --smart-case",
+			"--max-columns=4096",
+			"--max-depth 1 --glob '*.md' --glob '!README.md'",
+			"-e",
+		}, " "),
+		prompt = "Grep notes> ",
+	})
 end
 
 ---Reopen the most recently used note other than the current one

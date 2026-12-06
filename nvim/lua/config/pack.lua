@@ -57,9 +57,6 @@ vim.pack.add({
 		version = vim.version.range("2.*"),
 	},
 
-	-- Fuzzy finder.
-	{ src = "https://github.com/folke/snacks.nvim" },
-
 	-- Formatter runner for external formatters such as stylua and prettier.
 	{ src = "https://github.com/stevearc/conform.nvim" },
 
@@ -102,4 +99,7 @@ vim.pack.add({
 
 	-- Label-based navigation that jumps to any visible match, with Tree-sitter selection.
 	{ src = "https://github.com/folke/flash.nvim" },
+
+	-- Testing
+	{ src = "https://github.com/ibhagwan/fzf-lua" },
 })
