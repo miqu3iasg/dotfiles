@@ -73,7 +73,6 @@ km("x", "x", '"_x', { desc = "Delete selection without yanking" })
 -- In visual mode, `P` keeps the unnamed register intact, while the native `p`
 -- yanks the replaced text.
 km("x", "p", "P", { desc = "Paste over selection without yanking" })
-km("x", "<leader>p", "p", { desc = "Paste over selection (yanks replaced text)" })
 
 km("n", "U", "<C-r>", { desc = "Redo" })
 
