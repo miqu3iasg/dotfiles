@@ -2,7 +2,6 @@
 
 -- File and directory keymaps.
 --
--- See: lua/lib/system.lua
 -- See: lua/config/commands.lua
 -- See: lua/config/options.lua
 -- See: :help map.txt

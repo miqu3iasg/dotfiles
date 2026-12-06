@@ -33,18 +33,5 @@ km(
 	{ desc = "Open command-line window" }
 )
 
--- With the completion menu open, `/` accepts the selected entry and lets you
--- keep going down the path, level by level.
-km(
-	"c",
-	"/",
-	function() return vim.fn.wildmenumode() == 1 and "<C-y>" or "/" end,
-	{ expr = true, desc = "Accept completion and keep going down the path" }
-)
-
--- Expands a star typed right after a double star into `/*`, which completes
--- the recursive glob that `:find` and `:edit` accept.
-km("c", "*", function()
-	local before = vim.fn.getcmdline():sub(1, vim.fn.getcmdpos() - 1)
-	return before:match("%*%*$") and "/*" or "*"
-end, { expr = true, desc = "Third * in a row becomes **/*" })
+-- With the completion menu open, `/` accepts the selected entry and lets you keep going down the path, level by level.
+km("c", "/", function() return vim.fn.wildmenumode() == 1 and "<C-y>" or "/" end, { expr = true, desc = "Accept completion and keep going down the path" })
