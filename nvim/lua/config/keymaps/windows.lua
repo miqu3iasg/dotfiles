@@ -2,10 +2,31 @@
 
 -- Window navigation, movement, splitting, resizing and zoom.
 --
--- See: lua/modules/window_zoom.lua
 -- See: :help map.txt
 
 local keys = require("lib.keys")
+
+---Zoom the focused window by showing it in a new tab, with the layout intact in
+---its own tab. Toggling again closes the zoom tab.
+---
+---The state lives in the tabpage-local `t:zoomed`, which the statusline reads.
+---Closing the zoom tab by other means also ends the zoom.
+---
+---See: doc/modules.md
+---See: lua/modules/statusline.lua
+local function is_zoomed() return vim.t.zoomed == true end
+
+---Close the zoom tab when zoomed. Otherwise open one, unless the current window
+---is already alone, since a single window in a single tab is already full
+---screen.
+local function toggle()
+	if vim.fn.tabpagenr("$") > 1 and is_zoomed() then
+		vim.cmd("tabclose")
+	elseif vim.fn.winnr("$") > 1 then
+		vim.cmd("tab split")
+		vim.t.zoomed = true
+	end
+end
 
 keys.map("n", "<C-h>", "<C-w>h", "Move to left window")
 keys.map("n", "<C-j>", "<C-w>j", "Move to lower window")
@@ -31,7 +52,4 @@ keys.map("n", "_", "<cmd>resize -5<cr>", "Decrease window height")
 keys.map("n", "=", "<cmd>vertical resize +5<cr>", "Increase window width")
 keys.map("n", "-", "<cmd>vertical resize -5<cr>", "Decrease window width")
 
--- See: lua/modules/window_zoom.lua
-keys.map("n", "<leader>sm", function()
-	require("modules.window_zoom").toggle()
-end, "Toggle window zoom")
+keys.map("n", "<leader>sm", toggle, "Toggle window zoom")

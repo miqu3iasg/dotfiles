@@ -6,7 +6,7 @@
 -- statusline string calls them through `v:lua`. `setup()` must run once.
 --
 -- See: doc/modules.md
--- See: lua/modules/window_zoom.lua
+-- See: lua/config/keymaps/windows.lua
 -- See: :help 'statusline'
 
 ---@class Statusline

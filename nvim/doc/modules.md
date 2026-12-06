@@ -34,8 +34,6 @@ The binary criterion still applies: a file that registers a command, an autocmd 
 | `pandoc`         | `after/ftplugin/markdown.lua` | Its commands are buffer-local to Markdown.                                                 |
 | `close_view`     | `lua/plugins/git.lua`         | It exists for Fugitive views.                                                              |
 | `markdown_lists` | no setup                      | Pure operations consumed by the Markdown ftplugin.                                         |
-| `window_zoom`    | no setup                      | A single API function called from `config/keymaps/windows.lua`.                            |
-
 The split matters when removing a feature: a module with a `setup()` needs its call site removed too; the stateless ones vanish when their last caller does.
 
 ## The modules
@@ -96,14 +94,6 @@ Names follow `TYPE-YYYYMMDD-HHmmss[-SLUG].md`; daily notes are `daily-YYYYMMDD.m
 API: `M.vault`, `M.is_note_path`, `M.slugify`, `M.parse_name`, `M.build_name`, `M.notes`, `M.templates`, `M.all_templates`, `M.create`, `M.daily`, `M.capture`, `M.new_draft`, `M.new_note`, `M.template`, `M.find_files`, `M.grep`, `M.last`, `M.open_vault`, `M.setup`.
 
 Commands: `:NotesDraft`, `:NotesCapture`, `:NotesNew`, `:NotesDaily`, `:NotesTemplate`, `:NotesFiles`, `:NotesGrep`, `:NotesLast`, `:NotesOpen`.
-
-### `window_zoom.lua`
-
-Zooms the focused window by showing it as the only window of a new tab, with the original layout intact in its own tab. Toggling again closes the zoom tab. The state is the tabpage-local `t:zoomed`, which the statusline reads. Closing the zoom tab by any other means also ends the zoom.
-
-A single window in a single tab is already full screen, so the toggle does nothing there. The mapping is in `config/keymaps/windows.lua`; the module is stateless apart from `t:zoomed`.
-
-API: `M.is_zoomed`, `M.toggle`.
 
 ### `close_view.lua`
 
