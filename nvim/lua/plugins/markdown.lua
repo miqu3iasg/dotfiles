@@ -63,7 +63,6 @@ require("img-clip").setup({
 })
 
 keys.map("n", "<leader>oa", notes.new_draft, "Quick draft")
-keys.map("n", "<leader>oc", notes.capture, "Capture task into TODO.md")
 keys.map("n", "<leader>on", notes.new_note, "New note (pick type and title)")
 keys.map("n", "<leader>od", notes.daily, "Open today's daily note")
 keys.map("n", "<leader>ot", notes.template, "Insert template")
@@ -72,49 +71,23 @@ keys.map("n", "<leader>og", notes.grep, "Search note contents")
 keys.map("n", "<leader>ol", notes.last, "Reopen the last note")
 keys.map("n", "<leader>ov", notes.open_vault, "Open the vault folder")
 keys.map("n", "<leader>ow", "<cmd>e ~/dev/notes/TODO.md<cr>", "Open TODO file")
-
-keys.map("n", "<leader>ok", function()
-	notes.daily(1)
-end, "Open tomorrow's daily note")
-
-keys.map("n", "<leader>oj", function()
-	notes.daily(-1)
-end, "Open yesterday's daily note")
+keys.map("n", "<leader>ok", function() notes.daily(1) end, "Open tomorrow's daily note")
+keys.map("n", "<leader>oj", function() notes.daily(-1) end, "Open yesterday's daily note")
 
 local opts = {
 	legacy_commands = false,
-
 	workspaces = {
 		{ name = vim.fs.basename(VAULT_PATH), path = VAULT_PATH },
 	},
 	-- Notes are created by modules.notes, which owns names, templates and dates.
 	new_notes_location = "current_dir",
-
-	ui = {
-		enable = false,
-	},
-	footer = {
-		enabled = false,
-	},
-	frontmatter = {
-		enabled = false,
-	},
-
-	link = {
-		style = "wiki",
-		format = "shortest",
-	},
-	attachments = {
-		folder = "attachments",
-	},
-	completion = {
-		min_chars = 2,
-		match_case = true,
-		create_new = false,
-	},
-	picker = {
-		name = "fzf-lua",
-	},
+	ui = { enable = false },
+	footer = { enabled = false },
+	frontmatter = { enabled = false },
+	link = { style = "wiki", format = "shortest" },
+	attachments = { folder = "attachments" },
+	completion = { min_chars = 2, match_case = true, create_new = false },
+	picker = { name = "snacks.picker" },
 }
 
 require("obsidian").setup(opts)
