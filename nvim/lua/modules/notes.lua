@@ -75,8 +75,6 @@ local function now()
 	return date("%Y%m%d-%H%M%S", t), date("%Y-%m-%dT%H:%M:%S", t)
 end
 
--- Vault
-
 ---Resolve the vault directory without checking that it exists
 ---@return string dir
 local function vault_dir()
@@ -118,8 +116,6 @@ function M.is_note_path(path)
 	local dir = uv.fs_realpath(vim.fs.dirname(path))
 	return dir ~= nil and dir == vault_dir()
 end
-
--- Names
 
 ---Normalize a title into a lowercase ASCII slug
 ---@param title string
@@ -239,8 +235,6 @@ local function fm_get(lines, key)
 	end
 end
 
--- Templates
-
 ---Build the content of a draft: a frontmatter and an empty body
 ---Drafts have no template on disk, so this is their only source
 ---@param iso string ISO timestamp for `date`
@@ -333,8 +327,6 @@ local function render(content, iso, t)
 	content = content:gsub("{{date}}", function() return iso end)
 	return (content:gsub("{{date:([^}]+)}}", function(fmt) return format_date(fmt, t) end))
 end
-
--- Creation
 
 ---Open a file in the current window
 ---@param path string
@@ -431,34 +423,6 @@ function M.daily(offset)
 	return path
 end
 
----Append a Markdown task to `TODO.md` in the vault root
----Create the file when missing, and ask for the text when `title` is omitted
----@param title? string
-function M.capture(title)
-	local dir = require_vault()
-	if not dir then
-		return
-	end
-	if not title or title == "" then
-		return vim.ui.input({ prompt = "Task: " }, function(t)
-			if t and t ~= "" then
-				M.capture(t)
-			end
-		end)
-	end
-	local path = dir .. "/TODO.md"
-	local fh, err = io.open(path, "a")
-	if not fh then
-		return notify("Could not append to " .. path .. ": " .. tostring(err), ERROR)
-	end
-	fh:write("- [ ] ", title, "\n")
-	fh:close()
-	vim.cmd.checktime() -- reload TODO.md if it is open
-	notify("Captured: " .. title)
-end
-
--- Templates in an existing note
-
 ---Apply a template to a note
 ---Replace the frontmatter by the template one and insert the template body below the cursor
 ---@param buf integer
@@ -495,8 +459,6 @@ local function insert_template(buf, name)
 	end
 	vim.api.nvim_buf_set_lines(buf, 0, old_end, false, fm)
 end
-
--- Prompts
 
 ---Sentinel returned by `input()` when the prompt is cancelled
 local CANCEL = "\1<cancel>"
@@ -613,8 +575,6 @@ function M.template()
 	end
 end
 
--- Search
-
 ---Load snacks.nvim on first use and return its picker.
 ---@return table? picker
 local function require_picker()
@@ -652,8 +612,6 @@ function M.grep()
 	picker.grep({ cwd = dir, prompt = "Grep notes: " })
 end
 
--- Navigation
-
 ---Reopen the most recently used note other than the current one
 ---Look at the listed buffers first, then at `v:oldfiles`
 function M.last()
@@ -681,32 +639,18 @@ function M.open_vault()
 	end
 end
 
--- Commands
-
 ---Install the `:Notes*` commands
 function M.setup()
 	local cmd = vim.api.nvim_create_user_command
 
-	cmd("NotesNew", function() M.new_note() end, {
-		desc = "Notes: new note, asks for the type (draft by default) and an optional title",
-	})
-	cmd("NotesTemplate", function() M.template() end, { desc = "Notes: insert a template into the note" })
-	cmd("NotesDraft", function(o) M.new_draft(o.args) end, {
-		nargs = "*",
-		desc = "Notes: quick draft, optional title as argument, no prompts",
-	})
+	cmd("NotesNew", function() M.new_note() end, { desc = "Notes: new note, asks for the type (draft by default) and an optional title" })
 	cmd("NotesFiles", M.find_files, { desc = "Notes: find notes by name" })
 	cmd("NotesGrep", M.grep, { desc = "Notes: search note contents" })
 	cmd("NotesLast", M.last, { desc = "Notes: reopen the last note" })
 	cmd("NotesOpen", M.open_vault, { desc = "Notes: open the vault folder" })
-	cmd("NotesCapture", function(o) M.capture(o.args) end, {
-		nargs = "*",
-		desc = "Notes: capture a task into TODO.md, asks for the text without one",
-	})
-	cmd("NotesDaily", function(o) M.daily(tonumber(o.args)) end, {
-		nargs = "?",
-		desc = "Notes: open a daily note, optional day offset (`:NotesDaily -1`)",
-	})
+	cmd("NotesTemplate", function() M.template() end, { desc = "Notes: insert a template into the note" })
+	cmd("NotesDraft", function(o) M.new_draft(o.args) end, { nargs = "*", desc = "Notes: quick draft, optional title as argument, no prompts" })
+	cmd("NotesDaily", function(o) M.daily(tonumber(o.args)) end, { nargs = "?", desc = "Notes: open a daily note, optional day offset (`:NotesDaily -1`)" })
 end
 
 return M
