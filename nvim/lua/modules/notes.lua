@@ -6,10 +6,10 @@
 -- The vault is `$NOTES_DIR`, or `~/dev/notes` when unset. Only `.md`
 -- files directly in its root are notes.
 --
--- The search (`:NotesFiles`, `:NotesGrep`) runs on fzf-lua, which needs fzf
--- and ripgrep.
+-- The search (`:NotesFiles`, `:NotesGrep`) runs on snacks.nvim, which needs
+-- ripgrep and fd.
 --
--- $ sudo pacman -S fzf ripgrep
+-- $ sudo pacman -S ripgrep fd
 --
 -- See: doc/modules.md
 -- See: lua/plugins/markdown.lua
@@ -615,57 +615,41 @@ end
 
 -- Search
 
----Load fzf-lua and return it, notifying when it is missing
----@return table? fzf
-local function require_fzf()
-	-- fzf-lua is lazy-loaded on Markdown buffers; force the load so the
-	-- search commands work from any buffer.
-	-- See: lua/plugins/markdown.lua
-	pcall(function() require("lib.lazy").load("fzf-lua") end)
-	local ok, fzf = pcall(require, "fzf-lua")
+---Load snacks.nvim on first use and return its picker.
+---@return table? picker
+local function require_picker()
+	-- snacks.nvim is lazy-loaded; force the load so the search commands
+	-- work from any buffer.
+	-- See: lua/plugins/picker.lua
+	pcall(function() require("lib.lazy").load("snacks.nvim") end)
+	local ok, snacks = pcall(require, "snacks")
 	if not ok then
-		notify("fzf-lua is required for searching", ERROR)
+		notify("snacks.nvim is required for searching", ERROR)
 		return nil
 	end
-	return fzf
+	return snacks.picker
 end
 
 ---Search notes by file name with a preview
 ---Templates and attachments are not listed
 function M.find_files()
 	local dir = require_vault()
-	local fzf = dir and require_fzf()
-	if not (dir and fzf) then
+	local picker = dir and require_picker()
+	if not (dir and picker) then
 		return
 	end
-	local names = M.notes()
-	if #names == 0 then
-		return notify("No notes found", WARN)
-	end
-	fzf.fzf_exec(names, {
-		cwd = dir,
-		prompt = "Find notes: ",
-		previewer = "builtin",
-		actions = fzf.defaults.actions.files,
-		fzf_opts = { ["--tiebreak"] = "index" }, -- keep newest first on ties
-	})
+	picker.files({ cwd = dir, prompt = "Find notes: " })
 end
 
 ---Search the content of the notes with live ripgrep
 ---Only the `.md` files in the vault root are searched, `README.md` excluded
 function M.grep()
 	local dir = require_vault()
-	local fzf = dir and require_fzf()
-	if not (dir and fzf) then
+	local picker = dir and require_picker()
+	if not (dir and picker) then
 		return
 	end
-	fzf.live_grep({
-		cwd = dir,
-		prompt = "Grep notes: ",
-		-- `--max-depth=1` keeps `_templates/` and `attachments/` out of the results.
-		rg_opts = "--column --line-number --no-heading --color=always --smart-case"
-			.. " --max-columns=4096 --max-depth=1 -g '*.md' -g '!README.md' -e",
-	})
+	picker.grep({ cwd = dir, prompt = "Grep notes: " })
 end
 
 -- Navigation
