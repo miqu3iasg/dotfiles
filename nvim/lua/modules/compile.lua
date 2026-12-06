@@ -1,8 +1,10 @@
 -- lua/modules/compile.lua
 
 -- Emacs-like compile runner for this config. It runs a build command through
--- `sh -c` asynchronously. The result is reported as a progress message and every
--- parsed error goes to the quickfix list.
+-- `sh -c` asynchronously. The result is reported as a progress message.
+--
+-- The errorformat comes from the native `:compiler` plugins when the command
+-- is a known tool (maven, gradle, javac) and falls back to ERRORFORMAT below.
 --
 -- State is per working directory, so a new compile kills the previous one.
 -- `setup()` must run once, and `init.lua` calls it at startup.
@@ -10,6 +12,7 @@
 -- See: doc/modules.md
 -- See: lua/config/autocmds.lua
 -- See: :help quickfix
+-- See: :help :compiler
 
 local M = {}
 
@@ -18,6 +21,9 @@ local M = {}
 ---@field height integer Height of the output split, capped to half the screen (default: 25).
 ---@field max_lines integer Lines kept in the *compilation* buffer, oldest are dropped (default: 20000).
 ---@field keymaps boolean Register the keymaps (default: true).
+---@field qf_open boolean Open the quickfix window when a run ends with recognized errors (default: false).
+---@field native_compilers boolean Use the errorformat of the native `:compiler` plugins for known tools (default: true).
+---@field detect_projects boolean Default to mvn/gradle (or their wrappers) for JVM files inside a project (default: true).
 
 ---@type CompileConfig
 M.config = {
@@ -25,11 +31,15 @@ M.config = {
 	height = 25,
 	max_lines = 20000,
 	keymaps = true,
+	qf_open = false,
+	native_compilers = true,
+	detect_projects = true,
 }
 
 ---@class CompileRun
 ---@field cwd string
 ---@field cmd string Expanded command line.
+---@field efm string Errorformat used to parse this run.
 ---@field obj vim.SystemObj?
 ---@field lines string[] Complete output lines, used to fill the quickfix list.
 ---@field log string[] Everything shown in the buffer (header, output, footer).
@@ -41,6 +51,9 @@ M.config = {
 ---@field msg_id integer|string? Id of the progress message.
 ---@field reported_running boolean At least one "running" report was sent; the first one skips the rate limit.
 ---@field last_report integer Timestamp (ms) of the last progress update.
+---@field qfid integer? Id of the quickfix list of this run.
+---@field qf_n integer Entries appended to the quickfix list while running.
+---@field last_qf_scroll integer Timestamp (ms) of the last `:cbottom`.
 
 ---@type string
 local BUFFER_NAME = "*compilation*"
@@ -53,35 +66,63 @@ local QF_LIMIT = 50000
 ---@type integer
 local KILL_GRACE_MS = 2000
 
----Minimum time between two progress message updates.
+---Minimum time between two progress message updates (also between two
+---`:cbottom` calls while the quickfix window follows the output).
 ---@type integer
 local REPORT_INTERVAL_MS = 100
 
 ---Default command per filetype. The "*" key is the fallback. These are
 ---templates: `%`, `%:r`, `%:t:r`, ... are expanded by `vim.fn.expandcmd` only
----when the command runs, always against the current file.
+---when the command runs, always against the current file. `:S` escapes the
+---path for the shell, so file names with spaces work.
 ---@type table<string, string>
 local DEFAULT_COMMAND = {
 	["*"] = "make -k",
-	python = "python -u -X dev %",
-	lua = "lua %",
-	java = "java -ea %",
-	c = "cc -Wall -Wextra -g -DLOCAL -I$HOME/dev/scripts -o %:r.out % && ./%:r.out",
-	cpp = "c++ -std=c++23 -Wall -Wextra -g -o %:r.out % && ./%:r.out",
-	javascript = "node --enable-source-maps --trace-warnings %",
-	typescript = "npx tsc --noEmit --pretty false % && npx tsx %",
+	python = "python -u -X dev %:S",
+	lua = "lua %:S",
+	java = "java -ea %:S",
+	c = "cc -Wall -Wextra -g -DLOCAL -I$HOME/dev/scripts -o %:r:S.out %:S && ./%:r:S.out",
+	cpp = "c++ -std=c++23 -Wall -Wextra -g -o %:r:S.out %:S && ./%:r:S.out",
+	javascript = "node --enable-source-maps --trace-warnings %:S",
+	typescript = "npx tsc --noEmit --pretty false %:S && npx tsx %:S",
 }
 
--- The severity (`%t`) is filled when the compiler prints it, so the summary
--- can tell errors from warnings. Every other line is dropped with `%-G`.
+---Filetypes that get the project default (see PROJECTS) instead of a
+---single-file command.
+---@type table<string, boolean>
+local JVM_FT = { java = true, kotlin = true, groovy = true, scala = true }
+
+---JVM build tools, detected by the markers of the nearest project root. The
+---wrapper is preferred when it exists. When the root is not Neovim's cwd the
+---root is passed explicitly, so the command works from anywhere.
+---@type { markers: string[], cmd: fun(root: string): string }[]
+local PROJECTS
+
+---Native `:compiler` plugin per tool name (first word of the command, without
+---its directory). The errorformat is read from it, see `load_compiler`.
+---@type table<string, string>
+local COMPILER_BY_TOOL = {
+	mvn = "maven",
+	mvnw = "maven",
+	gradle = "gradle",
+	gradlew = "gradle",
+	javac = "javac",
+}
+
+-- Generic errorformat, used for commands without a native compiler plugin
+-- (python, node, lua, gcc, tsc, `make`, compound commands, ...). The severity
+-- (`%t`) is filled when the compiler prints it, so the summary can tell errors
+-- from warnings. There is no catch-all at the end: lines that match nothing
+-- become invalid entries in the quickfix list, so the full output stays there
+-- (`:cl!`) and `:cnext` skips them.
 ---@type string
 local ERRORFORMAT = table.concat({
-	-- Maven: [ERROR] /abs/File.java:[12,35] cannot find symbol
+	-- Maven
 	"[%tRROR] %f:[%l\\,%c] %m",
 	"[%tRROR] %f:[%l] %m",
 	"[%tARNING] %f:[%l\\,%c] %m",
 	"[%tARNING] %f:[%l] %m",
-	-- gcc/clang/javac/Gradle: file:line:col: error: msg
+	-- gcc/clang/javac/Gradle
 	"%f:%l:%c: fatal %trror: %m",
 	"%f:%l:%c: %trror: %m",
 	"%f:%l:%c: %tarning: %m",
@@ -91,17 +132,17 @@ local ERRORFORMAT = table.concat({
 	-- tsc
 	"%f(%l\\,%c): %trror %m",
 	"%f(%l\\,%c): %tarning %m",
-	-- Java stack frames: "\tat pkg.Cls.method(File.java:12)". JDK frames dropped.
+	-- Java stack frames
 	"%-G%*[\t ]at java.%.%#",
 	"%-G%*[\t ]at jdk.%.%#",
 	"%-G%*[\t ]at sun.%.%#",
 	"%*[\t ]at %.%#(%f:%l)",
-	-- Node stack frames: "    at fn (/abs/file.js:3:11)". Internal frames dropped.
+	-- Node stack frames
 	"%-G%*[\t ]at %.%#(node:%.%#",
 	"%-G%*[\t ]at node:%.%#",
 	"%*[\t ]at %.%#(%f:%l:%c)",
 	"%*[\t ]at %f:%l:%c",
-	-- lua: file.lua:3: message
+	-- lua
 	"lua: %f:%l: %m",
 	"%f:%l:%c: %m",
 	"%f:%l: %m",
@@ -109,7 +150,6 @@ local ERRORFORMAT = table.concat({
 	'%A  File "%f"\\, line %l\\, in %.%#',
 	"%-C  %.%#",
 	"%Z%[%^ ]%\\@=%m",
-	"%-G%.%#",
 }, ",")
 
 ---@type table<string, CompileRun>
@@ -132,6 +172,11 @@ local compilation_buf = nil
 ---is started from the *compilation* buffer or from an input popup.
 ---@type integer?
 local last_file_buf = nil
+
+---Errorformat read from each native `:compiler` plugin. `false` means the
+---plugin is missing or did not set one, so it is not tried again.
+---@type table<string, string|false>
+local compiler_efm = {}
 
 local LEVEL = {
 	success = vim.log.levels.INFO,
@@ -282,10 +327,137 @@ local function expand(cmd)
 	return pcall(vim.api.nvim_buf_call, ctx, function() return vim.fn.expandcmd(cmd) end)
 end
 
----Return the default command template for the current filetype. It is not
----expanded here, see `expand`.
+-- Native compiler support
+
+---Errorformat of a native `:compiler` plugin. The plugin runs in a scratch
+---buffer, so it never touches the options of a real buffer. The result is
+---cached; a missing plugin (E666) or one that sets nothing gives nil.
+---@param name string
+---@return string?
+local function load_compiler(name)
+	local cached = compiler_efm[name]
+	if cached ~= nil then
+		return cached or nil
+	end
+
+	local buf = vim.api.nvim_create_buf(false, true)
+	local ok, efm = pcall(vim.api.nvim_buf_call, buf, function()
+		vim.cmd.compiler(name)
+		return vim.bo.errorformat
+	end)
+	pcall(vim.api.nvim_buf_delete, buf, { force = true })
+
+	-- An errorformat equal to the global one means the plugin set nothing.
+	if not ok or type(efm) ~= "string" or efm == "" or efm == vim.o.errorformat then
+		compiler_efm[name] = false
+		return nil
+	end
+	compiler_efm[name] = efm
+	return efm
+end
+
+---Name of the tool a command starts with, without its directory or quotes.
+---@param cmd string
 ---@return string
-local function default_for_ft() return DEFAULT_COMMAND[context_ft()] or DEFAULT_COMMAND["*"] or "" end
+local function first_tool(cmd)
+	local word = cmd:match("^%s*'([^']*)'") or cmd:match('^%s*"([^"]*)"') or cmd:match("^%s*(%S+)") or ""
+	return vim.fn.fnamemodify(word, ":t")
+end
+
+---Errorformat for a command: the native one when it is a single known tool,
+---the generic one otherwise. Compound commands (`a && b`) always use the
+---generic one, since a single native format would not understand `b`.
+---@param cmd string Expanded command line.
+---@return string
+local function efm_for(cmd)
+	if not M.config.native_compilers or cmd:find("[;&|]") then
+		return ERRORFORMAT
+	end
+	local name = COMPILER_BY_TOOL[first_tool(cmd)]
+	return (name and load_compiler(name)) or ERRORFORMAT
+end
+
+-- Default command
+
+---@param root string
+---@param wrapper string
+---@param fallback string
+---@return string
+local function tool_path(root, wrapper, fallback)
+	if not vim.uv.fs_stat(root .. "/" .. wrapper) then
+		return fallback
+	end
+	if root == vim.uv.cwd() then
+		return "./" .. wrapper
+	end
+	return vim.fn.shellescape(root .. "/" .. wrapper)
+end
+
+PROJECTS = {
+	{
+		markers = { "mvnw", "pom.xml" },
+		cmd = function(root)
+			local dir = root == vim.uv.cwd() and "" or (" -f " .. vim.fn.shellescape(root))
+			return tool_path(root, "mvnw", "mvn") .. " -B" .. dir .. " compile"
+		end,
+	},
+	{
+		markers = { "gradlew", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts" },
+		cmd = function(root)
+			local dir = root == vim.uv.cwd() and "" or (" -p " .. vim.fn.shellescape(root))
+			return tool_path(root, "gradlew", "gradle") .. " --console=plain" .. dir .. " compileJava"
+		end,
+	},
+}
+
+---Default command of the nearest JVM project root of the context buffer.
+---@return string?
+local function project_default()
+	local all = {}
+	for _, p in ipairs(PROJECTS) do
+		vim.list_extend(all, p.markers)
+	end
+
+	local root = vim.fs.root(context_buf(), all)
+	if not root then
+		return nil
+	end
+
+	for _, p in ipairs(PROJECTS) do
+		for _, marker in ipairs(p.markers) do
+			if vim.uv.fs_stat(root .. "/" .. marker) then
+				return p.cmd(root)
+			end
+		end
+	end
+end
+
+---Return the default command template for the current filetype. It is not
+---expanded here, see `expand`. Order: JVM project, the curated command of the
+---filetype, the `makeprg` of the buffer (set by `:compiler` or an ftplugin),
+---then the fallback.
+---@return string
+local function default_for_ft()
+	local ft = context_ft()
+
+	if M.config.detect_projects and JVM_FT[ft] then
+		local cmd = project_default()
+		if cmd then
+			return cmd
+		end
+	end
+
+	if DEFAULT_COMMAND[ft] then
+		return DEFAULT_COMMAND[ft]
+	end
+
+	local mp = vim.bo[context_buf()].makeprg
+	if mp ~= "" and mp ~= "make" then
+		return vim.trim((mp:gsub("%$%*", "")))
+	end
+
+	return DEFAULT_COMMAND["*"] or ""
+end
 
 -- Buffer and windows
 
@@ -358,7 +530,8 @@ end
 ---Jump to the file and position of the error on the current output line.
 local function goto_error()
 	local line = vim.api.nvim_get_current_line()
-	local items = vim.fn.getqflist({ lines = { line }, efm = ERRORFORMAT }).items
+	local efm = vim.bo.errorformat ~= "" and vim.bo.errorformat or ERRORFORMAT
+	local items = vim.fn.getqflist({ lines = { line }, efm = efm }).items
 	local it = items and items[1]
 	if not it or it.valid ~= 1 or it.bufnr <= 0 then
 		return
@@ -391,7 +564,7 @@ local function ensure_buf()
 	vim.bo[buf].swapfile = false
 	vim.bo[buf].bufhidden = "hide"
 	vim.bo[buf].buflisted = false
-	vim.bo[buf].errorformat = ERRORFORMAT
+	vim.bo[buf].errorformat = current_run and current_run.efm or ERRORFORMAT
 	-- The `qf` filetype makes the close_utility_buffers autocmd handle this
 	-- buffer.
 	vim.bo[buf].filetype = "qf"
@@ -444,10 +617,72 @@ local function show(buf, focus)
 	end
 end
 
+-- Quickfix list
+
+---The list of a run is always addressed by its id, so a run can never write
+---into the list of another one.
+---@param run CompileRun
+---@return boolean
+local function qf_alive(run) return run.qfid ~= nil and vim.fn.getqflist({ id = run.qfid }).id == run.qfid end
+
+---Create the list of `run`. Lists of older runs stay in the stack (`:colder`).
+---@param run CompileRun
+local function qf_start(run)
+	vim.fn.setqflist({}, " ", {
+		title = "compilation: " .. run.cmd,
+		items = { { text = run.cwd .. " > " .. run.cmd, valid = 0 } },
+	})
+	run.qfid = vim.fn.getqflist({ id = 0 }).id
+end
+
+---Append raw output lines as invalid entries (`:cnext` skips them). The final
+---parse replaces them, see `qf_replace`.
+---@param run CompileRun
+---@param lines string[]
+local function qf_append(run, lines)
+	if run.qf_n >= QF_LIMIT or not qf_alive(run) then
+		return
+	end
+
+	local items = {}
+	for i, line in ipairs(lines) do
+		items[i] = { text = line, valid = 0 }
+	end
+	run.qf_n = run.qf_n + #items
+	vim.fn.setqflist({}, "a", { id = run.qfid, items = items })
+
+	-- Follow the output only while the quickfix window shows this very list.
+	local now = vim.uv.now()
+	if
+		current_run == run
+		and now - run.last_qf_scroll >= REPORT_INTERVAL_MS
+		and vim.fn.getqflist({ id = 0 }).id == run.qfid
+		and vim.fn.getqflist({ winid = 0 }).winid ~= 0
+	then
+		run.last_qf_scroll = now
+		pcall(vim.cmd, "silent! cbottom")
+	end
+end
+
+---Replace the raw lines by the parsed items. When the list was evicted from the
+---stack (`'chistory'`) and this is still the newest run, it is created again.
+---@param run CompileRun
+---@param items table[]
+local function qf_replace(run, items)
+	local title = "compilation: " .. run.cmd
+	if qf_alive(run) then
+		vim.fn.setqflist({}, "r", { id = run.qfid, items = items, title = title })
+	elseif current_run == run then
+		vim.fn.setqflist({}, " ", { items = items, title = title })
+		run.qfid = vim.fn.getqflist({ id = 0 }).id
+	end
+end
+
 -- Output handling
 
----Append lines to the log of `run` and, if it is the newest run and the buffer
----exists, to the buffer too. This never creates the buffer or a window.
+---Append lines to the log of `run`, to its quickfix list, and, if it is the
+---newest run and the buffer exists, to the buffer too. This never creates the
+---buffer or a window.
 ---@param run CompileRun
 ---@param lines string[]
 local function append(run, lines)
@@ -457,6 +692,8 @@ local function append(run, lines)
 	if #run.log > math.floor(max * 1.1) then
 		run.log = vim.list_slice(run.log, #run.log - max + 1)
 	end
+
+	qf_append(run, lines)
 
 	if current_run ~= run or not buf_alive() then
 		return
@@ -565,21 +802,28 @@ local function finish(run, code)
 
 	append(run, { ("[Exited %d]"):format(code) })
 
-	-- The output is parsed once, with the errorformat passed explicitly because
-	-- quickfix commands would otherwise use the one from the current window.
-	local items = vim.fn.getqflist({ lines = run.lines, efm = ERRORFORMAT }).items or {}
-
-	-- A run that is no longer the newest must not overwrite the list of the
-	-- newer one. It still reports its own result.
-	if current_run == run then
-		vim.fn.setqflist({}, " ", {
-			items = items,
-			title = "compilation: " .. run.cmd,
-		})
-	end
-
+	-- The output is parsed once, with the errorformat of this run passed
+	-- explicitly because quickfix commands would otherwise use the one from the
+	-- current window.
+	local items = vim.fn.getqflist({ lines = run.lines, efm = run.efm }).items or {}
 	local status, msg = summarize(items, code)
+
+	-- Header and footer as invalid entries, like in the buffer.
+	table.insert(items, 1, { text = run.cwd .. " > " .. run.cmd, valid = 0 })
+	items[#items + 1] = { text = ("[Exited %d]"):format(code), valid = 0 }
+	qf_replace(run, items)
+
 	report(run, status, msg)
+
+	-- `:cwindow` only opens when there are recognized errors. The focus goes
+	-- back, so the window does not steal the cursor.
+	if M.config.qf_open and current_run == run and qf_alive(run) and vim.fn.getqflist({ id = 0 }).id == run.qfid then
+		local prev = vim.api.nvim_get_current_win()
+		pcall(vim.cmd, "cwindow")
+		if vim.api.nvim_win_is_valid(prev) then
+			vim.api.nvim_set_current_win(prev)
+		end
+	end
 end
 
 ---Finish once the process exited AND its output ended. `force` skips the wait
@@ -634,6 +878,11 @@ function M.command(cmd, cwd, opts)
 		return
 	end
 
+	-- Like `:make`: write the modified buffers first when 'autowrite' is on.
+	if vim.o.autowrite then
+		pcall(vim.cmd, "silent! wall")
+	end
+
 	local prev = running[cwd]
 	if prev then
 		abort(prev, "Replaced")
@@ -647,6 +896,7 @@ function M.command(cmd, cwd, opts)
 	local run = {
 		cwd = cwd,
 		cmd = expanded,
+		efm = efm_for(expanded),
 		lines = {},
 		log = { cwd .. " > " .. expanded, "" },
 		partial = "",
@@ -655,11 +905,17 @@ function M.command(cmd, cwd, opts)
 		eof = false,
 		reported_running = false,
 		last_report = 0,
+		qf_n = 0,
+		last_qf_scroll = 0,
 	}
 	current_run = run
 	running[cwd] = run
+	qf_start(run)
 
 	if buf_alive() then
+		vim.bo[
+			compilation_buf --[[@as integer]]
+		].errorformat = run.efm
 		set_buf_lines(compilation_buf --[[@as integer]], 0, -1, run.log, true)
 	end
 	if M.config.open or opts.open then
@@ -773,6 +1029,22 @@ function M.show_output()
 	show(ensure_buf(), true)
 end
 
+---Open the quickfix window with the list of the last run.
+function M.show_quickfix()
+	if not current_run or not current_run.qfid then
+		vim.notify("Compile: nothing has been run yet", vim.log.levels.WARN)
+		return
+	end
+	if qf_alive(current_run) then
+		-- Make the list of the run the current one before opening the window.
+		local nr = vim.fn.getqflist({ id = current_run.qfid, nr = 0 }).nr
+		if nr > 0 then
+			pcall(vim.cmd, nr .. "chistory")
+		end
+	end
+	vim.cmd("copen")
+end
+
 ---Register the commands and keymaps.
 ---@param opts? CompileConfig
 function M.setup(opts)
@@ -827,26 +1099,18 @@ function M.setup(opts)
 		desc = "Compile: run a custom command from an empty prompt (! also opens the output)",
 	})
 
-	vim.api.nvim_create_user_command(
-		"CompileInterrupt",
-		function() M.interrupt() end,
-		{ desc = "Compile: interrupt the running command" }
-	)
-
-	vim.api.nvim_create_user_command(
-		"CompileOutput",
-		function() M.show_output() end,
-		{ desc = "Compile: open the output of the last run" }
-	)
+	vim.api.nvim_create_user_command("CompileInterrupt", function() M.interrupt() end, { desc = "Compile: interrupt the running command" })
+	vim.api.nvim_create_user_command("CompileOutput", function() M.show_output() end, { desc = "Compile: open the output of the last run" })
+	vim.api.nvim_create_user_command("CompileQuickfix", function() M.show_quickfix() end, { desc = "Compile: open the quickfix list of the last run" })
 
 	if M.config.keymaps then
 		local km = vim.keymap.set
-
 		km("n", "<leader>cc", function() M.prompt() end, { desc = "Compile (prompt with default)" })
 		km("n", "<leader>cr", function() M.recompile() end, { desc = "Recompile (last command)" })
 		km("n", "<leader>cl", function() M.custom() end, { desc = "Compile (custom command)" })
 		km("n", "<leader>ck", M.interrupt, { desc = "Compile: interrupt" })
 		km("n", "<leader>co", M.show_output, { desc = "Compile: open output" })
+		km("n", "<leader>cq", M.show_quickfix, { desc = "Compile: open quickfix" })
 	end
 end
 
