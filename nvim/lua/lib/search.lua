@@ -17,9 +17,11 @@ local M = {}
 ---Directory names left out of the file list, matching 'wildignore' in options.lua.
 M.exclude = { ".git", "node_modules", "target", "dist" }
 
+---Files or directories that mark the root of a project, used by `root()`.
+M.root_markers = { ".git" }
+
 ---Configure the fallback `grepprg` and `grepformat` for when ripgrep is missing,
----hook `:find` up to the project file list, and define the `:Recent` and
----`:RecentList` commands.
+---hook `:find` up to the project file list, and define the `:Recent` command.
 function M.setup()
 	if vim.fn.executable("rg") ~= 1 then
 		vim.o.grepprg = "grep -rIn --exclude-dir=.git $* ."
@@ -42,11 +44,6 @@ function M.setup()
 		desc = "Open a recent file by number or path",
 	})
 
-	vim.api.nvim_create_user_command("RecentList", function() M.list_recent() end, {
-		nargs = 0,
-		desc = "List the last recent files",
-	})
-
 	-- User commands must start with an uppercase letter, so `:recent` is an
 	-- abbreviation that only expands when it is the first word of the command line.
 	vim.cmd([[cnoreabbrev <expr> recent (getcmdtype() == ':' && getcmdline() ==# 'recent') ? 'Recent' : 'recent']])
@@ -60,13 +57,39 @@ function M.get_selection()
 	return table.concat(region, "\n")
 end
 
----Run a full `:grep`-style command line, emptying the list first because a
----failed command would keep the previous one.
+---Root of the project that holds the current buffer, or the cwd when the
+---buffer is not inside one.
+---@return string
+function M.root() return vim.fs.root(0, M.root_markers) or vim.uv.cwd() end
+
+---Run `fn` with the cwd set to the project root, since `:grep` and `:vimgrep`
+---search from the cwd. The cwd is restored afterwards. `noautocmd` keeps
+---`DirChanged` from dropping the file caches.
+---@param fn fun()
+local function in_root(fn)
+	local root, prev = M.root(), vim.uv.cwd()
+	if root == prev then
+		return fn()
+	end
+
+	-- Change the directory at the scope the window already uses, so the
+	-- restore leaves no local directory behind.
+	local cd = vim.fn.haslocaldir(0) == 1 and "lcd" or (vim.fn.haslocaldir(-1) == 1 and "tcd" or "cd")
+	vim.cmd(("noautocmd %s %s"):format(cd, vim.fn.fnameescape(root)))
+	local ok, err = pcall(fn)
+	vim.cmd(("noautocmd %s %s"):format(cd, vim.fn.fnameescape(prev)))
+	if not ok then
+		error(err, 0)
+	end
+end
+
+---Run a full `:grep`-style command line from the project root, emptying the
+---list first because a failed command would keep the previous one.
 ---@param command string Command line passed to `:silent`, such as `grep! -w -- foo`.
 ---@param label string Pattern shown in the no-match notification.
 function M.run(command, label)
 	vim.fn.setqflist({}, " ")
-	vim.cmd(("silent %s"):format(command))
+	in_root(function() vim.cmd(("silent %s"):format(command)) end)
 	vim.cmd("redraw!")
 
 	if #vim.fn.getqflist() == 0 then
@@ -117,7 +140,10 @@ function M.vimgrep(pattern)
 
 	-- A failed command keeps the previous list, so it is emptied first.
 	vim.fn.setqflist({}, " ")
-	local ok = pcall(vim.cmd, ("silent vimgrep! /%s/j **/*"):format(vim.fn.escape(pattern, "/")))
+	local ok = pcall(
+		in_root,
+		function() vim.cmd(("silent vimgrep! /%s/j **/*"):format(vim.fn.escape(pattern, "/"))) end
+	)
 	if not ok or #vim.fn.getqflist() == 0 then
 		vim.cmd("cclose")
 		vim.notify("No matches for: " .. pattern, vim.log.levels.WARN)
@@ -239,8 +265,11 @@ function M.find_in(dir)
 	vim.cmd.edit(vim.fn.fnameescape(path))
 end
 
----How many recent files `list_recent()` lists and `open_recent()` can pick by number.
-M.recent_limit = 20
+---`find_in()` on the project root, whatever the cwd is.
+function M.find_root() M.find_in(vim.fn.fnamemodify(M.root(), ":~")) end
+
+---How many recent files `open_recent()` can pick by number.
+M.recent_limit = 10
 
 ---Recently opened files that still exist, relative to the cwd, most recent first.
 ---@return string[]
@@ -257,7 +286,7 @@ local function existing_recent()
 end
 
 ---Complete recently opened files that still exist, fuzzy-matched against `lead`.
----Covers all recent files, not only the ones listed by `list_recent()`.
+---Covers all recent files, not only the first `M.recent_limit`.
 ---@param lead string
 ---@return string[]
 function M.recent_files(lead)
@@ -265,22 +294,7 @@ function M.recent_files(lead)
 	return lead == "" and list or vim.fn.matchfuzzy(list, lead)
 end
 
----Print the last `M.recent_limit` recent files, numbered like `:ls`.
-function M.list_recent()
-	local list = vim.list_slice(existing_recent(), 1, M.recent_limit)
-	if #list == 0 then
-		vim.notify("No recent files", vim.log.levels.WARN)
-		return
-	end
-
-	local lines = {}
-	for i, f in ipairs(list) do
-		lines[#lines + 1] = ("%3d  %s"):format(i, f)
-	end
-	vim.api.nvim_echo({ { table.concat(lines, "\n") } }, false, {})
-end
-
----Open a recent file given its number in the `list_recent()` list or its path.
+---Open a recent file given its number in the recent list or its path.
 ---@param arg string
 function M.open_recent(arg)
 	local n = tonumber(arg)

@@ -13,6 +13,11 @@ local substitute = require("lib.substitute")
 
 search.setup()
 
+---Ask for a line of text. Both `<Esc>` and `<C-c>` return an empty string.
+---@param prompt string
+---@return string
+local function ask(prompt) return vim.fn.input({ prompt = prompt, cancelreturn = "" }) end
+
 km("n", "<C-d>", "<C-d>zz", { desc = "Scroll down and center cursor" })
 km("n", "<C-u>", "<C-u>zz", { desc = "Scroll up and center cursor" })
 km("n", "<C-f>", "<C-f>zz", { desc = "Page down and center cursor" })
@@ -27,8 +32,9 @@ km("n", "g#", "g#zzzv", { desc = "Search partial word backward and center cursor
 km("n", "}", "}zz", { desc = "Jump to next paragraph and center cursor" })
 km("n", "{", "{zz", { desc = "Jump to previous paragraph and center cursor" })
 
-km("v", "*", [[y/\V<C-r>=escape(@", '/\')<CR><CR>]], { desc = "Search selection forward" })
-km("v", "#", [[y?\V<C-r>=escape(@", '/\')<CR><CR>]], { desc = "Search selection backward" })
+-- The selection goes through register `z`, so the unnamed register keeps what was yanked.
+km("v", "*", [["zy/\V<C-r>=escape(@z, '/\')<CR><CR>]], { desc = "Search selection forward" })
+km("v", "#", [["zy?\V<C-r>=escape(@z, '/\')<CR><CR>]], { desc = "Search selection backward" })
 
 -- See: lua/lib/substitute.lua (pattern escaping)
 km("n", "<leader>sw", function()
@@ -38,25 +44,16 @@ end, { desc = "Search word under cursor" })
 
 km("n", "<Esc>", "<cmd>nohlsearch<cr>", { desc = "Clear search highlights" })
 
-km("n", "<leader>ff", ":find ", { desc = "Find file by name" })
-km("n", "<leader>fb", ":ls<CR>:buffer ", { desc = "List buffers and switch" })
-km("n", "<leader>fo", ":RecentList<CR>:Recent ", { desc = "List recent files and open" })
-km(
-	"n",
-	"<leader>sg",
-	function() search.grep(vim.fn.expand("<cword>"), "-F -w") end,
-	{ desc = "Grep word under cursor" }
-)
-km("v", "<leader>sg", function() search.grep(search.get_selection(), "-F") end, { desc = "Grep selection" })
-km("n", "<leader>sG", function() search.grep(vim.fn.input("Grep: ")) end, { desc = "Grep project" })
-km(
-	"n",
-	"<leader>fl",
-	function() search.buffer_grep(vim.fn.input("Buffer grep: ")) end,
-	{ desc = "Grep current buffer" }
-)
-
--- Fuzzy file finders in predefined directories, usable from any cwd.
+-- `:grep` and the project finder run from the project root, not from the cwd.
+-- TODO: adicionar vimgrep aqui, pode ser no grep in buffer
+km("n", "<leader>ff", ":find ", { desc = "Find file by name in cwd" })
+km("n", "<leader>fd", search.find_root, { desc = "Find file in project root" })
+km("n", "<leader>fb", ":b ", { desc = "Switch buffers" })
+km("n", "<leader>fr", ":Recent ", { desc = "Open recent file" })
+km("n", "<leader>fw", function() search.grep(vim.fn.expand("<cword>"), "-F") end, { desc = "Grep word" })
+km("v", "<leader>fw", function() search.grep(search.get_selection(), "-F") end, { desc = "Grep selection" })
+km("n", "<leader>fg", function() search.grep(ask("Grep: ")) end, { desc = "Grep project" })
+km("n", "<leader>fl", function() search.buffer_grep(ask("Grep buffer: ")) end, { desc = "Grep current buffer" })
 km("n", "<leader>fn", function() search.find_in("~/dotfiles/nvim") end, { desc = "Find file in nvim config" })
 km("n", "<leader>fs", function() search.find_in("~/dev/repos/studies") end, { desc = "Find file in studies repo" })
 km("n", "<leader>fe", function() search.find_in("~/dev/notes") end, { desc = "Find file in notes repo" })
