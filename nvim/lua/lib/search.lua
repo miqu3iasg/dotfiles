@@ -17,9 +17,6 @@ local M = {}
 ---Directory names left out of the file list, matching 'wildignore' in options.lua.
 M.exclude = { ".git", "node_modules", "target", "dist" }
 
----Files or directories that mark the root of a project, used by `root()`.
-M.root_markers = { ".git" }
-
 ---Configure the fallback `grepprg` and `grepformat` for when ripgrep is missing,
 ---hook `:find` up to the project file list, and define the `:Recent` command.
 function M.setup()
@@ -57,10 +54,9 @@ function M.get_selection()
 	return table.concat(region, "\n")
 end
 
----Root of the project that holds the current buffer, or the cwd when the
----buffer is not inside one.
+---Root of the git project that holds the current buffer, or the cwd outside one.
 ---@return string
-function M.root() return vim.fs.root(0, M.root_markers) or vim.uv.cwd() end
+function M.root() return vim.fs.root(0, ".git") or vim.uv.cwd() end
 
 ---Run `fn` with the cwd set to the project root, since `:grep` and `:vimgrep`
 ---search from the cwd. The cwd is restored afterwards. `noautocmd` keeps
@@ -101,13 +97,24 @@ function M.run(command, label)
 end
 
 ---Run `:grep` in the project for `pattern`, which is shell-escaped, so it is
----safe to pass raw user input.
+---safe to pass raw user input. It searches the project root, not the cwd.
+---The pattern also becomes the last search, so it is highlighted and
+---`:s//new/` can reuse it.
 ---@param pattern string
 ---@param flags? string Extra flags for the grep program, such as `-F -w`.
 function M.grep(pattern, flags)
 	if pattern == "" then
 		return
 	end
+
+	local literal, whole = flags and flags:find("-F", 1, true), flags and flags:find("-w", 1, true)
+	vim.fn.setreg(
+		"/",
+		not literal and "\\v" .. pattern
+			or whole and "\\V\\<" .. vim.fn.escape(pattern, "\\") .. "\\>"
+			or "\\V" .. vim.fn.escape(pattern, "\\")
+	)
+	vim.v.hlsearch = 1
 
 	M.run(("grep! %s -- %s"):format(flags or "", vim.fn.shellescape(pattern, true)), pattern)
 end
@@ -131,7 +138,7 @@ function M.buffer_grep(pattern)
 	end
 end
 
----Run `:vimgrep` in the project, which works even without ripgrep installed.
+---Run `:vimgrep` in the project root, which works even without ripgrep installed.
 ---@param pattern string
 function M.vimgrep(pattern)
 	if pattern == "" then
@@ -334,26 +341,6 @@ local function with_case(pat)
 		return "\\c" .. pat
 	end
 	return "\\C" .. pat
-end
-
----Yank every match of the last search pattern into a register, one per line
----Matches that span more than one line are not supported
----@param reg? string Register name, `"` by default.
-function M.yank_matches(reg)
-	local pat = last_pattern()
-	if not pat then
-		return
-	end
-
-	local found = vim.fn.matchbufline(vim.api.nvim_get_current_buf(), with_case(pat), 1, "$")
-	if #found == 0 then
-		vim.notify("No matches", vim.log.levels.WARN)
-		return
-	end
-
-	local texts = vim.tbl_map(function(m) return m.text end, found)
-	vim.fn.setreg(reg or '"', texts, "l")
-	vim.notify(("Yanked %d matches"):format(#texts))
 end
 
 ---Delete every match of the last search pattern in the buffer, keeping the
