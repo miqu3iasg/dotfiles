@@ -6,7 +6,6 @@
 -- Loads `colors/vim.lua` first, so any group not set here stays stock.
 --
 -- Copyright (c) Miquéias Alves Medeiros <https://github.com/miqu3iasg>
---
 -- SPDX-License-Identifier: MIT
 --
 -- See: lua/lib/colors.lua
@@ -17,27 +16,30 @@ vim.g.colors_name = "beast"
 
 local colors = require("lib.colors")
 
--- Tier 1: raw ramps and hues, the only place hex values for the editor live.
--- Contrast figures are against #000000. `faint` stays below the readable
--- threshold on purpose, so it only colors non-text elements such as borders
--- and folds. Violet is matched to the luminance of the string green so both
--- literals carry the same visual weight, and the status hues sit one
--- saturation tier above the syntax hues, with error the most saturated so it
--- reads as the most urgent.
+-- Raw ramps and hues, the only place hex values live. Contrast is measured
+-- against #000000 unless a comment says otherwise. `faint` stays below the
+-- readable threshold on purpose, so it only colors borders, folds and unused
+-- code. Violet matches the luminance of the string green so both literals weigh
+-- the same. Status hues sit one saturation tier above syntax hues, and error is
+-- the most saturated because it is the most urgent.
+--
+-- Surface ladder, darkest to lightest
+-- black < popup < ambient < raised < hover < selected
 local base = {
-	fg = "#CECECE", -- 13.3:1
-	soft = "#9A9A9A", -- 7.5:1
-	muted = "#808080", -- 5.3:1
-	faint = "#6A6A6A", -- 3.9:1
+	fg = "#CECECE", -- 13.3 to 1
+	soft = "#9A9A9A", -- 7.5 to 1
+	muted = "#808080", -- 5.3 to 1
+	faint = "#6A6A6A", -- 3.9 to 1
 
 	black = "#000000",
-	popup = "#0D0D0D",
+	popup = "#101010",
 	ambient = "#141414",
 	raised = "#1E1E1E",
 	hover = "#262626",
 	selected = "#303030",
 
 	string = "#8EA076",
+	string_dim = "#71815F", -- 5.0 to 1, just below comments
 	constant = "#AD8FC0",
 
 	white = "#FFFFFF",
@@ -47,11 +49,36 @@ local base = {
 	signal_cream = "#FFE7B2",
 
 	error = "#D9777B",
+	error_bg = "#2A1314", -- 6.3 to 1 against error
 	warning = "#C8A351",
 	info = "#5CA9B6",
+
+	-- Deep blocks for search match backgrounds.
+	deep_blue = "#213450",
+	deep_amber = "#7C5E1D",
+	deep_green = "#556C37",
+
+	-- One luminance and one saturation, with hues borrowed from the status colors.
+	diff_add = "#1E2F19",
+	diff_delete = "#2D1819",
+	diff_change = "#192B2E",
+
+	-- The bar is light, so these are dark tones on it.
+	bar_nc = "#8A8A8A",
+	bar_dim = "#4A4A4A", -- 5.6 to 1 on the bar
+	bar_warn = "#664600", -- 5.5 to 1 on the bar
+	bar_error = "#8C2A2E", -- 5.4 to 1 on the bar
+
+	-- Used only by the terminal palette.
+	green = "#86A45E",
+	green_bright = "#A9C584",
+	error_bright = "#EAACAE",
+	warning_bright = "#D9B870",
+	constant_bright = "#CDB2DE",
+	info_bright = "#85C6D2",
 }
 
--- Tier 2: semantic roles. Everything below this table refers to roles only.
+-- Semantic roles. Everything below this table refers to roles only.
 local p = {
 	bg = base.black,
 	fg = base.fg,
@@ -64,84 +91,84 @@ local p = {
 	faint = base.faint,
 
 	invalid_fg = base.error,
-	invalid_bg = "#2A1314", -- 6.3:1 against invalid_fg
+	invalid_bg = base.error_bg,
 	warning = base.warning,
 	info = base.info,
 	hint = base.string, -- hints are quiet, so they borrow the string green
 
-	line_highlight = base.raised,
 	popup_bg = base.popup, -- floats, completion menus and LSP docs
 	cursor_line = base.ambient,
-	color_column = base.ambient, -- same tone, so it crosses the cursorline seamlessly
+	color_column = base.ambient, -- same tone as the cursorline, so the two cross without a seam
 	selection = base.selected,
 	selection_highlight = base.hover,
 	visual = base.selected,
 	whitespace = base.hover,
 	split = base.faint,
-	line_nr = "#71815F", -- 5.0:1, just below comments
+	line_nr = base.string_dim,
 	line_nr_current = base.string,
 	executable = base.warning,
 
-	-- Search pairs a warm and a cool hue from opposite sides of the wheel (amber
-	-- 41, blue 215), both desaturated and luminance-matched so they contrast
-	-- without clashing. The current match is a deep amber block with cream text,
-	-- the other matches a deep blue block with blue text, and selection stays
-	-- neutral gray so it never reads as a match. Substitution previews use a deep
-	-- green block, the "new text" hue, at the luminance of the amber.
-	match_bg = "#213450",
+	-- Search pairs amber and blue from opposite sides of the wheel, desaturated
+	-- and luminance matched so they contrast without clashing. The current match
+	-- is a deep amber block with cream text and the other matches are a deep blue
+	-- block with blue text. Selection stays gray so it never reads as a match.
+	-- Substitution previews use a deep green block, the hue of new text.
+	match_bg = base.deep_blue,
 	match_fg = base.signal_blue,
-	current_bg = "#7C5E1D",
+	current_bg = base.deep_amber,
 	current_fg = base.signal_cream,
-	replace_bg = "#556C37",
+	replace_bg = base.deep_green,
 
 	white = base.white,
 	link = base.blue,
-	math = base.info, -- the cool hue prose leaves unused
+	math = base.info, -- the cool hue that prose leaves unused
 	code_bg = base.raised,
 
-	-- One luminance and one saturation, with hues borrowed from the status colors.
-	diff_add_bg = "#1E2F19",
-	diff_delete_bg = "#2D1819",
-	diff_change_bg = "#192B2E",
+	diff_add_bg = base.diff_add,
+	diff_delete_bg = base.diff_delete,
+	diff_change_bg = base.diff_change,
 
 	statusline_bg = base.fg,
 	statusline_fg = base.black,
-	statusline_nc_bg = "#8A8A8A",
+	statusline_nc_bg = base.bar_nc,
 	statusline_nc_fg = base.black,
-	statusline_dim = "#4A4A4A", -- 5.6:1 on the bar
-	statusline_warn = "#664600", -- 5.5:1 on the bar
-	statusline_error = "#8C2A2E", -- 5.4:1 on the bar
+	statusline_dim = base.bar_dim,
+	statusline_warn = base.bar_warn,
+	statusline_error = base.bar_error,
 	badge_bg = base.black,
 	tabline_bg = base.ambient,
 
-	-- ANSI colors keep the editor's hue families but sit at the status tier,
-	-- because they must carry meaning without syntax context (diffs, ls, test
-	-- output).
+	-- ANSI colors keep the editor's hue families at the status tier, since they
+	-- must carry meaning without syntax context in diffs, ls and test output.
+	-- Black is lifted to `raised` so black text stays visible on a black terminal.
 	term = {
-		black = base.black,
+		black = base.raised,
 		red = base.error,
-		green = "#86A45E",
+		green = base.green,
 		yellow = base.warning,
 		blue = base.blue,
 		magenta = base.constant,
 		cyan = base.info,
 		white = base.fg,
 		bright_black = base.muted,
-		bright_red = "#EAACAE",
-		bright_green = "#A9C584",
-		bright_yellow = "#D9B870",
+		bright_red = base.error_bright,
+		bright_green = base.green_bright,
+		bright_yellow = base.warning_bright,
 		bright_blue = base.blue_bright,
-		bright_magenta = "#CDB2DE",
-		bright_cyan = "#85C6D2",
+		bright_magenta = base.constant_bright,
+		bright_cyan = base.info_bright,
 		bright_white = base.white,
 	},
 }
 
-local transparent = vim.g.alabaster_transparent == true
+-- Opt-in transparent background, so the terminal shows through. Floats and
+-- folds follow, since a tinted float on a transparent editor would look like a box.
+local transparent = vim.g.beast_transparent == true
 local bg = transparent and "NONE" or p.bg
 local float_bg = transparent and "NONE" or p.popup_bg
 local fold_bg = transparent and "NONE" or p.cursor_line
-local comment = { fg = p.comment, italic = vim.g.alabaster_italic_comments == true }
+-- Opt-in italic comments. Off by default, so comments differ from code by hue alone.
+local comment = { fg = p.comment, italic = vim.g.beast_italic_comments == true }
 
 local editor = {
 	Normal = { fg = p.fg, bg = bg },
@@ -150,9 +177,11 @@ local editor = {
 	Cursor = { reverse = true },
 	TermCursor = { reverse = true },
 	CursorLine = { bg = p.cursor_line },
-	CursorLineNr = { fg = p.line_nr_current, bg = bg, bold = true },
-	CursorLineFold = { fg = p.faint, bg = bg },
-	CursorLineSign = { bg = bg },
+	-- The gutter groups carry the cursorline tone, so the band crosses the whole
+	-- row without a break.
+	CursorLineNr = { fg = p.line_nr_current, bg = p.cursor_line, bold = true },
+	CursorLineFold = { fg = p.faint, bg = p.cursor_line },
+	CursorLineSign = { bg = p.cursor_line },
 	CursorColumn = { bg = p.cursor_line },
 	ColorColumn = { bg = p.color_column },
 	LineNr = { fg = p.line_nr, bg = bg },
@@ -163,7 +192,7 @@ local editor = {
 	Directory = { fg = p.fg },
 	Title = { fg = p.fg, bold = true },
 	-- No hue, so it never competes with search. Bold, underline and a soft tile
-	-- mark two single characters without implying selection.
+	-- mark two characters without implying a selection.
 	MatchParen = { fg = p.white, bg = p.selection_highlight, bold = true, underline = true },
 	QuickFixLine = { bg = p.selection },
 
@@ -175,9 +204,13 @@ local editor = {
 	Visual = { bg = p.visual },
 	VisualNOS = { bg = p.visual },
 
+	-- The active placeholder steps up from the inactive tile.
+	SnippetTabstop = { bg = p.selection_highlight },
+	SnippetTabstopActive = { bg = p.selection },
+
 	-- Other matches carry the cool hue in fg and bg, and the current match is the
-	-- single warm block. Visual replaces bg only, so inside a selection the fg
-	-- still tells them apart. IncSearch, yank flashes and CurSearch share one look.
+	-- single warm block. Visual replaces only bg, so the fg still tells matches
+	-- apart inside a selection. IncSearch, yank flashes and CurSearch share a look.
 	Search = { fg = p.match_fg, bg = p.match_bg },
 	CurSearch = { fg = p.current_fg, bg = p.current_bg, bold = true, underline = true },
 	IncSearch = { fg = p.current_fg, bg = p.current_bg, bold = true },
@@ -198,6 +231,7 @@ local editor = {
 	StatusLine = { fg = p.statusline_fg, bg = p.statusline_bg, bold = true, nocombine = true },
 	StatusLineNC = { fg = p.statusline_nc_fg, bg = p.statusline_nc_bg, bold = true, nocombine = true },
 
+	-- Custom groups that the statusline module reads. Their names belong to it.
 	StatusLineBold = { fg = p.statusline_fg, bg = p.statusline_bg, bold = true },
 	StatusLineDim = { fg = p.statusline_dim, bg = p.statusline_bg },
 	StatusLineWarn = { fg = p.statusline_warn, bg = p.statusline_bg, bold = true },
@@ -218,6 +252,7 @@ local editor = {
 	SpellLocal = { undercurl = true, sp = p.string },
 }
 
+-- The scrollbar and its thumb share the popup background on purpose, so no bar shows.
 local popup = {
 	NormalFloat = { fg = p.fg, bg = float_bg },
 	FloatBorder = { fg = p.faint, bg = float_bg },
@@ -278,7 +313,7 @@ local syntax = {
 	Underlined = { underline = true },
 	Ignore = { fg = p.punctuation },
 	Error = { fg = p.invalid_fg, bg = p.invalid_bg },
-	-- Brighter and bold, so it is findable inside a comment without adding a hue.
+	-- Brighter and bold, so it is easy to find inside a comment without a new hue.
 	Todo = { fg = p.soft, bold = true },
 }
 
@@ -286,8 +321,8 @@ local treesitter = {
 	["@comment"] = comment,
 	["@lsp.type.comment"] = comment,
 
-	-- Annotated comments reuse the status colors, so FIXME, WARN and NOTE speak
-	-- the same language as diagnostics.
+	-- Annotated comments reuse the status colors, so FIXME, WARN and NOTE match
+	-- the diagnostics.
 	["@comment.error"] = { fg = p.invalid_fg, bold = true },
 	["@comment.warning"] = { fg = p.warning, bold = true },
 	["@comment.note"] = { fg = p.info, bold = true },
@@ -305,11 +340,12 @@ local treesitter = {
 	["@punctuation.special"] = { fg = p.fg },
 	["@tag.delimiter"] = { fg = p.fg },
 
-	-- Markdown encodes weight in color and kind in form: white for structure and
-	-- strong emphasis, green for literal text as with strings, cyan for math,
-	-- blue for links with the URL itself receding to gray, and gray for
+	-- Markdown encodes weight in color and kind in form. White marks structure
+	-- and strong emphasis, green marks literal text like strings, cyan marks math
+	-- and blue marks links, with the URL itself receding to gray. Gray also marks
 	-- scaffolding such as markers, rules, pipes and fences. Italic sets no color,
-	-- so it nests inside bold, headings and links.
+	-- so it nests inside bold, headings and links. All heading levels look the
+	-- same on purpose, and H1 sets underline to false to cancel the Neovim default.
 	["@markup.heading"] = { fg = p.white, bold = true },
 	["@markup.heading.1"] = { fg = p.white, bold = true, underline = false },
 	["@markup.heading.2"] = { fg = p.white, bold = true },
@@ -324,7 +360,7 @@ local treesitter = {
 	["@markup.quote"] = { fg = p.soft },
 	["@markup.math"] = { fg = p.math },
 	["@markup.raw"] = { fg = p.string, bg = p.code_bg },
-	-- Only the inline pill has a background; fenced code keeps its own syntax colors.
+	-- Only the inline pill has a background. Fenced code keeps its own syntax colors.
 	["@markup.raw.block"] = {},
 	["@markup.link"] = { fg = p.link, underline = true },
 	["@markup.link.label"] = { fg = p.link },
@@ -341,8 +377,10 @@ local treesitter = {
 	["@lsp.mod.deprecated"] = { strikethrough = true },
 }
 
--- Plain text color for everything else in code, so Neovim's default links
--- (for example @type.builtin to Special, which is gray) never leak through.
+-- Every code group below is pinned to plain text. Neovim's default links and
+-- the LSP semantic token links would otherwise route some of them through
+-- colored groups, so naming each one keeps hue exclusive to strings, numbers
+-- and comments.
 local plain = {
 	"@keyword",
 	"@keyword.function",
@@ -430,8 +468,33 @@ for _, name in ipairs(plain) do
 	treesitter[name] = { fg = p.fg }
 end
 
--- One treatment for every severity: the hue carries the level, and no severity
--- gets a background of its own, so errors do not look like they came from
+-- Opt-in bold definitions. In current treesitter queries `@function` marks the
+-- definition and `@function.call` marks the call, so bold alone finds
+-- definitions without adding a hue.
+if vim.g.beast_bold_definitions == true then
+	local definitions = {
+		"@function",
+		"@function.method",
+		"@method",
+		"@type.definition",
+		"@lsp.typemod.function.declaration",
+		"@lsp.typemod.method.declaration",
+	}
+	for _, name in ipairs(definitions) do
+		treesitter[name] = { fg = p.fg, bold = true }
+	end
+end
+
+-- Opt-in dim punctuation. Delimiters and brackets recede to `soft`.
+if vim.g.beast_dim_punctuation == true then
+	for _, name in ipairs({ "@punctuation.delimiter", "@punctuation.bracket", "@tag.delimiter" }) do
+		treesitter[name] = { fg = p.punctuation }
+	end
+	syntax.Delimiter = { fg = p.punctuation }
+end
+
+-- Every severity gets the same treatment. The hue carries the level and no
+-- severity gets its own background, so errors do not look like they came from
 -- another theme.
 local diagnostics = {
 	DiagnosticError = { fg = p.invalid_fg },
@@ -445,6 +508,12 @@ local diagnostics = {
 	DiagnosticVirtualTextInfo = { fg = p.info },
 	DiagnosticVirtualTextHint = { fg = p.hint },
 	DiagnosticVirtualTextOk = { fg = p.string },
+
+	DiagnosticVirtualLinesError = { fg = p.invalid_fg },
+	DiagnosticVirtualLinesWarn = { fg = p.warning },
+	DiagnosticVirtualLinesInfo = { fg = p.info },
+	DiagnosticVirtualLinesHint = { fg = p.hint },
+	DiagnosticVirtualLinesOk = { fg = p.string },
 
 	DiagnosticUnderlineError = { undercurl = true, sp = p.invalid_fg },
 	DiagnosticUnderlineWarn = { undercurl = true, sp = p.warning },
@@ -465,31 +534,35 @@ local diagnostics = {
 	DiagnosticFloatingOk = { fg = p.string },
 
 	DiagnosticDeprecated = { strikethrough = true, sp = p.invalid_fg },
+	-- Unused code fades below comment level, so dead code never reads as a comment.
+	DiagnosticUnnecessary = { fg = p.faint },
 
 	healthSuccess = { fg = p.string },
 	healthWarning = { fg = p.warning },
 	healthError = { fg = p.invalid_fg },
 
-	-- References are ambient, quieter than any search state; writes add an underline.
+	-- References are ambient and quieter than any search state. Writes add an underline.
 	LspReferenceText = { bg = p.selection_highlight },
 	LspReferenceRead = { bg = p.selection_highlight },
 	LspReferenceWrite = { bg = p.selection_highlight, underline = true },
 	LspSignatureActiveParameter = { fg = p.white, bold = true, underline = true },
 
-	-- Virtual annotations (code lens, inlay hints, blame) all read as comments.
-	LspCodeLens = { fg = p.comment },
+	-- Virtual annotations such as code lens, inlay hints and blame read as
+	-- comments. Code lens and inlay hints are italic to stay apart from real comments.
+	LspCodeLens = { fg = p.comment, italic = true },
 	LspCodeLensSeparator = { fg = p.comment },
-	LspInlayHint = { fg = p.comment },
+	LspInlayHint = { fg = p.comment, italic = true },
 }
 
--- No fg on Add and Change, so syntax colors stay visible inside diff-mode lines.
+-- Add and Change have no fg, so syntax colors stay visible inside diff lines.
 local diff = {
 	DiffAdd = { bg = p.diff_add_bg },
 	DiffChange = { bg = p.diff_change_bg },
 	DiffDelete = { fg = p.faint, bg = p.diff_delete_bg }, -- the fg tints the "-----" filler
 	DiffText = { bg = p.selection, bold = true },
 
-	-- Diff-like text (git commit, patch files, diff treesitter) replaces Neovim's stock colors.
+	-- Diff-like text such as git commits, patch files and the diff parser
+	-- replaces the stock Neovim colors.
 	Added = { fg = p.string },
 	Removed = { fg = p.invalid_fg },
 	Changed = { fg = p.info },
@@ -503,7 +576,7 @@ local plugins = {
 	CmpItemKind = { fg = p.soft },
 	CmpItemMenu = { fg = p.soft },
 
-	-- Oil entries are told apart by style, and color only marks executables and
+	-- Oil entries are told apart by style. Color only marks executables and
 	-- pending actions.
 	OilDir = { fg = p.fg, bold = true },
 	OilDirHidden = { fg = p.comment, bold = true },
@@ -562,6 +635,7 @@ local plugins = {
 	GitSignsCurrentLineBlame = { fg = p.comment },
 }
 
+-- Legacy and treesitter groups that reuse a base group instead of repeating it.
 local links = {
 	VertSplit = "WinSeparator",
 	StatusLineTerm = "StatusLine",
@@ -599,6 +673,7 @@ local links = {
 	["@constant.builtin"] = "Constant",
 }
 
+-- The order is the ANSI index, with 0 to 7 normal and 8 to 15 bright.
 local term = {
 	p.term.black,
 	p.term.red,
