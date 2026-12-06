@@ -31,6 +31,7 @@ local base = {
 	faint = "#6A6A6A", -- 3.9:1
 
 	black = "#000000",
+	popup = "#0D0D0D",
 	ambient = "#141414",
 	raised = "#1E1E1E",
 	hover = "#262626",
@@ -69,6 +70,7 @@ local p = {
 	hint = base.string, -- hints are quiet, so they borrow the string green
 
 	line_highlight = base.raised,
+	popup_bg = base.popup, -- floats, completion menus and LSP docs
 	cursor_line = base.ambient,
 	color_column = base.ambient, -- same tone, so it crosses the cursorline seamlessly
 	selection = base.selected,
@@ -137,7 +139,7 @@ local p = {
 
 local transparent = vim.g.alabaster_transparent == true
 local bg = transparent and "NONE" or p.bg
-local float_bg = transparent and "NONE" or p.line_highlight
+local float_bg = transparent and "NONE" or p.popup_bg
 local fold_bg = transparent and "NONE" or p.cursor_line
 local comment = { fg = p.comment, italic = vim.g.alabaster_italic_comments == true }
 
@@ -231,7 +233,7 @@ local popup = {
 	PmenuMatch = { fg = p.fg, bg = float_bg, bold = true },
 	PmenuMatchSel = { fg = p.fg, bg = p.selection, bold = true },
 	PmenuSbar = { bg = float_bg },
-	PmenuThumb = { bg = p.comment },
+	PmenuThumb = { bg = float_bg },
 	WildMenu = { fg = p.fg, bg = p.selection },
 }
 
