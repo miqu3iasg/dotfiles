@@ -17,6 +17,8 @@ for _, mod in ipairs({
 	"plugins.oil",
 	"plugins.lisp",
 	"plugins.markdown",
+	"plugins.undotree",
+	"plugins.cfilter",
 }) do
 	local ok, err = pcall(require, mod)
 	if not ok then
