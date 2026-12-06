@@ -11,7 +11,7 @@
 -- `--smart-case` mirrors the search case rule below; `lib/substitute.lua`
 -- passes `--case-sensitive` explicitly.
 if vim.fn.executable("rg") == 1 then
-	vim.opt.grepprg = "rg --vimgrep --smart-case"
+	vim.opt.grepprg = "rg --vimgrep --smart-case --hidden --glob '!.git'"
 end
 
 -- The file explorer is canola.nvim, so netrw never loads.
