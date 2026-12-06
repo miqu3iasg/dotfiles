@@ -69,7 +69,7 @@ local base = {
 	bar_warn = "#664600", -- 5.5 to 1 on the bar
 	bar_error = "#8C2A2E", -- 5.4 to 1 on the bar
 
-	-- Used only by the terminal palette.
+	-- Used only by the terminal palette and executables.
 	green = "#86A45E",
 	green_bright = "#A9C584",
 	error_bright = "#EAACAE",
@@ -106,7 +106,7 @@ local p = {
 	split = base.faint,
 	line_nr = base.string_dim,
 	line_nr_current = base.string,
-	executable = base.warning,
+	executable = base.green,
 
 	-- Search pairs amber and blue from opposite sides of the wheel, desaturated
 	-- and luminance matched so they contrast without clashing. The current match
