@@ -42,6 +42,8 @@ map("n", "<leader>vn", function()
 	vim.wo.relativenumber = vim.wo.number
 end, "Toggle line numbers")
 
+map("n", "<leader>vg", function() vim.wo.signcolumn = vim.wo.signcolumn == "no" and "yes" or "no" end, "Toggle sign column")
+
 edit_file("<leader>zi", "~/dotfiles/i3/config", "Edit i3 config")
 edit_file("<leader>zt", "~/dotfiles/tmux/tmux.conf", "Edit tmux.conf")
 edit_file("<leader>zk", "~/dotfiles/kitty/kitty.conf", "Edit kitty.conf")

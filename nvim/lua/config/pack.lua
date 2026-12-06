@@ -49,7 +49,7 @@ vim.pack.add({
 	},
 
 	-- Note-taking workflow for Obsidian vaults.
-	{ src = "https://github.com/obsidian-nvim/obsidian.nvim" },
+	-- { src = "https://github.com/obsidian-nvim/obsidian.nvim" },
 
 	-- Snippet engine written in Lua, with support for dynamic and LSP-style snippets.
 	{

@@ -65,7 +65,7 @@ vim.opt.splitbelow = true
 vim.opt.laststatus = 2
 vim.opt.winborder = "single"
 
-vim.opt.number = false
+vim.opt.number = true
 vim.opt.relativenumber = true
 vim.opt.scrolloff = 4
 vim.opt.sidescrolloff = 5
