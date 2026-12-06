@@ -590,6 +590,14 @@ local function require_picker()
 	return snacks.picker
 end
 
+---Options shared by the searches: only `.md` files in the vault root
+---`--max-depth 1` is understood by both `fd` and `rg`
+---@type table
+local SEARCH_OPTS = {
+	args = { "--max-depth", "1" },
+	exclude = { "README.md", "_templates", "attachments" },
+}
+
 ---Search notes by file name with a preview
 ---Templates and attachments are not listed
 function M.find_files()
@@ -598,7 +606,11 @@ function M.find_files()
 	if not (dir and picker) then
 		return
 	end
-	picker.files({ cwd = dir, prompt = "Find notes: " })
+	picker.files(vim.tbl_extend("force", SEARCH_OPTS, {
+		cwd = dir,
+		ft = "md",
+		prompt = "Find notes: ",
+	}))
 end
 
 ---Search the content of the notes with live ripgrep
@@ -609,7 +621,11 @@ function M.grep()
 	if not (dir and picker) then
 		return
 	end
-	picker.grep({ cwd = dir, prompt = "Grep notes: " })
+	picker.grep(vim.tbl_extend("force", SEARCH_OPTS, {
+		cwd = dir,
+		glob = "*.md",
+		prompt = "Grep notes: ",
+	}))
 end
 
 ---Reopen the most recently used note other than the current one
@@ -651,6 +667,20 @@ function M.setup()
 	cmd("NotesTemplate", function() M.template() end, { desc = "Notes: insert a template into the note" })
 	cmd("NotesDraft", function(o) M.new_draft(o.args) end, { nargs = "*", desc = "Notes: quick draft, optional title as argument, no prompts" })
 	cmd("NotesDaily", function(o) M.daily(tonumber(o.args)) end, { nargs = "?", desc = "Notes: open a daily note, optional day offset (`:NotesDaily -1`)" })
+
+	local map = require("lib.keys").map
+
+	map("n", "<leader>oa", M.new_draft, "Quick draft")
+	map("n", "<leader>on", M.new_note, "New note (pick type and title)")
+	map("n", "<leader>od", M.daily, "Open today's daily note")
+	map("n", "<leader>ot", M.template, "Insert template")
+	map("n", "<leader>of", M.find_files, "Find note by name")
+	map("n", "<leader>og", M.grep, "Search note contents")
+	map("n", "<leader>ol", M.last, "Reopen the last note")
+	map("n", "<leader>ov", M.open_vault, "Open the vault folder")
+	map("n", "<leader>ow", function() open(vault_dir() .. "/TODO.md") end, "Open TODO file")
+	map("n", "<leader>ok", function() M.daily(1) end, "Open tomorrow's daily note")
+	map("n", "<leader>oj", function() M.daily(-1) end, "Open yesterday's daily note")
 end
 
 return M
