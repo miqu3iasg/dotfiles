@@ -625,7 +625,7 @@ function M.grep()
 			"--max-depth 1 --glob '*.md' --glob '!README.md'",
 			"-e",
 		}, " "),
-		prompt = "Grep notes> ",
+		prompt = "Grep notes: ",
 	})
 end
 
