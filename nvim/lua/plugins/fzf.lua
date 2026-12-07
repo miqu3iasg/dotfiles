@@ -1,8 +1,6 @@
 -- lua/plugins/fzf.lua
 --
--- Configuration for my picker (fzf-lua). Mostly fzf-lua defaults: a minimal
--- bottom split, no icons and the keymaps. A few colors and fzf options are
--- tuned so it looks like the rest of Neovim.
+-- Configuration for my fzf. Mostly fzf-lua defaults.
 --
 -- $ sudo pacman -S fzf ripgrep fd
 --
@@ -52,7 +50,7 @@ function M.after()
 
 	fzf.setup({
 		winopts = {
-			split = "botright 12new",
+			split = "botright 10new",
 			border = "none",
 			on_create = function(e)
 				local win = e.winid or vim.api.nvim_get_current_win()
@@ -96,7 +94,6 @@ function M.after()
 				["<C-b>"] = "preview-page-up",
 			},
 		},
-		-- Shared by every file-like picker (files, git_files, grep, oldfiles...).
 		actions = {
 			files = {
 				true, -- inherit defaults
@@ -153,8 +150,6 @@ end
 
 local mappings = {
 	{ "n", "<leader>pf", pick("files"), "Fzf: find files in cwd" },
-	{ "n", "<leader>pt", pick("git_files"), "Fzf: find git-tracked files" },
-	{ "n", "<leader>pd", pick("files", cwd("%:p:h")), "Fzf: find files in the buffer's directory" },
 	{ "n", "<leader>ps", pick("files", cwd("~/dev/repos/studies")), "Fzf: find files in studies repo" },
 	{ "n", "<leader>pn", pick("files", cwd("~/dotfiles/nvim")), "Fzf: find files in nvim config" },
 
