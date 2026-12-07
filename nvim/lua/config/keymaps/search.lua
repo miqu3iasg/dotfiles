@@ -34,10 +34,6 @@ km("n", "g#", "g#zzzv", { desc = "Search partial word backward and center cursor
 km("n", "}", "}zz", { desc = "Jump to next paragraph and center cursor" })
 km("n", "{", "{zz", { desc = "Jump to previous paragraph and center cursor" })
 
--- The selection goes through register `z`, so the unnamed register keeps what was yanked.
-km("v", "*", [["zy/\V<C-r>=escape(@z, '/\')<CR><CR>]], { desc = "Search selection forward" })
-km("v", "#", [["zy?\V<C-r>=escape(@z, '/\')<CR><CR>]], { desc = "Search selection backward" })
-
 -- See: lua/lib/substitute.lua (pattern escaping)
 km("n", "<leader>sw", function()
 	vim.fn.setreg("/", substitute.escape_pattern(vim.fn.expand("<cword>"), true))
@@ -46,32 +42,49 @@ end, { desc = "Search word under cursor" })
 
 km("n", "<Esc>", "<cmd>nohlsearch<cr>", { desc = "Clear search highlights" })
 
--- `:grep` and the project finder run from the project root, not from the cwd.
 km("n", "<leader>ff", ":find ", { desc = "Find file by name in cwd" })
 km("n", "<leader>fr", search.find_root, { desc = "Find file in project root" })
 km("n", "<leader>fb", ":b ", { desc = "Switch buffers" })
-km("n", "<leader>fw", function() search.grep(vim.fn.expand("<cword>"), "-F") end, { desc = "Grep word" })
-km("v", "<leader>fw", function() search.grep(search.get_selection(), "-F") end, { desc = "Grep selection" })
+
+-- Literal grep. Does nothing when there is no text to search for.
+local function grep_literal(text)
+	if text and text ~= "" then
+		search.grep(text, "-F")
+	end
+end
+
+km("n", "<leader>fw", function() grep_literal(vim.fn.expand("<cword>")) end, { desc = "Grep word" })
+km("x", "<leader>fw", function() grep_literal(search.get_selection()) end, { desc = "Grep selection" })
+
+-- Project root quoted for the shell, with `%` and `#` protected from Ex expansion.
+local function quoted_root() return vim.fn.escape(vim.fn.shellescape(search.root()), "%#") end
+
+-- Moves the cursor left over `text`. `<Left>` counts characters, not bytes.
+local function left_over(text) return ("<Left>"):rep(vim.fn.strchars(text)) end
 
 -- Types the command and leaves the cursor where the pattern goes. Needs ripgrep
 -- (see `'grepprg'`); the pattern is a ripgrep regex.
 km("n", "<leader>fg", function()
-	local where = vim.fn.executable("rg") == 1 and " " .. vim.fn.shellescape(search.root()) or ""
+	local where = vim.fn.executable("rg") == 1 and " " .. quoted_root() or ""
 	local tail = where .. " | redraw!"
-	return ":silent grep! -- " .. tail .. ("<Left>"):rep(#tail)
+	return ":silent grep! -- " .. tail .. left_over(tail)
 end, { expr = true, desc = "Grep project" })
 
 -- The pattern is a Vim regex. The location list opens only on a match.
 local buffer_tail = "/j % | lopen"
-km("n", "<leader>fl", ":lvimgrep /" .. buffer_tail .. ("<Left>"):rep(#buffer_tail), { desc = "Grep current buffer" })
+km("n", "<leader>fl", ":lvimgrep /" .. buffer_tail .. left_over(buffer_tail), { desc = "Grep current buffer" })
 
 -- The pattern is a Vim regex. It also becomes the search pattern, so every match is
--- highlighted. The quickfix list stays closed: `noautocmd` skips the autocmd that opens it.
--- The file list comes from ripgrep, which honors .gitignore.
+-- highlighted. The file list comes from ripgrep, which honors .gitignore.
 km("n", "<leader>fv", function()
-	local files = ("`rg --files --hidden --glob '!.git' %s`"):format(vim.fn.shellescape(search.root()))
-	local tail = "' | noautocmd vimgrep //g " .. files .. " | let v:hlsearch = 1"
-	return ":let @/ = '" .. tail .. ("<Left>"):rep(#tail)
+	if vim.fn.executable("rg") ~= 1 then
+		vim.schedule(function() vim.notify("ripgrep (rg) not found", vim.log.levels.WARN) end)
+		return ""
+	end
+
+	local files = ("`rg --files --hidden --glob '!.git' %s`"):format(quoted_root())
+	local tail = "' | noautocmd vimgrep //gj " .. files .. " | cfirst | let v:hlsearch = 1"
+	return ":let @/ = '" .. tail .. left_over(tail)
 end, { expr = true, desc = "Vimgrep project files, highlight, list closed" })
 
 km("n", "<leader>fn", function() search.find_in("~/dotfiles/nvim") end, { desc = "Find file in nvim config" })
