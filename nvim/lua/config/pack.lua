@@ -81,8 +81,7 @@ vim.pack.add({
 	-- Default configurations for Neovim's built-in LSP client, used for the frontend servers.
 	{ src = "https://github.com/neovim/nvim-lspconfig" },
 
-	-- Small independent modules, such as align and treesitter textobjects for
-	-- mini.ai.
+	-- Small independent modules, such as align and treesitter textobjects for mini.ai.
 	{ src = "https://github.com/nvim-mini/mini.nvim" },
 
 	-- Navigation between Neovim splits and tmux panes with the same keybindings.
