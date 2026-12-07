@@ -11,7 +11,7 @@ for _, mod in ipairs({
 	"plugins.formatting",
 	"plugins.completions",
 	"language",
-	"plugins.picker",
+	"plugins.fzf",
 	"plugins.git",
 	"plugins.unnecessary-shit",
 	"plugins.oil",

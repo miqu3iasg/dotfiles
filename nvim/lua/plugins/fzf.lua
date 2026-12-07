@@ -1,4 +1,4 @@
--- lua/plugins/picker.lua
+-- lua/plugins/fzf.lua
 --
 -- Configuration for my picker (fzf-lua). Mostly fzf-lua defaults: a minimal
 -- bottom split, no icons and the keymaps. A few colors and fzf options are

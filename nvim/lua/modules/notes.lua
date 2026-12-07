@@ -13,7 +13,7 @@
 --
 -- See: doc/modules.md
 -- See: lua/plugins/markdown.lua
--- See: lua/plugins/picker.lua
+-- See: lua/plugins/fzf.lua
 -- See: lua/config/keymaps/files.lua
 -- See: ~/dev/notes/README.md
 
@@ -581,7 +581,7 @@ end
 local function require_picker()
 	-- fzf-lua is lazy-loaded; force the load so the search commands
 	-- work from any buffer.
-	-- See: lua/plugins/picker.lua
+	-- See: lua/plugins/fzf.lua
 	pcall(function() require("lib.lazy").load("fzf-lua") end)
 	local ok, fzf = pcall(require, "fzf-lua")
 	if not ok then
