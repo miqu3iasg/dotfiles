@@ -1,8 +1,7 @@
 -- lua/plugins/cfilter.lua
 
 -- Filtering of the quickfix and location lists through the cfilter plugin
--- bundled with Neovim, which is optional and loaded on demand with
--- `:packadd`.
+-- bundled with Neovim, which is optional and loaded on demand with `:packadd`.
 --
 -- It adds the commands below, and a trailing `!` inverts the match.
 --
