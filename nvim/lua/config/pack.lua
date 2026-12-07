@@ -100,6 +100,6 @@ vim.pack.add({
 	-- Label-based navigation that jumps to any visible match, with Tree-sitter selection.
 	{ src = "https://github.com/folke/flash.nvim" },
 
-	-- Testing
+	-- Fuzzy file finder and picker.
 	{ src = "https://github.com/ibhagwan/fzf-lua" },
 })
