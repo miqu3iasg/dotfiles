@@ -6,7 +6,6 @@
 -- Everything here must already be installed, so `lua/config/pack.lua` must run
 -- first, and the tmux navigation needs the matching tmux plugin.
 --
--- See: lua/config/pack.lua
 
 local ai = require("mini.ai")
 local ts = ai.gen_spec.treesitter
