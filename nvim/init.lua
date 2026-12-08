@@ -1,12 +1,11 @@
 -- init.lua
 
--- Entry point of the config. It loads options, keymaps, autocmds, filetypes,
--- commands, the eager plugins and the modules, in that order.
+-- Entry point of the config. It loads options, keymaps, autocmds, commands, the
+-- eager plugins and the modules, in that order.
 --
 -- See: doc/structure.md
 
 vim.loader.enable()
-vim.deprecate = function() end
 
 require("config.options")
 require("config.keymaps")
@@ -18,4 +17,4 @@ require("plugins")
 require("modules.compile").setup()
 require("modules.sessions").setup()
 
-vim.cmd.colorscheme("beast")
+vim.cmd.colorscheme("rose-pine")
