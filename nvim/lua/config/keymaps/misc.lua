@@ -7,6 +7,7 @@
 -- See: :help :restart
 
 local keys = require("lib.keys")
+local paths = require("lib.paths")
 local map = keys.map
 local toggle_wo = keys.toggle_wo
 
@@ -44,15 +45,15 @@ end, "Toggle line numbers")
 
 map("n", "<leader>vg", function() vim.wo.signcolumn = vim.wo.signcolumn == "no" and "yes" or "no" end, "Toggle sign column")
 
-edit_file("<leader>zi", "~/dotfiles/i3/config", "Edit i3 config")
-edit_file("<leader>zt", "~/dotfiles/tmux/tmux.conf", "Edit tmux.conf")
-edit_file("<leader>zk", "~/dotfiles/kitty/kitty.conf", "Edit kitty.conf")
+edit_file("<leader>zi", paths.dotfiles .. "/i3/config", "Edit i3 config")
+edit_file("<leader>zt", paths.dotfiles .. "/tmux/tmux.conf", "Edit tmux.conf")
+edit_file("<leader>zk", paths.dotfiles .. "/kitty/kitty.conf", "Edit kitty.conf")
 
-open_dir("<leader>zn", "~/dotfiles/nvim", "Open nvim config dir")
-open_dir("<leader>zz", "~/dotfiles/zsh", "Open zsh config dir")
-open_dir("<leader>zw", "~/dev/repos", "Open workspace dir")
-open_dir("<leader>zd", "~/dotfiles", "Open dotfiles directory")
-open_dir("<leader>zb", "~/dotfiles/scripts", "Open scripts directory")
+open_dir("<leader>zn", paths.nvim, "Open nvim config dir")
+open_dir("<leader>zz", paths.dotfiles .. "/zsh", "Open zsh config dir")
+open_dir("<leader>zw", paths.workspace, "Open workspace dir")
+open_dir("<leader>zd", paths.dotfiles, "Open dotfiles directory")
+open_dir("<leader>zb", paths.scripts, "Open scripts directory")
 
 -- Explicit mappings of the native commands, so they show up with a description.
 map("n", "ZZ", "<cmd>x<cr>", "Save and quit")
