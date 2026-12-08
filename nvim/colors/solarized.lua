@@ -6,6 +6,8 @@
 --
 -- Copyright (c) ishan9299 <https://github.com/ishan9299>
 -- Copyright (c) Miquéias Alves Medeiros <https://github.com/miqu3iasg>
+--
+-- SPDX-License-Identifier: MIT
 
 local g = vim.g
 
