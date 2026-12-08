@@ -44,12 +44,10 @@ These are declared in `lua/config/pack.lua` and load at startup:
 | canola.nvim                 | File explorer that edits the filesystem as a buffer, a fork of oil.nvim, replacing netrw. | `plugins/oil.lua`                        |
 | nvim-treesitter             | Parser management, highlighting and indentation. `main` branch.                           | `plugins/treesitter.lua`                 |
 | nvim-treesitter-textobjects | Syntax-aware text objects and motions. `main` branch.                                     | `plugins/unnecessary-shit.lua`           |
-| obsidian.nvim               | Wikilinks, completion and vault features for Markdown notes.                              | `plugins/markdown.lua`                   |
 | LuaSnip                     | Snippet engine, version range `2.*`.                                                      | `plugins/completions.lua`, `snippets/`   |
 | conform.nvim                | Runs external formatters on demand and on save.                                           | `plugins/formatting.lua`                 |
 | nvim-lint                   | Runs external linters on demand.                                                          | `language/lint.lua`                      |
 | vim-fugitive                | Staging, committing, diffing and blaming.                                                 | `plugins/git.lua`                        |
-| vim-rhubarb                 | Makes `:GBrowse` build GitHub URLs.                                                       | `plugins/git.lua`                        |
 | gitsigns.nvim               | Hunk markers, staging, preview and blame in the buffer.                                   | `plugins/git.lua`                        |
 | mason.nvim                  | Installs language servers, formatters, linters and debuggers.                             | `language/init.lua`                      |
 | mason-lspconfig.nvim        | Installer list for the LSP stack, with `automatic_enable` off.                            | `language/init.lua`                      |
@@ -57,12 +55,11 @@ These are declared in `lua/config/pack.lua` and load at startup:
 | nvim-lspconfig              | Default configurations for the frontend servers used by `vim.lsp.config`.                 | `language/init.lua`, `language/servers/` |
 | mini.nvim                   | Only `mini.ai` and `mini.align` are used.                                                 | `plugins/unnecessary-shit.lua`           |
 | vim-tmux-navigator          | One navigation for Neovim splits and tmux panes.                                          | `plugins/unnecessary-shit.lua`           |
-| nvim-colorizer.lua          | Inline color preview for color codes.                                                     | `plugins/unnecessary-shit.lua`           |
 | nvim-jdtls                  | Java client used by the per-buffer jdtls module.                                          | `language/servers/jdtls.lua`             |
 | vim-sleuth                  | Detects tabs or spaces and the indentation width of each file.                            | loaded at startup, no adapter            |
 | img-clip.nvim               | Pastes clipboard images into files and inserts the link.                                  | `plugins/markdown.lua`                   |
 | flash.nvim                  | Label-based jumps and Tree-sitter selection.                                              | `plugins/unnecessary-shit.lua`           |
-| markdown-preview.nvim       | Browser rendering of Markdown, used for documents with Mermaid diagrams.                  | `plugins/markdown.lua`                   |
+| rose-pine                   | External colorscheme, configured with transparency support.                               | `plugins/colorschemes.lua`               |
 
 ## Lazy plugins
 
@@ -81,7 +78,7 @@ The plugin is installed at startup, but its `plugin/` scripts run only when the 
 
 The two lazy plugins are:
 
-- `fzf-lua` (`plugins/fzf.lua`), triggered by Markdown buffers and loaded on first use from its own keymap stubs. Markdown is included so the Obsidian picker resolves before any picker was opened.
+- `fzf-lua` (`plugins/fzf.lua`), loaded on first use from its own keymap stubs.
 - `Conjure` (`plugins/lisp.lua`), triggered by `scheme`, `lisp`, `racket` and `clojure`. Its `configure` runs before load because Conjure reads globals at load time.
 
 Caveats, documented in the loader:
@@ -152,7 +149,7 @@ The plugin needs `fzf`, `grep`, `ripgrep` and `fd`. `lib/substitute.lua` also ca
 
 ### Git
 
-vim-fugitive handles repository operations in tabs and splits; vim-rhubarb makes `:GBrowse` produce a GitHub URL; gitsigns adds hunk-level markers and actions. Destructive remote operations are left to the terminal.
+vim-fugitive handles repository operations in tabs and splits; gitsigns adds hunk-level markers and actions. Destructive remote operations are left to the terminal.
 
 The adapter adds history helpers for the current file, the selected range and the enclosing function. The function range comes from Tree-sitter when a parser exists, falling back to git's own function detection (`-L :name:file`). `modules/close_view.lua` is set up here so Fugitive views close without quitting Neovim. gitsigns installs buffer-local hunk keymaps only in attached buffers, so native diff motions still work elsewhere.
 
@@ -161,9 +158,7 @@ The adapter adds history helpers for the current file, the selected range and th
 `plugins/markdown.lua` wires the note workflow:
 
 - `modules.notes.setup()` registers the note commands and history;
-- img-clip pastes images into `attachments/` for vault notes, or into the project's `attachments/` for other Markdown files, with the embed template matching Obsidian;
-- obsidian.nvim uses wiki links, shortest format, the vault folder as its only workspace, and fzf-lua as its picker. Its UI, footer and frontmatter handling are off, because the notes module owns names, templates and dates;
-- markdown-preview.nvim is configured for dark theme, auto-close and no auto-start. Its runtime needs a manual `:call mkdp#util#install()` after install or update, which `vim.pack` cannot run.
+- img-clip pastes images into `attachments/` for vault notes, or into the project's `attachments/` for other Markdown files, using the `![[...]]` embed syntax for notes.
 
 The vault is `$NOTES_DIR`, or `~/dev/notes` when unset, and must already exist. The full workflow is `doc/notes.md`.
 
@@ -179,7 +174,6 @@ The adapter needs `tree-sitter-cli`, `racket`, `rlwrap`, `expect` and AUR `mit-s
 
 - `mini.align` for interactive alignment and `mini.ai` for Tree-sitter-aware text objects, including class, parameter, code block, comment and whole buffer;
 - `vim-tmux-navigator`, which replaces the plain split navigation with tmux-aware navigation (the tmux side needs its own plugin);
-- `nvim-colorizer.lua` for CSS, SCSS, Lua, Vue, Svelte, Astro, HTML and the JS/TS family; the LSP color provider is disabled because it fights the plugin;
 - `flash.nvim` for label jumps, Tree-sitter selection and Tree-sitter search, with the dimming backdrop off;
 - `vim-sleuth` for indentation detection. It has no adapter: it works by being installed.
 
@@ -198,7 +192,7 @@ Disable the plugin by removing the adapter, its declaration in `config/pack.lua`
 
 ## Requirements
 
-Executables are documented in the adapter headers, which is where they are maintained. `:checkhealth config` verifies the installed ones. The distribution-level list for Arch Linux is in `doc/kickstart.md`; the per-plugin notes are:
+Executables are documented in the adapter headers, which is where they are maintained. `:checkhealth config` verifies the installed ones. The distribution-level list for Arch Linux is in the [README quick start](../README.md#quick-start); the per-plugin notes are:
 
 - fzf-lua needs `fzf`, `grep`, `ripgrep` and `fd`;
 - LuaSnip builds `jsregexp` at install time, so a C toolchain and `make` must be on `PATH`;
@@ -218,7 +212,6 @@ Executables are documented in the adapter headers, which is where they are maint
 
 ## See also
 
-- [kickstart](./kickstart.md)
 - [config](./config.md)
 - [language](./language.md)
 - [development](./development.md)
