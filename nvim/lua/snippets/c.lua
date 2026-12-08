@@ -13,7 +13,7 @@ local t = ls.text_node
 local i = ls.insert_node
 local f = ls.function_node
 local d = ls.dynamic_node
-local h = require("lib.headers")
+local h = require("snippets.headers")
 local build_header = h.build_header
 local headers = h.headers
 
