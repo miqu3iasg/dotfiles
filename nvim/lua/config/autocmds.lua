@@ -3,7 +3,6 @@
 -- Global autocmds for window layout, editing conveniences, searches, big
 -- files, startup, sessions and utility buffers.
 --
--- See: doc/kickstart.md
 -- See: lua/modules/sessions.lua
 -- See: :help autocmd
 
@@ -47,6 +46,14 @@ vim.api.nvim_create_autocmd("QuickFixCmdPost", {
 			vim.cmd("copen")
 		end
 	end,
+})
+
+-- New or removed files must show up in `:find` without waiting for the cache
+-- TTL.
+vim.api.nvim_create_autocmd({ "BufWritePost", "FocusGained", "DirChanged" }, {
+	group = vim.api.nvim_create_augroup("cg/search_files", { clear = true }),
+	desc = "Drop the cached file list so :find sees new and removed files",
+	callback = function() require("lib.search").invalidate_files() end,
 })
 
 vim.api.nvim_create_autocmd("FileType", {
