@@ -7,7 +7,6 @@
 --
 -- :MasonInstall lua-language-server
 --
--- See: lua/plugins/formatting.lua
 -- See: https://github.com/LuaLS/lua-language-server
 -- See: https://github.com/folke/lazydev.nvim
 
