@@ -33,9 +33,7 @@ for key, value in pairs(defaults) do
 	end
 end
 
--- Palette
--- Each color is { gui hex, 256-color index }. The base tones are swapped
--- so the group definitions below render correctly on a light background.
+-- Palette: each color is { gui hex, 256-color index }, with base tones swapped for a light background.
 
 local p = {
 	none = { "none", "none" },
@@ -77,8 +75,7 @@ local function color_value(value)
 	return value == "none" and "NONE" or value
 end
 
--- Converts a spec like { fg = p.red, bg = p.base02, guisp = p.red, style = "bold,reverse" }
--- into an nvim_set_hl definition.
+-- Convert a spec like { fg = p.red, style = "bold" } into an nvim_set_hl definition.
 local function to_definition(spec)
 	local def = {}
 
