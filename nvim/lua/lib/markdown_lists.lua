@@ -1,12 +1,11 @@
--- lua/modules/markdown_lists.lua
+-- lua/lib/markdown_lists.lua
 
--- Native list editing for Markdown buffers, plus the formatter helpers that
--- keep markers and indentation as written.
+-- Native list editing for Markdown buffers, keeping markers and indentation as
+-- written.
 --
 -- The markers and the cycle order come from `vim.g.markdown_list_*`, with
 -- buffer-local `vim.b` overrides.
 --
--- See: doc/modules.md
 -- See: lua/plugins/formatting.lua
 -- See: after/ftplugin/markdown.lua
 
@@ -58,8 +57,7 @@ local function is_hr(line)
 	return #s >= 3 and (s:match("^%-+$") or s:match("^%*+$") or s:match("^_+$")) ~= nil
 end
 
----Uses only string operations, so it is safe to call from conform.nvim
----formatters, which may run outside the main loop.
+---Uses only string operations, so it is safe to call outside the main loop.
 ---@param line string
 ---@return MarkdownLists.Line
 local function parse(line)
@@ -451,136 +449,6 @@ function M.action(fn, arg)
 			pcall(vim.api.nvim_win_set_cursor, 0, { row, math.min(new_col, math.max(#after - 1, 0)) })
 		end
 	end
-end
-
----Index of the last line of the YAML front matter, or `0` when there is none.
----@param lines string[]
----@return integer
-local function front_matter_end(lines)
-	if lines[1] and lines[1]:match("^%-%-%-%s*$") then
-		for j = 2, #lines do
-			if lines[j]:match("^%-%-%-%s*$") or lines[j]:match("^%.%.%.%s*$") then
-				return j
-			end
-		end
-	end
-	return 0
-end
-
----Opening fence of a fenced code block, if the line is one.
----@param line string
----@return string?
-local function fence_open(line) return line:match("^%s*(```+)") or line:match("^%s*(~~~+)") end
-
----Whether `line` closes the code block opened by `fence`.
----
----A closing fence with trailing text also closes the block, unlike CommonMark,
----whose block would stay open to the end of the buffer.
----@param line string
----@param fence string
----@return boolean
-local function fence_closes(line, fence)
-	local f = fence_open(line)
-	return f ~= nil and f:sub(1, 1) == fence:sub(1, 1) and #f >= #fence
-end
-
----Call `fn` for every real bullet item, skipping the YAML front matter and
----fenced code blocks.
----@param lines string[]
----@param fn fun(i: integer, p: MarkdownLists.Line)
-local function walk_bullets(lines, fn)
-	local fence
-	for i = front_matter_end(lines) + 1, #lines do
-		local line = lines[i]
-		if fence then
-			if fence_closes(line, fence) then
-				fence = nil
-			end
-		elseif fence_open(line) then
-			fence = fence_open(line)
-		else
-			local p = parse(line)
-			if p.kind == "item" and not p.ordered then
-				fn(i, p)
-			end
-		end
-	end
-end
-
----Markers of every bullet item, in order. Prettier rewrites `*` and `+` as `-`,
----so they are saved before formatting and put back afterwards.
----@param lines string[]
----@return string[]
-function M.bullet_markers(lines)
-	local out = {}
-	walk_bullets(lines, function(_, p) out[#out + 1] = p.marker end)
-	return out
-end
-
----Put the markers saved by `bullet_markers` back. Nothing is restored when the
----number of bullets changed during formatting.
----@param lines string[] Formatted lines, modified in place.
----@param markers? string[]
----@return string[]
-function M.restore_bullets(lines, markers)
-	if not markers or #markers == 0 then
-		return lines
-	end
-
-	local count = 0
-	walk_bullets(lines, function() count = count + 1 end)
-	if count ~= #markers then
-		return lines
-	end
-
-	local k = 0
-	walk_bullets(lines, function(i, p)
-		k = k + 1
-		if p.marker ~= markers[k] then
-			lines[i] = p.indent .. markers[k] .. lines[i]:sub(#p.indent + 2)
-		end
-	end)
-	return lines
-end
-
----Replace each group of `ts` leading spaces in list lines with a tab, leaving
----the YAML front matter and fenced code alone.
----@param lines string[] Modified in place.
----@param ts? integer Columns per tab, 4 by default.
----@return string[]
-function M.tabify(lines, ts)
-	ts = ts or 4
-	local fence, in_list = nil, false
-
-	for i = front_matter_end(lines) + 1, #lines do
-		local line = lines[i]
-		local skip = false
-
-		if fence then
-			skip = true
-			if fence_closes(line, fence) then
-				fence = nil
-			end
-		elseif fence_open(line) then
-			fence, skip = fence_open(line), true
-		else
-			local p = parse(line)
-			if p.kind == "item" then
-				in_list = true
-			elseif p.kind ~= "blank" and p.indent == "" then
-				in_list = false
-			end
-		end
-
-		if in_list and not skip then
-			local spaces, rest = line:match("^( +)(.*)$")
-			if spaces and #spaces >= ts then
-				local tabs = math.floor(#spaces / ts)
-				lines[i] = ("\t"):rep(tabs) .. (" "):rep(#spaces - tabs * ts) .. rest
-			end
-		end
-	end
-	return lines
 end
 
 return M
