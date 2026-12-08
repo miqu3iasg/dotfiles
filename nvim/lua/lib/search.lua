@@ -2,11 +2,9 @@
 
 -- Project and buffer search through `:grep`, `:vimgrep` and `:lvimgrep`,
 -- native file finding through 'findfunc', fuzzy file finding in predefined
--- directories, recent files commands, and actions on every match of the last
--- search pattern. Call `setup()` once, then use the other functions from
--- keymaps.
+-- directories, and actions on every match of the last search pattern. Call
+-- `setup()` once, then use the other functions from keymaps.
 --
--- See: doc/lib.md
 -- See: lua/config/keymaps/search.lua
 -- See: lua/config/autocmds.lua
 -- See: :help matchbufline()
@@ -17,8 +15,8 @@ local M = {}
 ---Directory names left out of the file list, matching 'wildignore' in options.lua.
 M.exclude = { ".git", "node_modules", "target", "dist" }
 
----Configure the fallback `grepprg` and `grepformat` for when ripgrep is missing,
----hook `:find` up to the project file list, and define the `:Recent` command.
+---Configure the fallback `grepprg` and `grepformat` for when ripgrep is
+---missing, and hook `:find` up to the project file list.
 function M.setup()
 	if vim.fn.executable("rg") ~= 1 then
 		vim.o.grepprg = "grep -rIn --exclude-dir=.git $* ."
@@ -28,22 +26,6 @@ function M.setup()
 	if vim.fn.exists("&findfunc") == 1 then
 		vim.o.findfunc = "v:lua.require'lib.search'.findfunc"
 	end
-
-	-- New or removed files must show up in `:find` without waiting for the TTL.
-	vim.api.nvim_create_autocmd({ "BufWritePost", "FocusGained", "DirChanged" }, {
-		group = vim.api.nvim_create_augroup("lib_search_files", { clear = true }),
-		callback = M.invalidate_files,
-	})
-
-	vim.api.nvim_create_user_command("Recent", function(opts) M.open_recent(opts.args) end, {
-		nargs = 1,
-		complete = M.recent_files,
-		desc = "Open a recent file by number or path",
-	})
-
-	-- User commands must start with an uppercase letter, so `:recent` is an
-	-- abbreviation that only expands when it is the first word of the command line.
-	vim.cmd([[cnoreabbrev <expr> recent (getcmdtype() == ':' && getcmdline() ==# 'recent') ? 'Recent' : 'recent']])
 end
 
 ---Get the text of the current visual selection. Must be called while still in
@@ -108,12 +90,7 @@ function M.grep(pattern, flags)
 	end
 
 	local literal, whole = flags and flags:find("-F", 1, true), flags and flags:find("-w", 1, true)
-	vim.fn.setreg(
-		"/",
-		not literal and "\\v" .. pattern
-			or whole and "\\V\\<" .. vim.fn.escape(pattern, "\\") .. "\\>"
-			or "\\V" .. vim.fn.escape(pattern, "\\")
-	)
+	vim.fn.setreg("/", not literal and "\\v" .. pattern or whole and "\\V\\<" .. vim.fn.escape(pattern, "\\") .. "\\>" or "\\V" .. vim.fn.escape(pattern, "\\"))
 	vim.v.hlsearch = 1
 
 	M.run(("grep! %s -- %s"):format(flags or "", vim.fn.shellescape(pattern, true)), pattern)
@@ -147,10 +124,7 @@ function M.vimgrep(pattern)
 
 	-- A failed command keeps the previous list, so it is emptied first.
 	vim.fn.setqflist({}, " ")
-	local ok = pcall(
-		in_root,
-		function() vim.cmd(("silent vimgrep! /%s/j **/*"):format(vim.fn.escape(pattern, "/"))) end
-	)
+	local ok = pcall(in_root, function() vim.cmd(("silent vimgrep! /%s/j **/*"):format(vim.fn.escape(pattern, "/"))) end)
 	if not ok or #vim.fn.getqflist() == 0 then
 		vim.cmd("cclose")
 		vim.notify("No matches for: " .. pattern, vim.log.levels.WARN)
