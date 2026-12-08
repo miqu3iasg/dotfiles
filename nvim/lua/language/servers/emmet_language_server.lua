@@ -9,7 +9,6 @@
 --
 -- :MasonInstall emmet-language-server
 --
--- See: lua/plugins/formatting.lua
 -- See: https://github.com/olegtsaplin/emmet_language_server
 
 ---@type UserLspServerModule
