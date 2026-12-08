@@ -20,8 +20,6 @@ vim.o.background = "dark"
 
 local lib = require("lib.colors")
 
--- Palette (grays, green strings and cyan keywords)
-
 local colors = {
 	-- single background; the only other "surface" tone is `cursorline`
 	bg = "#000000",
@@ -208,8 +206,8 @@ local groups = {
 	Visual = { bg = colors.visual_bg },
 	VisualNOS = { link = "Visual" },
 
-	-- Legacy syntax groups (mirror the Treesitter captures above, so
-	-- filetypes without a Treesitter parser look the same)
+	-- Legacy syntax groups mirror the Treesitter captures above, so filetypes
+	-- without a parser look the same.
 	Keyword = { link = "Statement" },
 	Conditional = { link = "Statement" },
 	Repeat = { link = "Statement" },
@@ -229,8 +227,7 @@ local groups = {
 	SpecialComment = { link = "Special" },
 	Debug = { link = "WarningMsg" },
 
-	-- Classic syntax groups
-	-- (no bg on Comment/Special/Todo so the cursorline shows through)
+	-- Classic syntax groups: no bg on Comment/Special/Todo so the cursorline shows through.
 	String = { fg = colors.green, nocombine = true },
 	Todo = { fg = colors.br_cyan },
 	Comment = { fg = colors.comment },
@@ -267,7 +264,7 @@ local groups = {
 	DiagnosticUnderlineHint = { undercurl = true, sp = colors.cyan },
 	DiagnosticUnderlineOk = { undercurl = true, sp = colors.green },
 
-	-- Inline messages a bit calmer than the sign; no bg so cursorline shows
+	-- Inline messages are calmer than the sign; no bg so the cursorline shows through.
 	DiagnosticVirtualTextError = { fg = colors.red },
 	DiagnosticVirtualTextWarn = { fg = colors.yellow },
 	DiagnosticVirtualTextInfo = { fg = colors.blue },
@@ -527,8 +524,7 @@ end
 -- Only *inline* code gets the popup background; fenced blocks stay flat
 vim.api.nvim_set_hl(0, "@markup.raw.markdown_inline", { fg = md.blue, bg = colors.popup_bg })
 
--- Frontmatter (YAML injected into markdown) uses its own namespace, so the
--- property color never leaks into plain YAML files
+-- Frontmatter uses its own namespace, so its color never leaks into plain YAML.
 lib.frontmatter("insanity_markdown", {
 	["@property.yaml"] = { fg = md.prop },
 })
