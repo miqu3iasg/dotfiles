@@ -16,15 +16,10 @@ vim.g.colors_name = "beast"
 
 local colors = require("lib.colors")
 
--- Raw ramps and hues, the only place hex values live. Contrast is measured
--- against #000000 unless a comment says otherwise. `faint` stays below the
--- readable threshold on purpose, so it only colors borders, folds and unused
--- code. Violet matches the luminance of the string green so both literals weigh
--- the same. Status hues sit one saturation tier above syntax hues, and error is
--- the most saturated because it is the most urgent.
+-- Raw ramps and hues, the only place hex values live; contrast is measured
+-- against #000000 and `faint` stays below the readable threshold on purpose.
 --
--- Surface ladder, darkest to lightest
--- black < popup < ambient < raised < hover < selected
+-- Surface ladder: black < popup < ambient < raised < hover < selected
 local base = {
 	fg = "#CECECE", -- 13.3 to 1
 	soft = "#9A9A9A", -- 7.5 to 1
@@ -108,11 +103,7 @@ local p = {
 	line_nr_current = base.string,
 	executable = base.green,
 
-	-- Search pairs amber and blue from opposite sides of the wheel, desaturated
-	-- and luminance matched so they contrast without clashing. The current match
-	-- is a deep amber block with cream text and the other matches are a deep blue
-	-- block with blue text. Selection stays gray so it never reads as a match.
-	-- Substitution previews use a deep green block, the hue of new text.
+	-- Amber and blue are luminance-matched; selection stays gray so it never reads as a match.
 	match_bg = base.deep_blue,
 	match_fg = base.signal_blue,
 	current_bg = base.deep_amber,
@@ -138,9 +129,8 @@ local p = {
 	badge_bg = base.black,
 	tabline_bg = base.ambient,
 
-	-- ANSI colors keep the editor's hue families at the status tier, since they
-	-- must carry meaning without syntax context in diffs, ls and test output.
-	-- Black is lifted to `raised` so black text stays visible on a black terminal.
+	-- ANSI keeps the hue families at the status tier; black is lifted to `raised`
+	-- so black text stays visible on a black terminal.
 	term = {
 		black = base.raised,
 		red = base.error,
@@ -340,12 +330,9 @@ local treesitter = {
 	["@punctuation.special"] = { fg = p.fg },
 	["@tag.delimiter"] = { fg = p.fg },
 
-	-- Markdown encodes weight in color and kind in form. White marks structure
-	-- and strong emphasis, green marks literal text like strings, cyan marks math
-	-- and blue marks links, with the URL itself receding to gray. Gray also marks
-	-- scaffolding such as markers, rules, pipes and fences. Italic sets no color,
-	-- so it nests inside bold, headings and links. All heading levels look the
-	-- same on purpose, and H1 sets underline to false to cancel the Neovim default.
+	-- Markdown encodes weight in color and kind in form: white marks structure,
+	-- green literal text, cyan math and blue links; gray marks scaffolding.
+	-- Italic sets no color, so it nests, and every heading level looks the same.
 	["@markup.heading"] = { fg = p.white, bold = true },
 	["@markup.heading.1"] = { fg = p.white, bold = true, underline = false },
 	["@markup.heading.2"] = { fg = p.white, bold = true },
@@ -377,10 +364,8 @@ local treesitter = {
 	["@lsp.mod.deprecated"] = { strikethrough = true },
 }
 
--- Every code group below is pinned to plain text. Neovim's default links and
--- the LSP semantic token links would otherwise route some of them through
--- colored groups, so naming each one keeps hue exclusive to strings, numbers
--- and comments.
+-- Every code group below is pinned to plain text, so Neovim's default links
+-- cannot route them through colored groups.
 local plain = {
 	"@keyword",
 	"@keyword.function",
@@ -493,9 +478,8 @@ if vim.g.beast_dim_punctuation == true then
 	syntax.Delimiter = { fg = p.punctuation }
 end
 
--- Every severity gets the same treatment. The hue carries the level and no
--- severity gets its own background, so errors do not look like they came from
--- another theme.
+-- Every severity gets the same treatment: the hue carries the level and no
+-- severity gets its own background.
 local diagnostics = {
 	DiagnosticError = { fg = p.invalid_fg },
 	DiagnosticWarn = { fg = p.warning },
