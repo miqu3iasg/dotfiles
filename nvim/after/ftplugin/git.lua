@@ -1,20 +1,17 @@
 -- after/ftplugin/git.lua
 
 local opt = vim.opt_local
+local map = require("lib.keys").bmap
 
 opt.foldenable = false
-
-local function map(lhs, rhs, desc)
-	vim.keymap.set("n", lhs, rhs, { buffer = true, silent = true, nowait = true, desc = desc })
-end
 
 local ftype = vim.b.fugitive_type
 if (ftype == "temp" or ftype == "commit") and not vim.bo.modifiable then
 	opt.bufhidden = "wipe"
-	map("q", "<cmd>close<CR>", "Close buffer")
+	map("n", "q", "<cmd>close<CR>", "Close buffer", { nowait = true })
 end
 
-map("]f", [[/^diff --git<CR>]], "Next file")
-map("[f", [[?^diff --git<CR>]], "Previous file")
-map("]h", [[/^@@<CR>]], "Next hunk")
-map("[h", [[?^@@<CR>]], "Previous hunk")
+map("n", "]f", [[/^diff --git<CR>]], "Next file", { nowait = true })
+map("n", "[f", [[?^diff --git<CR>]], "Previous file", { nowait = true })
+map("n", "]h", [[/^@@<CR>]], "Next hunk", { nowait = true })
+map("n", "[h", [[?^@@<CR>]], "Previous hunk", { nowait = true })
