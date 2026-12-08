@@ -9,7 +9,6 @@
 --
 -- :MasonInstall clangd
 --
--- See: lua/plugins/formatting.lua
 -- See: https://clangd.llvm.org
 
 ---@type UserLspServerModule
