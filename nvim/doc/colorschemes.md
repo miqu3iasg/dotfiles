@@ -1,34 +1,35 @@
 # Colorschemes
 
-The custom themes in `colors/` and the shared color machinery
+The custom themes in `colors/`, the external theme adapter and the shared color machinery
 
 ## Synopsis
 
-- `colors/<name>.lua` or `colors/<name>.vim` — one scheme per file
+- `colors/<name>.lua` or `colors/<name>.vim` — one custom scheme per file
+- `lua/plugins/colorschemes.lua` — the adapter for external colorscheme plugins
 - `lua/lib/colors.lua` — blending, conversion, highlight application and the terminal palette
 - `doc/colorschemes.md` — this page
 
 ## Description
 
-Themes live in `colors/`, the conventional runtimepath folder, outside `lua/`. Neovim loads them by name through `vim.cmd.colorscheme`, so the file name is the scheme name. `init.lua` selects `alabaster` last in the startup order.
+Themes live in `colors/`, the conventional runtimepath folder, outside `lua/`. Neovim loads them by name through `vim.cmd.colorscheme`, so the file name is the scheme name.
 
-Most schemes are Lua and build on `lua/lib/colors.lua`; three are Vimscript ports kept as they came. A scheme owns its highlight reset, its `g:colors_name` and its augroups. The shared library owns only pure color operations, highlight application and the terminal palette.
+There are two sources of themes. Custom schemes live in `colors/` and build on `lua/lib/colors.lua` when they are Lua. External themes are plugins declared like any other and configured by `lua/plugins/colorschemes.lua`, which adjusts their highlights without choosing which one runs. The active theme is selected in exactly one place, `init.lua`, last in the startup order so it can override highlights set by plugins.
+
+A scheme owns its highlight reset, its `g:colors_name` and its augroups. The shared library owns only pure color operations, highlight application and the terminal palette. The external adapter owns only the overrides its plugin needs, such as a transparent background.
 
 ## Available schemes
 
-| Scheme       | File                    | Character                                                                                                                                |
-| ------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `alabaster`  | `colors/alabaster.lua`  | A port of the Alabaster scheme by mcncl: light background, dark text. Requires `'termguicolors'`.                                        |
-| `brightburn` | `colors/brightburn.vim` | The original Vimscript scheme by Erik Bäckman. It finishes early when the terminal has no 256-color support.                             |
-| `dosx`       | `colors/dosx.lua`       | Dosbox inspired: bright ANSI colors on a blue background.                                                                                |
-| `elrond`     | `colors/elrond.vim`     | A dark Vimscript port based on `elflord`, maintained by Adrian Perez.                                                                    |
-| `hollow`     | `colors/hollow.lua`     | A hollowed-out port of the `quiet` scheme: pale gray text on pure black, one blue accent for status signals. Requires `'termguicolors'`. |
-| `insanity`   | `colors/insanity.lua`   | For those who are insane.                                                                                                                |
-| `parchment`  | `colors/parchment.lua`  | A tribute to the classic Vim schemes (desert, zenburn, elflord): warm parchment text on black, khaki statements, salmon strings.         |
-| `plain`      | `colors/plain.vim`      | The default. The Vim default scheme, as Vim ships it.                                                                                    |
-| `solarized`  | `colors/solarized.lua`  | Solarized light for Neovim, based on Ethan Schoonover's palette.                                                                         |
+| Scheme      | File                   | Character                                                                                                                               |
+| ----------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `alabaster` | `colors/alabaster.lua` | A port of the Alabaster scheme by mcncl: light background, dark text. Requires `'termguicolors'`.                                       |
+| `beast`     | `colors/beast.lua`     | Dark-only: code reads as plain text, and only strings, numbers and comments carry a hue.                                                |
+| `darcula`   | `colors/darcula.vim`   | A Vimscript port of the Darcula palette: warm grays on a dark background, orange and blue accents.                                      |
+| `hollow`    | `colors/hollow.lua`    | A hollowed-out variant of the Quiet scheme by Maxence Weynans: pale gray text on pure black, one blue accent for status signals.        |
+| `insanity`  | `colors/insanity.lua`  | For those who are insane: black background, gray text, green strings and cyan keywords.                                                 |
+| `plain`     | `colors/plain.vim`     | The Vim default scheme, as Vim ships it.                                                                                                |
+| `solarized` | `colors/solarized.lua` | Solarized light, based on Ethan Schoonover's palette.                                                                                   |
 
-Activate one for the session with `:colorscheme <name>`. To make it the default, change the final `vim.cmd.colorscheme("plain")` in `init.lua`; that is the only place the default is named.
+Activate one for the session with `:colorscheme <name>`. The custom schemes are self-contained; the external ones need their plugin installed through `config/pack.lua`.
 
 ## The shared library
 
@@ -96,9 +97,9 @@ A scheme is done when:
 
 ## Files
 
-- [`colors/`](../colors/) — one scheme per file
+- [`colors/`](../colors/) — one custom scheme per file
 - [`lua/lib/colors.lua`](../lua/lib/colors.lua) — shared color machinery
-- [`init.lua`](../init.lua) — the default scheme
+- [`lua/plugins/colorschemes.lua`](../lua/plugins/colorschemes.lua) — the external theme adapter
 
 ## See also
 
