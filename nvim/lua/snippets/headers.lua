@@ -1,4 +1,4 @@
--- lua/lib/headers.lua
+-- lua/snippets/headers.lua
 
 -- Comment and file-header machinery for the snippets, with comment styles per
 -- filetype, shebangs, filename helpers, the `H.*` field constructors and the
