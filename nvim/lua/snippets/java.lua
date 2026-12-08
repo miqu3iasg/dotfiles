@@ -17,7 +17,7 @@ local f = ls.function_node
 local d = ls.dynamic_node
 local c = ls.choice_node
 local fmta = require("luasnip.extras.fmt").fmta
-local h = require("lib.headers")
+local h = require("snippets.headers")
 local build_header = h.build_header
 local headers = h.headers
 
