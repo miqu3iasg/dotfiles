@@ -5,12 +5,10 @@
 
 vim.b.no_trim_whitespace = true
 
-local map = function(lhs, rhs, desc)
-	vim.keymap.set("n", lhs, rhs, { buffer = true, desc = desc })
-end
+local map = require("lib.keys").bmap
 
 -- Open the file in VisiData for heavy exploration (sort, filter, pivot).
-map("<leader>cd", function()
+map("n", "<leader>cd", function()
 	vim.cmd("split | terminal vd " .. vim.fn.shellescape(vim.fn.expand("%:p")))
 	vim.cmd("startinsert")
 end, "CSV: open in visidata")
