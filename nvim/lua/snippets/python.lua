@@ -1,7 +1,7 @@
 -- lua/snippets/python.lua
 
 -- Python snippets for practice problem scaffolding and Google-style
--- docstrings with Args, Returns, Yields and Raises sections.
+-- docstrings with Args, Returns, Yields, Raises and References sections.
 --
 -- See: doc/snippets.md
 -- See: https://peps.python.org/pep-0257/
@@ -28,21 +28,20 @@ return {
 		i(4, "# TODO: implement"),
 		t({ "", "", "", 'if __name__ == "__main__":', "    sol = Solution()" }),
 		t({ "", "    print(sol." }),
-		f(function(args)
-			return args[1][1]
-		end, { 1 }),
+		f(function(args) return args[1][1] end, { 1 }),
 		t("("),
 		i(5, "args"),
 		t("))"),
 		i(0),
 	}),
 
-	-- Google-style docstring with argument, return, and raises sections.
-	-- Remove unused parameter lines or the Returns/Raises sections as needed.
+	-- Google-style docstring with argument, return, raises, and references
+	-- sections. Remove unused parameter lines, the "See [1]" line, or the
+	-- Returns/Raises/References sections as needed.
 	s("doc", {
 		t('"""'),
 		i(1, "Short description."),
-		t({ "", "", "Args:", "    " }),
+		t({ "", "", "See [1] for more details.", "", "Args:", "    " }),
 		i(2, "param"),
 		t(": "),
 		i(3, "Description."),
@@ -56,6 +55,8 @@ return {
 		i(7, "ValueError"),
 		t(": "),
 		i(8, "When it is raised."),
+		t({ "", "", "References:", "    [1]: " }),
+		i(9, "https://example.com"),
 		t({ "", '"""', "" }),
 		i(0),
 	}),
@@ -64,10 +65,12 @@ return {
 	s("docv", {
 		t('"""'),
 		i(1, "Short description."),
-		t({ "", "", "Args:", "    " }),
+		t({ "", "", "See [1] for more details.", "", "Args:", "    " }),
 		i(2, "param"),
 		t(": "),
 		i(3, "Description."),
+		t({ "", "", "References:", "    [1]: " }),
+		i(4, "https://example.com"),
 		t({ "", '"""', "" }),
 		i(0),
 	}),
@@ -77,7 +80,7 @@ return {
 	s("docy", {
 		t('"""'),
 		i(1, "Short description."),
-		t({ "", "", "Args:", "    " }),
+		t({ "", "", "See [1] for more details.", "", "Args:", "    " }),
 		i(2, "param"),
 		t(": "),
 		i(3, "Description."),
@@ -87,6 +90,8 @@ return {
 		i(5, "ValueError"),
 		t(": "),
 		i(6, "When it is raised."),
+		t({ "", "", "References:", "    [1]: " }),
+		i(7, "https://example.com"),
 		t({ "", '"""', "" }),
 		i(0),
 	}),
@@ -97,8 +102,10 @@ return {
 	s("docr", {
 		t('"""'),
 		i(1, "Short description."),
-		t({ "", "", "Returns:", "    " }),
+		t({ "", "", "See [1] for more details.", "", "Returns:", "    " }),
 		i(2, "Description."),
+		t({ "", "", "References:", "    [1]: " }),
+		i(3, "https://example.com"),
 		t({ "", '"""', "" }),
 		i(0),
 	}),
@@ -108,10 +115,12 @@ return {
 	s("docc", {
 		t('"""'),
 		i(1, "Class description."),
-		t({ "", "", "Attributes:", "    " }),
+		t({ "", "", "See [1] for more details.", "", "Attributes:", "    " }),
 		i(2, "attr"),
 		t(": "),
 		i(3, "Description."),
+		t({ "", "", "References:", "    [1]: " }),
+		i(4, "https://example.com"),
 		t({ "", '"""', "" }),
 		i(0),
 	}),
@@ -124,8 +133,10 @@ return {
 		i(1, "Short description."),
 		t({ "", "", "" }),
 		i(2, "Longer description."),
-		t({ "", "", "Typical usage example:", "", "    " }),
+		t({ "", "", "See [1] for more details.", "", "Typical usage example:", "", "    " }),
 		i(3, "result = function(args)"),
+		t({ "", "", "References:", "    [1]: " }),
+		i(4, "https://example.com"),
 		t({ "", '"""', "" }),
 		i(0),
 	}),
