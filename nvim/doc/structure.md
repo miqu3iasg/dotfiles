@@ -5,11 +5,13 @@ The folder structure and the layer contract of this Neovim configuration
 ## Synopsis
 
 - `doc/structure.md` — this page
-- `doc/reading.md` — how to read the doc pages
+- `doc/documentation.md` — the standard these pages follow
 
 ## Description
 
 Every kind of knowledge has exactly one home: editor behavior at startup, plugin adapters, whole features, shared helpers, language servers, snippets, filetype options and documentation each get a folder of their own. A contributor should be able to guess where a change goes from the change alone, without reading the code first.
+
+The design stance is simple. Use a plugin when the work is peripheral or industrial (parsers, finders, formatters, servers); write a module when the work is the shape of the workflow (sessions, compile, notes, export paths). Prefer what Neovim ships over a wrapper, and add a dependency only when it earns its startup cost.
 
 ## The tree
 
@@ -22,6 +24,7 @@ nvim-pack-lock.json          revision lock written by vim.pack
 .stylua.toml                 formatting rules for the config itself
 
 colors/                      colorschemes, one file per scheme
+pandoc/                      Pandoc defaults, metadata, profiles and filters
 after/
   ftplugin/                  buffer-local options per filetype
   queries/                   Tree-sitter query overrides
@@ -31,12 +34,13 @@ lua/
   plugins/                   one adapter per third-party plugin suite
   modules/                   whole features written for this config
   lib/                       shared helpers and domain logic
+    paths.lua                the personal directory table
   language/                  the native LSP stack
     servers/                 one module per server
   snippets/                  LuaSnip snippets, one file per filetype
-  pandoc/                    Pandoc defaults, metadata, profiles and filters
 spell/                       custom spell files
 doc/                         these pages
+tests/                       the headless checks
 ```
 
 ## Top-level folders
@@ -44,6 +48,10 @@ doc/                         these pages
 ### `colors/`
 
 Colorschemes load by name through `vim.cmd.colorscheme`, so they live in the conventional runtimepath folder, outside `lua/`. The scheme name is the file name, and a Lua scheme builds on `lua/lib/colors.lua`. The available schemes and the library contract are in [colorschemes](./colorschemes.md).
+
+### `pandoc/`
+
+The export pipeline as data: `defaults.yaml` (the writer pipeline), `metadata.yaml` (default appearance), `profiles/` (per-document styles such as `abnt.yaml`) and `filters/` (wikilinks and the metadata block). `lua/modules/pandoc.lua` orchestrates them and holds no document logic. See [pandoc](./pandoc.md).
 
 ### `after/`
 
@@ -59,11 +67,10 @@ Editor behavior loaded once at startup:
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | `options.lua`      | Global options and the session options contract.                                                                               |
 | `autocmds.lua`     | Global autocmds, grouped per concern.                                                                                          |
-| `filetypes.lua`    | Filetype detection the runtime misses.                                                                                         |
 | `commands.lua`     | Global user commands.                                                                                                          |
 | `health.lua`       | The `:checkhealth config` report.                                                                                              |
 | `keymaps/init.lua` | The leaders and the keymap module order.                                                                                       |
-| `keymaps/*.lua`    | One theme per file: windows, command mode, search, quickfix, editing, buffers, terminal, files, misc, marks, inserts and pack. |
+| `keymaps/*.lua`    | One theme per file: windows, command mode, search, quickfix, editing, buffers, files, misc, marks, inserts and pack.            |
 
 Files here run once, in the order fixed by `init.lua`, and are not required by anything else. The details are in [config](./config.md).
 
@@ -73,11 +80,11 @@ One adapter per plugin suite, never more. The adapter owns the plugin's setup, t
 
 ### `lua/modules/`
 
-Whole features written for this config, each with its own state and, when it registers anything, a `setup()`. The current modules are statusline, sessions, compile, pandoc, notes, window zoom, Fugitive view closing and Markdown lists. See [modules](./modules.md).
+Whole features written for this config, each with its own state and, when it registers anything, a `setup()`. The current modules are statusline, sessions, compile, pandoc, notes and Fugitive view closing. See [modules](./modules.md).
 
 ### `lua/lib/`
 
-Everything that exists to be required by another file: buffer helpers, the big-file detector, the lazy loader, the autoformat state, export paths, color math, header machinery, search actions and OS detection. The criterion is binary: a file that registers a command, an autocmd or a keymap is a module, anything else is a lib. `lib/lazy.lua` is the single documented exception, because its one autocmd is its whole job. See [lib](./lib.md).
+Everything that exists to be required by another file: buffer helpers, the big-file detector, the lazy loader, the autoformat state, export paths, the personal directory table, color math, Markdown list editing, search actions and substitution helpers. The criterion is binary: a file that registers a command, an autocmd or a keymap is a module, anything else is a lib. `lib/lazy.lua` is the single documented exception, because its one autocmd is its whole job. See [lib](./lib.md).
 
 ### `lua/language/`
 
@@ -92,27 +99,26 @@ It loads as a plugin module, between completion and fzf. See [language](./langua
 
 ### `lua/snippets/`
 
-LuaSnip snippets, one file per filetype, loaded lazily on the first buffer of the filetype. `common.lua` holds the file headers and the filetype-adaptive helpers; the comment and header machinery lives in `lib/headers.lua`. The standard is [snippets](./snippets.md).
-
-### `lua/pandoc/`
-
-The export pipeline as data: `defaults.yaml` (the writer pipeline), `metadata.yaml` (default appearance), `profiles/` (per-document styles such as `abnt.yaml`) and `filters/` (wikilinks and the metadata block). `lua/modules/pandoc.lua` orchestrates them and holds no document logic. See [pandoc](./pandoc.md).
+LuaSnip snippets, one file per filetype, loaded lazily on the first buffer of the filetype. `common.lua` holds the file headers and the filetype-adaptive helpers; the comment and header machinery lives in `snippets/headers.lua`. The standard is [snippets](./snippets.md).
 
 ### `spell/`
 
 Custom spell dictionaries loaded by Neovim's spelling machinery. The repository ships `en.utf-8.add` and its compiled `.spl`.
 
+### `tests/`
+
+Framework-free checks run with `nvim -l tests/run.lua` from the repository root. See [development](./development.md).
+
 ### `doc/`
 
-These pages. The entry point is [kickstart](./kickstart.md); the reading instructions are [reading](./reading.md); the standard they follow is [documentation](./documentation.md).
+These pages. The entry point is the [README](../README.md); the standard they follow is [documentation](./documentation.md).
 
 The current inventory:
 
 | Page                 | Subject                                                   |
 | -------------------- | --------------------------------------------------------- |
-| `kickstart.md`       | Overview, startup, requirements and the map of the pages. |
 | `structure.md`       | This page: the tree and the layer contract.               |
-| `config.md`          | Options, autocmds, filetypes, commands and health.        |
+| `config.md`          | Options, autocmds, commands and health.                   |
 | `plugins.md`         | Plugin set, adapters and lazy loading.                    |
 | `language.md`        | The LSP stack and every server.                           |
 | `modules.md`         | The feature layer.                                        |
@@ -120,12 +126,10 @@ The current inventory:
 | `notes.md`           | The note vault workflow.                                  |
 | `pandoc.md`          | The Markdown export pipeline.                             |
 | `colorschemes.md`    | The themes and the color library.                         |
-| `philosophy.md`      | Why the config builds features from scratch.              |
 | `documentation.md`   | The documentation standard.                               |
 | `development.md`     | Recipes for extending the config.                         |
 | `snippets.md`        | The snippet and file-header standard.                     |
 | `troubleshooting.md` | Diagnosis order for common failures.                      |
-| `reading.md`         | How to read the pages.                                    |
 
 ## The lua layers
 
@@ -175,7 +179,7 @@ Adding a feature is a local operation: one file, plus at most one entry elsewher
 - Language server: one module in `language/servers/`, one name in the `modules` list.
 - Snippet: one file in `lua/snippets/`, registered in `lua/plugins/completions.lua` when it is a new filetype.
 - Colorscheme: one file in `colors/`.
-- Doc page: one file in `doc/`, plus an entry in this inventory and in the kickstart map if it is a new subject.
+- Doc page: one file in `doc/`, plus an entry in this inventory.
 
 Removal is the same list backwards. An eager plugin goes away with its adapter, its `pack.lua` entry and its `plugins/init.lua` entry; a lazy plugin vanishes with its adapter alone. A module goes away when its `setup()` call and its callers go; a lib disappears when its last require does. Dead `See:` references are part of the removal.
 
@@ -188,12 +192,11 @@ Removal is the same list backwards. An eager plugin goes away with its adapter, 
 - [`lua/lib/`](../lua/lib/) — helpers
 - [`lua/language/`](../lua/language/) — the LSP stack
 - [`lua/snippets/`](../lua/snippets/) — snippets
-- [`lua/pandoc/`](../lua/pandoc/) — the export pipeline
+- [`pandoc/`](../pandoc/) — the export pipeline
 - [`after/`](../after/) — filetype and query overrides
 
 ## See also
 
-- [kickstart](./kickstart.md)
 - [config](./config.md)
 - [plugins](./plugins.md)
 - [language](./language.md)
