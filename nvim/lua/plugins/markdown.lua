@@ -6,12 +6,10 @@
 -- The vault is `$NOTES_DIR`, or `~/dev/notes` when unset, and must exist.
 --
 -- :MasonInstall marksman
--- :packadd markdown-preview.nvim
 --
 -- See: lua/modules/notes.lua
 -- See: after/ftplugin/markdown.lua
 -- See: ~/.local/bin/nt
--- See: https://github.com/iamcco/markdown-preview.nvim
 
 local notes = require("modules.notes")
 
