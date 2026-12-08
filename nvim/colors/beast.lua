@@ -37,6 +37,9 @@ local base = {
 	string_dim = "#71815F", -- 5.0 to 1, just below comments
 	constant = "#AD8FC0",
 
+	orange = "#D9915A", -- 8.2 to 1, current line number
+	orange_dim = "#A8703C", -- 5.0 to 1, just below comments
+
 	white = "#FFFFFF",
 	blue = "#7C9DCA",
 	blue_bright = "#A2BEE5",
@@ -99,8 +102,8 @@ local p = {
 	visual = base.selected,
 	whitespace = base.hover,
 	split = base.faint,
-	line_nr = base.string_dim,
-	line_nr_current = base.string,
+	line_nr = base.orange_dim,
+	line_nr_current = base.orange,
 	executable = base.green,
 
 	-- Amber and blue are luminance-matched; selection stays gray so it never reads as a match.
