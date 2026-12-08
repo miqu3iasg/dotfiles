@@ -12,7 +12,7 @@
 -- $ R -e 'install.packages("styler")'
 --
 -- See: lua/lib/autoformat.lua
--- See: lua/modules/markdown_lists.lua
+-- See: lua/lib/markdown_lists.lua
 -- See: https://github.com/stevearc/conform.nvim
 
 local autoformat = require("lib.autoformat")
