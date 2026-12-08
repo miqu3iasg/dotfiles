@@ -1,6 +1,6 @@
 -- lua/plugins/completions.lua
 
--- Native LSP completion with LuaSnip for snippets, no completion plugin.
+-- Native completion with LuaSnip for snippets, no completion plugin.
 --
 -- Tree-sitter CLI and system dependencies come from pacman, parsers from Neovim.
 --
@@ -8,29 +8,18 @@
 -- :TSInstall c java python lua scheme racket sql markdown javascript typescript
 -- :TSInstall html css json jsonc yaml toml bash
 --
+-- See: lua/config/options.lua
 -- See: lua/language/init.lua
+-- See: :help ins-completion
 -- See: :help vim.lsp.completion
 -- See: https://github.com/L3MON4D3/LuaSnip
 
 local keys = require("lib.keys")
+
+---@module "luasnip"
 local luasnip = require("luasnip")
 
--- The automatic popup only follows these; other filetypes complete on request.
----@type table<string, boolean>
-local TRIGGER_FILETYPES = {
-	javascript = true,
-	javascriptreact = true,
-	typescript = true,
-	typescriptreact = true,
-	html = true,
-	htmlangular = true,
-	css = true,
-	scss = true,
-	json = true,
-	jsonc = true,
-	yaml = true,
-	toml = true,
-}
+---@alias Direction 1|-1 Forward (1) or backward (-1).
 
 -- Filetypes that also get `snippets/common.lua`.
 ---@type table<string, boolean>
@@ -62,26 +51,6 @@ local aliases = {
 	plsql = "sql",
 }
 
--- Enable native LSP completion on every attach. The automatic popup follows
--- `TRIGGER_FILETYPES`; filetypes not in that list only complete on request.
--- Markdown stays out of the list, so note-link completion comes from
--- Obsidian's LSP only.
-vim.api.nvim_create_autocmd("LspAttach", {
-	group = vim.api.nvim_create_augroup("NativeLspCompletion", { clear = true }),
-	callback = function(ev)
-		local client = vim.lsp.get_client_by_id(ev.data.client_id)
-		if not client or not client:supports_method("textDocument/completion", ev.buf) then
-			return
-		end
-		if vim.b[ev.buf].completion == false or require("lib.bigfile").is_big(ev.buf) then
-			return
-		end
-		vim.lsp.completion.enable(true, client.id, ev.buf, {
-			autotrigger = TRIGGER_FILETYPES[vim.bo[ev.buf].filetype] == true,
-		})
-	end,
-})
-
 luasnip.setup({
 	enable_autosnippets = true,
 	store_selection_keys = "<leader>s",
@@ -90,7 +59,6 @@ luasnip.setup({
 	delete_check_events = "TextChanged",
 })
 
--- The snippets themselves load lazily below; only the inheritance is set here.
 for ft in pairs(common_filetypes) do
 	luasnip.filetype_extend(ft, { "common" })
 end
@@ -99,87 +67,125 @@ for ft, base in pairs(aliases) do
 	luasnip.filetype_extend(ft, { base })
 end
 
--- Each snippet module is required only once.
----@type table<string, boolean>
-local loaded = {}
-
----Require `snippets/<name>.lua` and register its snippets, reporting failures
----instead of raising. Names without a file are ignored.
----@param name string Filetype after alias resolution, or `common`.
-local function load(name)
-	if loaded[name] then
-		return
-	end
-
-	if not vim.api.nvim_get_runtime_file("lua/snippets/" .. name .. ".lua", false)[1] then
-		return
-	end
-
-	loaded[name] = true
-	local module = "snippets." .. name
-	local ok, snippets = pcall(require, module)
-	if ok then
-		luasnip.add_snippets(name, snippets)
-	else
-		vim.notify(("Failed to load snippets '%s': %s"):format(module, snippets), vim.log.levels.ERROR)
-	end
-end
-
----Load the snippets of a filetype, resolving aliases and adding `common`.
----@param ft string
-local function load_snippets(ft)
-	load(aliases[ft] or ft)
-	if common_filetypes[ft] then
-		load("common")
-	end
-end
-
-vim.api.nvim_create_autocmd("FileType", {
-	group = vim.api.nvim_create_augroup("LazySnippets", { clear = true }),
-	callback = function(args) load_snippets(args.match) end,
+-- Each file in `lua/snippets/` is named after a filetype (`common.lua` holds the
+-- shared ones) and is loaded the first time that filetype is used. Check what is
+-- available for the current buffer with `:LuaSnipListAvailable`.
+require("luasnip.loaders.from_lua").lazy_load({
+	paths = { vim.fn.stdpath("config") .. "/lua/snippets" },
 })
 
--- Buffers opened before this file ran missed their FileType event.
-for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-	if vim.api.nvim_buf_is_loaded(buf) then
-		load_snippets(vim.bo[buf].filetype)
-	end
-end
+---Whether native LSP completion may be enabled for a buffer.
+---Disabled per buffer with `vim.b.completion = false`, and on big files.
+---@param buf integer
+---@return boolean
+local function completion_allowed(buf) return vim.b[buf].completion ~= false and not require("lib.bigfile").is_big(buf) end
 
+-- Registers the client as a completion source, only on request. `autotrigger`
+-- stays off so nothing pops up while typing.
+vim.api.nvim_create_autocmd("LspAttach", {
+	group = vim.api.nvim_create_augroup("NativeLspCompletion", { clear = true }),
+	callback = function(ev)
+		local client = vim.lsp.get_client_by_id(ev.data.client_id)
+		if client and client:supports_method("textDocument/completion", ev.buf) and completion_allowed(ev.buf) then
+			vim.lsp.completion.enable(true, client.id, ev.buf, { autotrigger = false })
+		end
+	end,
+})
+
+---@alias CompleteoptPreset "menu"|"inline"
+
+---@class CompleteoptPresets
+---@field default string Global value at startup. Restored after every override.
+---@field menu string Always shows the menu, even for a single item.
+---@field inline string No menu: the first match is inserted in place.
+
+---@type CompleteoptPresets
+local COMPLETEOPT = {
+	default = vim.o.completeopt,
+	menu = "menuone,noselect,fuzzy",
+	inline = "fuzzy",
+}
+
+-- A single permanent autocmd, instead of one created per keypress.
+vim.api.nvim_create_autocmd({ "CompleteDone", "InsertLeave" }, {
+	group = vim.api.nvim_create_augroup("CompleteoptRestore", { clear = true }),
+	desc = "Restore the global completeopt after a temporary override",
+	callback = function() vim.o.completeopt = COMPLETEOPT.default end,
+})
+
+---Prefix keys with a `completeopt` override for the completion they start.
+---
+---The override is part of the key sequence, so it runs in order with the
+---other keys. Setting it while the mapping is evaluated would be undone by the
+---`CompleteDone` of a preceding `<C-e>`.
+---@param preset CompleteoptPreset
+---@param rhs string Keys that start the completion.
+---@return string keys
+local function with_completeopt(preset, rhs) return ("<Cmd>set completeopt=%s<CR>%s"):format(COMPLETEOPT[preset], rhs) end
+
+---Whether the completion menu is visible.
+---@return boolean
 local function pum() return vim.fn.pumvisible() == 1 end
 
----Open the completion menu using LSP completion when a client supports it,
----keyword completion as a fallback. Returns the keys for the expr mapping.
----@param dir integer 1 for the next item, -1 for the previous one.
----@return string
-local function open_menu(dir)
-	if vim.lsp.get_clients({ bufnr = 0, method = "textDocument/completion" })[1] then
-		vim.lsp.completion.get()
-		return ""
-	end
-	return dir == 1 and "<C-n>" or "<C-p>" -- Builtin keyword completion.
+---Whether a completion is running, with or without a menu.
+---@return boolean
+local function completing() return pum() or vim.fn.complete_info({ "mode" }).mode ~= "" end
+
+---Whether a menu item is selected. With `noselect` none is, until the user moves.
+---@return boolean
+local function item_selected() return vim.fn.complete_info({ "selected" }).selected ~= -1 end
+
+---Whether the character before the cursor belongs to a word, per 'iskeyword'.
+---@return boolean
+local function has_word_before()
+	local col = vim.api.nvim_win_get_cursor(0)[2]
+	return vim.fn.match(vim.api.nvim_get_current_line():sub(1, col), [[\k$]]) ~= -1
 end
 
--- The check runs on every press, so a buffer without an attached client falls
--- back to keyword completion. With the menu open the key accepts the item.
-keys.map("i", "<C-y>", function()
-	if pum() then
-		return "<C-y>" -- Returned keys are not remapped, so this is the builtin.
-	end
-	return open_menu(1)
-end, "LSP completion, buffer words as fallback", { expr = true })
+---Whether a client attached to the current buffer can provide completion.
+---@return boolean
+local function has_lsp_completion() return vim.lsp.get_clients({ bufnr = 0, method = "textDocument/completion" })[1] ~= nil end
 
-keys.map(
-	"i",
-	"<CR>",
-	function() return pum() and "<C-y>" or "<CR>" end,
-	"Accept completion or newline",
-	{ expr = true }
-)
+-- Calling these from an expr mapping would run under `textlock`, so they are
+-- fed as commands.
+local SNIPPET_EXPAND_OR_JUMP = "<Cmd>lua require('luasnip').expand_or_jump()<CR>"
+local SNIPPET_JUMP_PREV = "<Cmd>lua require('luasnip').jump(-1)<CR>"
 
----Build a keymap callback that moves the selection or the snippet choice,
----scheduling the choice change to avoid a re-entrant jump out of the mapping.
----@param dir integer 1 for the next item, -1 for the previous one.
+---Keys that move to the next or previous candidate of the running completion.
+---
+---Without a menu the completion is the inline one, which searches backward, so
+---`<C-p>` is the next candidate there.
+---@param dir Direction
+---@return string keys
+local function cycle(dir)
+	local down = (dir == 1) == pum()
+	return down and "<C-n>" or "<C-p>"
+end
+
+---Keys that open the menu with LSP items, or buffer words without a client.
+---@param dir Direction Picks the keyword search direction in the fallback.
+---@return string keys
+local function open_menu(dir)
+	local rhs = has_lsp_completion() and "<Cmd>lua vim.lsp.completion.get()<CR>" or (dir == 1 and "<C-n>" or "<C-p>")
+	return with_completeopt("menu", rhs)
+end
+
+---Keys that complete the word before the cursor in place, without a menu.
+---@return string keys
+local function complete_inline() return with_completeopt("inline", "<C-p>") end
+
+---Map an `expr` keymap. The callback returns the keys to feed and runs under
+---`textlock`: it must not change the buffer, so defer that with `vim.schedule`.
+---@param mode string|string[]
+---@param lhs string
+---@param callback fun(): string
+---@param desc string
+local function map_expr(mode, lhs, callback, desc) keys.map(mode, lhs, callback, desc, { expr = true }) end
+
+---Build a callback that moves the snippet choice when one is active, the
+---completion selection when one is running, and opens the menu otherwise. The
+---choice change is scheduled to avoid a re-entrant jump out of the mapping.
+---@param dir Direction
 ---@return fun(): string
 local function select_item(dir)
 	return function()
@@ -187,34 +193,64 @@ local function select_item(dir)
 			vim.schedule(function() luasnip.change_choice(dir) end)
 			return ""
 		end
-		if pum() then
-			return dir == 1 and "<C-n>" or "<C-p>"
-		end
-		return open_menu(dir)
+		return completing() and cycle(dir) or open_menu(dir)
 	end
 end
 
-keys.map("i", "<C-n>", select_item(1), "Next completion item / cycle snippet choice / open menu", { expr = true })
-keys.map("i", "<C-p>", select_item(-1), "Prev completion item / cycle snippet choice / open menu", { expr = true })
+-- With the menu open the key accepts the item. Otherwise it opens the menu,
+-- after undoing a word that <Tab> inserted, so the search starts from what was
+-- typed.
+map_expr("i", "<C-y>", function()
+	if pum() then
+		return "<C-y>" -- Returned keys are not remapped, so this is the builtin.
+	end
+	return (completing() and "<C-e>" or "") .. open_menu(1)
+end, "Accept item, or open the menu with LSP items (buffer words as fallback)")
 
--- A single expr mapping, so the checks run in order and fall through. An
--- active placeholder wins over the completion menu, or Tab never leaves it.
-keys.map({ "i", "s" }, "<Tab>", function()
+-- A selected item is accepted. With none selected the key is a plain newline,
+-- so the menu never swallows it.
+map_expr("i", "<CR>", function() return pum() and item_selected() and "<C-y>" or "<CR>" end, "Accept the selected item or insert a newline")
+
+map_expr("i", "<C-n>", select_item(1), "Next item / snippet choice / open menu")
+map_expr("i", "<C-p>", select_item(-1), "Previous item / snippet choice / open menu")
+
+map_expr("i", "<C-j>", function()
+	if pum() then
+		return cycle(1)
+	end
+	vim.schedule(vim.lsp.buf.signature_help)
+	return ""
+end, "Next item / signature help")
+
+map_expr("i", "<C-k>", function() return pum() and cycle(-1) or "<C-k>" end, "Previous item / digraph")
+
+-- A single mapping, so the checks run in order and fall through. A running
+-- completion wins over snippets, so repeated presses keep cycling.
+map_expr({ "i", "s" }, "<Tab>", function()
+	if completing() then
+		return cycle(1)
+	end
 	if luasnip.expand_or_locally_jumpable() then
-		return "<cmd>lua require('luasnip').expand_or_jump()<cr>"
+		return SNIPPET_EXPAND_OR_JUMP
 	end
-	return pum() and "<C-n>" or "<Tab>"
-end, "Expand snippet, next placeholder or next completion item", { expr = true })
+	if vim.fn.mode() == "i" and has_word_before() then
+		return complete_inline()
+	end
+	return "<Tab>"
+end, "Next candidate, snippet jump or complete the word in place")
 
-keys.map({ "i", "s" }, "<S-Tab>", function()
-	if luasnip.locally_jumpable(-1) then
-		return "<cmd>lua require('luasnip').jump(-1)<cr>"
+map_expr({ "i", "s" }, "<S-Tab>", function()
+	if completing() then
+		return cycle(-1)
 	end
-	return pum() and "<C-p>" or "<C-d>" -- Native dedent.
-end, "Previous placeholder, prev completion item or dedent", { expr = true })
+	if luasnip.locally_jumpable(-1) then
+		return SNIPPET_JUMP_PREV
+	end
+	return "<C-d>" -- Native dedent.
+end, "Previous candidate, previous placeholder or dedent")
 
 keys.map("i", "<C-q>", function()
 	if luasnip.in_snippet() then
 		luasnip.unlink_current()
 	end
-end, "Unlink active snippet")
+end, "Unlink the active snippet")
