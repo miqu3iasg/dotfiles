@@ -1,12 +1,3 @@
 -- after/ftplugin/fugitive.lua
 
-local function map(lhs, rhs, desc, remap)
-	vim.keymap.set("n", lhs, rhs, {
-		buffer = true,
-		silent = true,
-		remap = remap or false,
-		desc = desc,
-	})
-end
-
-map("q", "gq", "Close status window", true)
+require("lib.keys").bmap("n", "q", "gq", "Close status window", { remap = true })
