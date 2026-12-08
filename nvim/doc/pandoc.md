@@ -5,10 +5,10 @@ Markdown export to PDF, EPUB, DOCX and HTML through Pandoc
 ## Synopsis
 
 - `lua/modules/pandoc.lua` — the export module
-- `lua/pandoc/defaults.yaml` — the conversion pipeline
-- `lua/pandoc/metadata.yaml` — the default appearance
-- `lua/pandoc/profiles/` — per-document metadata layers
-- `lua/pandoc/filters/` — the Lua filters
+- `pandoc/defaults.yaml` — the conversion pipeline
+- `pandoc/metadata.yaml` — the default appearance
+- `pandoc/profiles/` — per-document metadata layers
+- `pandoc/filters/` — the Lua filters
 - `lua/lib/exports.lua` — where the result is written
 - `doc/pandoc.md` — this page
 
@@ -16,7 +16,7 @@ Markdown export to PDF, EPUB, DOCX and HTML through Pandoc
 
 `modules/pandoc.lua` exports the current Markdown buffer by running Pandoc asynchronously, so the editor never blocks. The buffer is piped through stdin, which means unsaved changes are exported too. Success is silent: only Pandoc errors and warnings reach the user. The result is written under the project's `exports/` folder and opened in an external viewer.
 
-The module owns the process, the output path and the preview lifecycle. The conversion itself is described by data in `lua/pandoc/`: defaults, metadata, profiles and filters. To change how every document is produced, edit those files; to change a single note, edit its front matter.
+The module owns the process, the output path and the preview lifecycle. The conversion itself is described by data in `pandoc/`: defaults, metadata, profiles and filters. To change how every document is produced, edit those files; to change a single note, edit its front matter.
 
 The commands are buffer-local to Markdown buffers and are created by `M.setup()` from `after/ftplugin/markdown.lua`. As the documentation standard prescribes, this page documents the commands and the behavior, not the keys that call them.
 
@@ -24,10 +24,10 @@ The commands are buffer-local to Markdown buffers and are created by `M.setup()`
 
 Every export builds the same command, in a fixed order. Pandoc applies options as they appear, so later options win:
 
-1. `pandoc -o <output> -d lua/pandoc/defaults.yaml` — the pipeline itself, always loaded.
+1. `pandoc -o <output> -d pandoc/defaults.yaml` — the pipeline itself, always loaded.
 2. `-d <project>/defaults.yaml` — an optional defaults file in the note's folder or the nearest parent, found upward and stopping at `$HOME`. It is skipped when it is the global file. Relative paths inside it resolve from the note's directory, because the process runs with that directory as its working directory.
-3. `--metadata-file=lua/pandoc/metadata.yaml` — the default appearance, passed as metadata rather than options.
-4. `--metadata-file=lua/pandoc/profiles/<name>.yaml` — optional, when a profile is requested.
+3. `--metadata-file=pandoc/metadata.yaml` — the default appearance, passed as metadata rather than options.
+4. `--metadata-file=pandoc/profiles/<name>.yaml` — optional, when a profile is requested.
 5. `--lua-filter=wikilinks.lua` then `--lua-filter=metadata-block.lua` — in that order, so links inside metadata values are already plain text when the metadata block is built.
 6. `--resource-path=<note dir>:<attachments dirs>` — the note's folder and every `attachments/` folder between the note and `$HOME`.
 7. `--metadata=file_name:<name>` — the note's file name, injected on the command line because the document arrives through stdin. Command-line metadata beats the note's front matter, so the real file name always wins over a stale `file_name` field.
@@ -86,7 +86,7 @@ Both commands are buffer-local and available only in Markdown buffers.
 
 | Command                          | Behavior                                                                                                                                    |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `:Pandoc [fmt] [profile]`        | Export the buffer and open the result. `fmt` is `pdf` (default), `epub`, `docx` or `html`; `profile` is a name from `lua/pandoc/profiles/`. |
+| `:Pandoc [fmt] [profile]`        | Export the buffer and open the result. `fmt` is `pdf` (default), `epub`, `docx` or `html`; `profile` is a name from `pandoc/profiles/`. |
 | `:PandocPreview [fmt] [profile]` | Export, open, and rebuild on every save until toggled off.                                                                                  |
 
 The format argument becomes the output extension and selects the viewer: zathura for PDF and EPUB, `xdg-open` for DOCX and HTML. An unknown profile is rejected with an error before Pandoc runs. The arguments are completed, formats first and profiles second.
@@ -124,10 +124,10 @@ sudo pacman -S texlive-xetex texlive-latex texlive-latexextra \
 
 - [`lua/modules/pandoc.lua`](../lua/modules/pandoc.lua) — the export module and its requirements
 - [`lua/lib/exports.lua`](../lua/lib/exports.lua) — output roots and paths
-- [`lua/pandoc/defaults.yaml`](../lua/pandoc/defaults.yaml) — the pipeline
-- [`lua/pandoc/metadata.yaml`](../lua/pandoc/metadata.yaml) — the default appearance
-- [`lua/pandoc/profiles/`](../lua/pandoc/profiles/) — the profiles
-- [`lua/pandoc/filters/`](../lua/pandoc/filters/) — the Lua filters
+- [`pandoc/defaults.yaml`](../pandoc/defaults.yaml) — the pipeline
+- [`pandoc/metadata.yaml`](../pandoc/metadata.yaml) — the default appearance
+- [`pandoc/profiles/`](../pandoc/profiles/) — the profiles
+- [`pandoc/filters/`](../pandoc/filters/) — the Lua filters
 - [`after/ftplugin/markdown.lua`](../after/ftplugin/markdown.lua) — the Markdown buffer setup that calls the module
 
 ## See also
@@ -135,7 +135,6 @@ sudo pacman -S texlive-xetex texlive-latex texlive-latexextra \
 - [notes](./notes.md) — the vault the Markdown notes live in
 - [modules](./modules.md) — the feature layer
 - [lib](./lib.md) — the export path rules
-- [kickstart](./kickstart.md)
 - [structure](./structure.md)
 - [troubleshooting](./troubleshooting.md)
 - :help ftplugin
