@@ -11,7 +11,7 @@
 -- See: pandoc/
 -- See: lua/modules/pandoc.lua
 -- See: doc/pandoc.md
--- See: lua/modules/markdown_lists.lua
+-- See: lua/lib/markdown_lists.lua
 -- See: https://github.com/HakonHarnes/img-clip.nvim
 
 local opt = vim.opt_local
@@ -27,28 +27,13 @@ opt.formatoptions:append("n")
 opt.formatoptions:append({ "r", "o" })
 opt.suffixesadd:append(".md")
 -- See: lua/plugins/formatting.lua
-opt.expandtab = vim.g.markdown_use_tabs == false
+-- Prose keeps hard tabs, matching the prettier `tab-width` set in formatting.lua.
+opt.expandtab = false
 opt.softtabstop = -1
 
 require("modules.pandoc").setup()
 
----@param mode string|string[]
----@param lhs string
----@param rhs string|fun()
----@param desc string
----@param opts? table Extra mapping options merged over the defaults.
-local function map(mode, lhs, rhs, desc, opts)
-	vim.keymap.set(
-		mode,
-		lhs,
-		rhs,
-		vim.tbl_extend("force", {
-			buffer = true,
-			silent = true,
-			desc = desc,
-		}, opts or {})
-	)
-end
+local map = require("lib.keys").bmap
 
 map("n", "<localleader>ss", "<cmd>setlocal spell!<cr>", "Toggle spell check")
 map("i", "<C-s>", "<c-g>u<Esc>[s1z=`]a<c-g>u", "Fix previous spelling mistake")
@@ -97,7 +82,7 @@ map({ "n", "x" }, "<localleader>lt", ":ToggleCheckbox<CR>", "Toggle checkbox")
 -- Normal mode acts on the current line and accepts a count. Visual mode acts on
 -- the selected lines and keeps the selection, so a mapping can be repeated to
 -- cycle the list type.
-local lists = require("modules.markdown_lists")
+local lists = require("lib.markdown_lists")
 
 map({ "n", "x" }, "<localleader>lb", lists.action(lists.toggle, "bullet"), "Toggle bullet list")
 map({ "n", "x" }, "<localleader>ln", lists.action(lists.toggle, "number"), "Toggle numbered list")
@@ -251,4 +236,3 @@ end, "Demote heading")
 map("n", "<localleader>hu", function()
 	shift_heading(-1)
 end, "Promote heading")
-map("n", "<localleader>cp", "<cmd>NotesCapture<cr>", "Capture task into TODO.md")
