@@ -7,7 +7,6 @@
 --
 -- :MasonInstall html-lsp
 --
--- See: lua/plugins/formatting.lua
 -- See: https://github.com/microsoft/vscode-html-languageservice
 
 ---@type UserLspServerModule
