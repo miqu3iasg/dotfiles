@@ -52,7 +52,6 @@ local p = {
 	ok_bg = "#0d1f12",
 
 	-- Search: amber blocks for every match, magenta for the current one.
-	-- Complementary to each other and to the gray text, so they jump out.
 	search = "#e6c84a", -- every match (solid block, black text)
 	cursearch = "#c2269b", -- match under the cursor, jump labels (white text)
 
@@ -63,9 +62,7 @@ local p = {
 	-- Matching bracket (neutral, so it never reads as search or selection)
 	match_bg = "#5c5c5c",
 
-	-- Documentation comments (javadoc, luadoc, jsdoc, ...): the one place where
-	-- grays step up, one rung per role. Each rung is backed by a style cue
-	-- (see the docs section below), so no role depends on luminance alone.
+	-- Documentation comments: one gray rung per role, each backed by a style cue.
 	docs = {
 		tag = "#ececec", -- @param, @return, @author, @version, @since, @see, @throws
 		name = "#d6d6d6", -- parameter and member names
@@ -154,8 +151,7 @@ local editor = {
 	SpellRare = { sp = p.dim, undercurl = true },
 }
 
--- Jump plugins (flash.nvim, leap.nvim, hop.nvim): same language as search,
--- labels are the loudest thing on screen
+-- Jump plugins use the search language; labels are the loudest thing on screen.
 local jump = {
 	FlashLabel = { fg = p.white, bg = p.cursearch, bold = true },
 	FlashBackdrop = { fg = p.faint },
@@ -175,8 +171,7 @@ local popup = {
 	FloatTitle = { fg = p.fg, bg = p.black, bold = true },
 	FloatFooter = { fg = p.dim, bg = p.black },
 
-	-- Completion menu: almost black, the selected row is the only lighter one.
-	-- Matched characters use the search amber so they pop while typing.
+	-- Completion menu: almost black, with the selected row as the only lighter tone.
 	Pmenu = { fg = p.fg, bg = p.menu },
 	PmenuSel = { fg = p.fg, bg = p.surface },
 	PmenuExtra = { fg = p.dim, bg = p.menu },
@@ -291,9 +286,7 @@ local treesitter = {
 	["@variable.builtin.regex"] = { fg = p.fg },
 }
 
--- Documentation comments (javadoc, luadoc, jsdoc, phpdoc, doxygen)
--- Unlike the rest of the theme, grays step up here: one rung per role, and
--- every rung is backed by a style cue so no role relies on luminance alone.
+-- Documentation comments: grays step up one rung per role, each with a style cue.
 --
 --   tag    bold        @param @return @author @version @since @see @throws
 --   name   italic      parameter and member names (same cue as in code)
@@ -303,11 +296,8 @@ local treesitter = {
 --   text   plain       the prose itself, one step above a regular comment
 --   punct  plain       { } [ ] | , :
 --
--- Injected parsers expose captures suffixed with the language name,
--- e.g. @keyword.luadoc (@param, @return) or @attribute.javadoc. When such a
--- group is missing, Neovim drops the suffix and falls back to the global
--- group (the bright `fg`), so every capture a doc parser can emit is listed.
--- If a tag still looks wrong, `:Inspect` on it shows which capture to add.
+-- Injected doc parsers emit suffixed captures; list every one, since a missing
+-- group falls back to the bright global capture.
 local docs = {}
 do
 	local d = p.docs
@@ -469,8 +459,7 @@ local diff = {
 	diffLine = { fg = p.blue },
 }
 
--- Oil.nvim (file explorer)
--- Entries are told apart by style; color only marks pending actions.
+-- Oil entries are told apart by style; color only marks pending actions.
 local oil = {
 	-- Entries
 	OilDir = { fg = p.fg, bold = true },
@@ -566,8 +555,7 @@ local markdown = {
 	["@conceal.markdown_inline"] = { fg = p.dim },
 }
 
--- Headings (generated from the style table)
--- Same color on every level: bold for the top ones, italic for the rest.
+-- Headings share one color: bold for the top levels, italic for the rest.
 do
 	local levels = {
 		{ bold = true },
