@@ -27,13 +27,12 @@ The binary criterion still applies: a file that registers a command, an autocmd 
 | Module           | `setup()` called by           | Reason                                                                                     |
 | ---------------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
 | `statusline`     | `init.lua`                    | It must exist before the plugins and the colorscheme.                                      |
-
 | `compile`        | `init.lua`                    | Its commands and keymaps are global.                                                       |
 | `sessions`       | `init.lua`                    | Its manual commands are global; the automatic save/load is wired by `config/autocmds.lua`. |
 | `notes`          | `lua/plugins/markdown.lua`    | The note workflow belongs with the Markdown stack.                                         |
 | `pandoc`         | `after/ftplugin/markdown.lua` | Its commands are buffer-local to Markdown.                                                 |
 | `close_view`     | `lua/plugins/git.lua`         | It exists for Fugitive views.                                                              |
-| `markdown_lists` | no setup                      | Pure operations consumed by the Markdown ftplugin.                                         |
+
 The split matters when removing a feature: a module with a `setup()` needs its call site removed too; the stateless ones vanish when their last caller does.
 
 ## The modules
@@ -87,13 +86,13 @@ Buffer-local commands: `:Pandoc [fmt] [profile]`, `:PandocPreview [fmt] [profile
 
 ### `notes.lua`
 
-A flat vault of Markdown notes managed from Neovim: quick drafts, typed notes from user-maintained templates, template insertion, task capture, daily notes, search by name and content, and reopening the last note. The vault is `$NOTES_DIR`, or `~/dev/notes` when unset, and must already exist.
+A flat vault of Markdown notes managed from Neovim: quick drafts, typed notes from user-maintained templates, template insertion, daily notes, search by name and content, and reopening the last note. The vault is `$NOTES_DIR`, or `~/dev/notes` when unset, and must already exist.
 
 Names follow `TYPE-YYYYMMDD-HHmmss[-SLUG].md`; daily notes are `daily-YYYYMMDD.md`. Templates live in `_templates/`, pasted images in `attachments/`. The module owns the template list, the name parser, the slug rules, the ADR numbering and the two-note history in `stdpath("state")/notes-last`. The full contract is in [notes](./notes.md).
 
-API: `M.vault`, `M.is_note_path`, `M.slugify`, `M.parse_name`, `M.build_name`, `M.notes`, `M.templates`, `M.all_templates`, `M.create`, `M.daily`, `M.capture`, `M.new_draft`, `M.new_note`, `M.template`, `M.find_files`, `M.grep`, `M.last`, `M.open_vault`, `M.setup`.
+API: `M.vault`, `M.is_note_path`, `M.slugify`, `M.parse_name`, `M.notes`, `M.create`, `M.daily`, `M.new_draft`, `M.new_note`, `M.template`, `M.find_files`, `M.grep`, `M.last`, `M.open_vault`, `M.setup`.
 
-Commands: `:NotesDraft`, `:NotesCapture`, `:NotesNew`, `:NotesDaily`, `:NotesTemplate`, `:NotesFiles`, `:NotesGrep`, `:NotesLast`, `:NotesOpen`.
+Commands: `:NotesDraft`, `:NotesNew`, `:NotesDaily`, `:NotesTemplate`, `:NotesFiles`, `:NotesGrep`, `:NotesLast`, `:NotesOpen`.
 
 ### `close_view.lua`
 
@@ -102,22 +101,6 @@ Closes Fugitive views (index, status, blame and commit buffers) without ever qui
 In diff mode, `M.close_diff` keeps the working-copy window, closes the other diff windows and turns diff off. `M.close_view` dispatches to it, feeds Fugitive's own `gq` when the buffer is a Fugitive view with that mapping, and otherwise closes the window or replaces the buffer with the alternate one. A `gitcommit` buffer uses the bang form, which aborts the commit.
 
 API: `M.close_diff`, `M.close_view`, `M.map_close`, `M.setup`.
-
-### `markdown_lists.lua`
-
-Native list editing for Markdown buffers: toggling bullets, numbered lists and checklists; cycling the list type; cycling the marker; renumbering; promoting and demoting; clearing list formatting. Operations act on the current line with a count or on the selection, and keep the cursor in the text when they can.
-
-The formatter helpers keep markers and indentation as written and are safe to call from conform formatters, which may run outside the main loop:
-
-- `M.bullet_markers(lines)` records the marker of each bullet;
-- `M.restore_bullets(lines, markers)` restores them after formatting;
-- `M.tabify(lines, ts)` converts leading indentation to tabs at a given width.
-
-The defaults come from `vim.g.markdown_list_bullets` (the marker cycle, default `-`, `*`, `+`), `vim.g.markdown_list_cycle` (the type cycle, default bullet, check, number, none), `vim.g.markdown_list_bullet` (the bullet of new items) and `vim.g.markdown_list_delimiter` (the numbered delimiter). Buffer-local `vim.b` values take precedence.
-
-API: `M.toggle`, `M.toggle_checklist`, `M.cycle`, `M.clear`, `M.cycle_marker`, `M.renumber`, `M.action`, `M.bullet_markers`, `M.restore_bullets`, `M.tabify`.
-
-The Markdown ftplugin wires the operations to buffer-local keymaps and adds `:ToggleCheckbox`; the module itself registers nothing.
 
 ## Writing a new module
 
@@ -135,4 +118,3 @@ Read [development](./development.md). The short version: if it registers a comma
 - [structure](./structure.md)
 - [lib](./lib.md)
 - [development](./development.md)
-- [kickstart](./kickstart.md)
