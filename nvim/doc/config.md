@@ -1,13 +1,12 @@
 # Configuration
 
-Editor behavior loaded at startup: options, autocmds, filetypes, commands and the health check
+Editor behavior loaded at startup: options, autocmds, commands and the health check
 
 ## Synopsis
 
 - `init.lua` — the entry point and the load order
 - `lua/config/options.lua` — global options
 - `lua/config/autocmds.lua` — global autocmds
-- `lua/config/filetypes.lua` — filetype detection the runtime misses
 - `lua/config/commands.lua` — global user commands
 - `lua/config/health.lua` — the `:checkhealth config` report
 - `doc/config.md` — this page
@@ -18,19 +17,18 @@ Editor behavior loaded at startup: options, autocmds, filetypes, commands and th
 
 The startup sequence is exact and worth knowing when something behaves differently than expected:
 
-1. `vim.loader.enable()` and `vim.deprecate = function() end`, so the Lua loader caches modules and deprecation warnings stay quiet.
+1. `vim.loader.enable()`, so the Lua loader caches modules.
 2. `config.options` — global options.
 3. `config.keymaps` — the leaders and every keymap module, loaded in the order fixed by `lua/config/keymaps/init.lua`.
 4. `config.autocmds` — global autocmds.
-5. `config.filetypes` — the filetype additions.
-6. `config.commands` — global user commands.
-7. `modules.statusline.setup()` — the statusline, because later layers read it.
-8. `config.pack` — the eager plugin declarations and the `PackChanged` build hooks.
-9. `plugins` — every plugin adapter, each loaded inside `pcall` so one failure notifies instead of aborting startup.
+5. `config.commands` — global user commands.
+6. `modules.statusline.setup()` — the statusline, because later layers read it.
+7. `config.pack` — the eager plugin declarations and the `PackChanged` build hooks.
+8. `plugins` — every plugin adapter, each loaded inside `pcall` so one failure notifies instead of aborting startup.
 
-10. `modules.compile.setup()`.
-11. `modules.sessions.setup()`.
-12. `vim.cmd.colorscheme("plain")` — the default colorscheme, last, so it can override highlights set by plugins.
+9. `modules.compile.setup()`.
+10. `modules.sessions.setup()`.
+11. The active colorscheme is selected last, through `vim.cmd.colorscheme`, so it can override highlights set by plugins.
 
 Two features are wired outside this list. `modules.notes.setup()` is called by `lua/plugins/markdown.lua`, because the notes workflow lives with the Markdown setup. `modules.pandoc.setup()` is called by `after/ftplugin/markdown.lua`, because its commands are buffer-local. `modules.close_view.setup()` is called by `lua/plugins/git.lua`.
 
@@ -92,12 +90,9 @@ The file also sets `vim.g.loaded_netrw = 1`, because the explorer is canola.nvim
 | `FileType` (utility list)      | `cg/utility_nolist`        | Disables `'list'` in those buffers.                                                                                      |
 | `TermOpen`                     | `cg/term_open`             | Cleans the terminal UI and enters insert mode.                                                                           |
 | `FileType` `nvim-undotree`     | `cg/undotree_layout`       | Opens the undotree on the far left with 40 columns.                                                                      |
+| `BufWritePost`, `FocusGained`, `DirChanged` | `cg/search_files` | Drops the cached file list, so `:find` sees new and removed files.                                          |
 
 The utility filetype list is a single local table in the file. Adding a new utility window means adding its filetype there, not duplicating the close mapping.
-
-## Filetype detection
-
-`lua/config/filetypes.lua` adds only what Neovim's runtime misses. Today it maps `.env` and `.env.<variant>` files to `dosini`. Add an entry through `vim.filetype.add` only when the detected filetype is wrong; the runtime already covers the rest.
 
 ## User commands
 
@@ -110,6 +105,7 @@ The utility filetype list is a single local table in the file. Adding a new util
 | `:FormatEnable`       | none      | Enables autoformat on save globally and clears the current buffer override.                |
 | `:FormatDisable`      | none      | Disables autoformat on save globally.                                                      |
 | `:FormatToggleBuffer` | none      | Toggles autoformat for the current buffer only.                                            |
+| `:Recent`             | `[1]`     | Opens a recent file by number or path; `:recent` expands to it.                            |
 | `:PackAdd`            | `+`       | Adds plugins and installs what is missing.                                                 |
 | `:PackDel`            | `+`       | Deletes plugins by name.                                                                   |
 | `:PackUpdate`         | `*`       | Updates every plugin, or the named ones.                                                   |
@@ -132,14 +128,12 @@ A missing core tool is an error; a missing per-language tool is a warning. The d
 - [`init.lua`](../init.lua) — the load order
 - [`lua/config/options.lua`](../lua/config/options.lua) — global options
 - [`lua/config/autocmds.lua`](../lua/config/autocmds.lua) — global autocmds
-- [`lua/config/filetypes.lua`](../lua/config/filetypes.lua) — filetype detection
 - [`lua/config/commands.lua`](../lua/config/commands.lua) — global user commands
 - [`lua/config/health.lua`](../lua/config/health.lua) — the health check
 - [`lua/config/keymaps/`](../lua/config/keymaps/) — the keymap modules
 
 ## See also
 
-- [kickstart](./kickstart.md)
 - [structure](./structure.md)
 - [plugins](./plugins.md)
 - [troubleshooting](./troubleshooting.md)
