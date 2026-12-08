@@ -7,7 +7,6 @@
 --
 -- :MasonInstall pyright
 --
--- See: lua/plugins/formatting.lua
 -- See: https://github.com/microsoft/pyright
 
 ---@type UserLspServerModule
