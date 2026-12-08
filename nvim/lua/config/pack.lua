@@ -104,4 +104,7 @@ vim.pack.add({
 		src = "https://github.com/rose-pine/neovim",
 		name = "rose-pine",
 	},
+
+	-- Gruber darker colorscheme.
+	{ src = "https://github.com/kryptamine/gruber-darker-renaissance" },
 })
