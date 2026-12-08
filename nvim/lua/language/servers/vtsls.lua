@@ -8,7 +8,6 @@
 --
 -- :MasonInstall vtsls
 --
--- See: lua/plugins/formatting.lua
 -- See: https://github.com/yioneko/vtsls
 
 local ts_shared = {
