@@ -3,11 +3,11 @@
 -- Common snippets for headers, shebangs, SPDX notices, references, paths and
 -- contact details, all adapted to the current filetype.
 --
--- Comment styles and header builders come from lib/headers.lua, which owns the
+-- Comment styles and header builders come from snippets/headers.lua, which owns the
 -- filename and field logic this file only wires into snippets.
 --
 -- See: doc/snippets.md
--- See: lua/lib/headers.lua
+-- See: lua/snippets/headers.lua
 -- See: https://spdx.dev/ids/
 
 local ls = require("luasnip")
@@ -19,7 +19,7 @@ local d = ls.dynamic_node
 local c = ls.choice_node
 local sn = ls.snippet_node
 
-local h = require("lib.headers")
+local h = require("snippets.headers")
 local build_header = h.build_header
 local get_relpath = h.get_relpath
 local inline_style = h.inline_style
