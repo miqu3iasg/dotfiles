@@ -6,15 +6,34 @@ A hand-rolled Neovim configuration built on the native plugin manager (`vim.pack
 
 ## Structure
 
-`init.lua` only fixes the load order. Custom colorschemes live in `colors/`, and filetype-specific setup lives in `after/ftplugin/` (the Java editor options and keymaps, plus overrides for the other filetypes).
+`init.lua` only fixes the load order. Custom colorschemes live in `colors/`, the Pandoc data lives in `pandoc/`, and filetype-specific setup lives in `after/ftplugin/` (the Java editor options and keymaps, plus overrides for the other filetypes).
 
-Everything else is under `lua/`, split into layers. `config/` holds the editor behavior loaded at startup: options, cross-cutting autocmds, filetype detection the runtime misses, user commands, the `vim.pack` plugin declarations with their build hooks, the `:checkhealth config` report, and the keymaps, split by theme. `plugins/` contains one adapter file per third-party plugin suite; a plugin that should load lazily per filetype declares that (source, trigger filetypes, configure hook) at the end of its own adapter file via `lib.lazy`. `modules/` contains self-contained components written for this config, such as the statusline, per-directory sessions, Fugitive view closing, window zoom and the Pandoc export. Each one owns its own state and registers its commands, autocmds or keymaps through a `setup()` when it has any. `lib/` holds everything that exists to be required by other modules: domain logic such as the exports paths, and reusable helpers such as buffers, the keymap setters (`lib/keys`), the autoformat state, the lazy loader (the only one that registers an autocmd, and it owns it as its single job) and system glue. The criterion is binary: a module that exposes commands, autocmds or keymaps goes in `modules/`, and anything else goes in `lib/`. `language/` holds the language server stack, with one module per server under `servers/`, plus the shared setup in `init.lua`, the server-module contract in `types.lua` and the external linters in `lint.lua`. LuaSnip snippets live in `lua/snippets/`, one file per filetype, loaded lazily.
+Everything else is under `lua/`, split into layers. `config/` holds the editor behavior loaded at startup: options, cross-cutting autocmds, user commands, the `vim.pack` plugin declarations with their build hooks, the `:checkhealth config` report, and the keymaps, split by theme. `plugins/` contains one adapter file per third-party plugin suite; a plugin that should load lazily per filetype declares that (source, trigger filetypes, configure hook) at the end of its own adapter file via `lib.lazy`. `modules/` contains self-contained components written for this config, such as the statusline, per-directory sessions, Fugitive view closing and the Pandoc export. Each one owns its own state and registers its commands, autocmds or keymaps through a `setup()` when it has any. `lib/` holds everything that exists to be required by other modules: domain logic such as the export paths and the personal directory table, and reusable helpers such as buffers, the keymap setters (`lib/keys`), the autoformat state and the lazy loader (the only one that registers an autocmd, and it owns it as its single job). The criterion is binary: a module that exposes commands, autocmds or keymaps goes in `modules/`, and anything else goes in `lib/`. `language/` holds the language server stack, with one module per server under `servers/`, plus the shared setup in `init.lua`, the server-module contract in `types.lua` and the external linters in `lint.lua`. LuaSnip snippets live in `lua/snippets/`, one file per filetype, loaded lazily.
 
 A layer may only require the layers below it: `init.lua`, then `config`, `plugins`, `modules` and `lib`. Nothing in `lib/` requires upwards, so an eager plugin can be removed by deleting its file in `plugins/` and its entries in `config/pack.lua` and `plugins/init.lua`; a lazy plugin is fully self-declared in its `plugins/<name>.lua` and vanishes with that file.
 
 ## Documentation
 
-The full documentation is in [`doc/`](./doc/). Start with [kickstart](./doc/kickstart.md), then [structure](./doc/structure.md), [config](./doc/config.md), [plugins](./doc/plugins.md), [language](./doc/language.md), [modules](./doc/modules.md) and [lib](./doc/lib.md). The feature pages cover [notes](./doc/notes.md), [pandoc](./doc/pandoc.md), [snippets](./doc/snippets.md) and [colorschemes](./doc/colorschemes.md); [development](./doc/development.md), [documentation](./doc/documentation.md) and [troubleshooting](./doc/troubleshooting.md) are reference pages. The pages follow the Markdown standard in [documentation](./doc/documentation.md) and are read as described in [reading](./doc/reading.md).
+The full documentation is in [`doc/`](./doc/). Start with [structure](./doc/structure.md), then [config](./doc/config.md), [plugins](./doc/plugins.md), [language](./doc/language.md), [modules](./doc/modules.md) and [lib](./doc/lib.md). The feature pages cover [notes](./doc/notes.md), [pandoc](./doc/pandoc.md), [snippets](./doc/snippets.md) and [colorschemes](./doc/colorschemes.md); [development](./doc/development.md), [documentation](./doc/documentation.md) and [troubleshooting](./doc/troubleshooting.md) are reference pages. The pages follow the Markdown standard in [documentation](./doc/documentation.md).
+
+## Quick start
+
+1. Install Neovim 0.12 or newer.
+2. Clone the repo where Neovim reads its config, or point `$XDG_CONFIG_HOME` at its parent.
+3. Install the base tools. On Arch Linux:
+
+   ```sh
+   sudo pacman -S git tmux fzf ripgrep fd nodejs npm \
+     clang jdk21-openjdk tree-sitter-cli make \
+     pandoc-cli texlive-xetex texlive-latex texlive-latexextra \
+     texlive-latexrecommended texlive-fontsrecommended texlive-langportuguese \
+     zathura zathura-pdf-mupdf zathura-djvu zathura-cb imv mpv xdg-utils \
+     wl-clipboard
+   ```
+
+4. Start Neovim. `vim.pack` installs the declared plugins on first launch; Mason is asked for the language servers after startup.
+5. Run `:checkhealth config`. Fix errors before warnings.
+6. If you use the note workflow, create or point at the vault: `$NOTES_DIR`, or `~/dev/notes`.
 
 ## Conventions
 
@@ -26,17 +45,22 @@ To add a plugin, declare it in `config/pack.lua` with a short description, creat
 
 ## Requirements
 
-Neovim 0.12 or newer. The complete Arch Linux list, including the Pandoc TeX toolchain and the viewer utilities, is in the [kickstart requirements](./doc/kickstart.md#requirements). A minimal base set:
+Neovim 0.12 or newer. Everything else is per feature; the header of the file that uses a tool names it, and `:checkhealth config` verifies it. Beyond the base set above:
 
-```sh
-sudo pacman -S git tmux fzf ripgrep fd nodejs npm jdk21-openjdk \
-  clang make tree-sitter-cli pandoc-cli zathura zathura-pdf-mupdf
-```
+- language servers, and optionally formatters and linters, through Mason (`:MasonInstall ...`); the servers declared in the LSP stack are requested automatically after startup;
+- LuaSnip: `make` and a C compiler at install time;
+- jdtls: Python 3 for the Mason install, a JDK 21 or newer at run time, Maven or Gradle for the project tasks;
+- Pandoc export: `pandoc-cli`, XeLaTeX with the TeX Live packages in the module header, and `zathura` for preview;
+- images: `wl-clipboard` on Wayland or `xclip` on X11 for img-clip;
+- the explorer viewers: `zathura`, `imv`, `mpv` and `xdg-utils`;
+- Conjure: `racket`, `rlwrap`, `expect` and AUR `mit-scheme` for the Scheme REPL.
+
+A missing formatter disables only its filetype. A missing `rg`, `git` or `node` breaks several features at once; the health check marks those as errors.
 
 Per-plugin dependencies are documented in the headers of the files that use them, and `:checkhealth config` verifies the executables live. Notes:
 
 - **fzf-lua** needs `fzf`, `grep`, `ripgrep` and `fd`. `lib/substitute.lua` also calls `rg` directly.
 - **LuaSnip** builds `jsregexp` with `make` at install time, so a C toolchain must be on `PATH`.
 - **jdtls** is installed through Mason and needs Python 3 for the install, plus a JDK 21 and Maven at run time. See `lua/language/servers/jdtls.lua`.
-- **Pandoc** export and preview need `pandoc-cli` and `zathura`; PDF output also needs XeLaTeX and the TeX Live packages listed in the kickstart. Profiles and filters are in `lua/pandoc/`.
+- **Pandoc** export and preview need `pandoc-cli` and `zathura`; PDF output also needs XeLaTeX and the TeX Live packages listed above. Profiles and filters are in `pandoc/`.
 - **Formatters and linters** such as `prettierd`, `sql-formatter` and `ruff` are best installed globally (`npm i -g`) or through Mason. Formatting is in `lua/plugins/formatting.lua`; linting is in `lua/language/lint.lua`.
