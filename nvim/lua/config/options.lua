@@ -34,7 +34,7 @@ vim.opt.smartcase = true -- Case-sensitive only when the pattern has uppercase.
 vim.opt.inccommand = "nosplit"
 vim.opt.wildignorecase = true
 vim.opt.wildignore:append({ "*/.git/*", "*/node_modules/*", "*/target/*", "*/dist/*" })
-vim.opt.completeopt = "menuone,noselect,fuzzy,menu"
+vim.opt.completeopt = "menu,noselect,fuzzy" -- See: lua/plugins/completions.lua
 
 vim.opt.path:append("**") -- Makes `:find` and `gf` recursive.
 vim.opt.wildmenu = true
@@ -78,7 +78,7 @@ vim.opt.background = "dark"
 vim.opt.display:append("lastline")
 vim.opt.more = true
 
-vim.opt.shortmess:append("aIWsF")
+vim.opt.shortmess:append("aIWsFc")
 vim.opt.shortmess:remove("S")
 
 vim.opt.foldmethod = "manual"
