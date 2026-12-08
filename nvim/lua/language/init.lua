@@ -9,7 +9,6 @@
 --
 -- See: lua/language/lint.lua
 -- See: :help lsp
--- See: doc/kickstart.md
 
 local M = {}
 
