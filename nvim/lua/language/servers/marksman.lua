@@ -1,6 +1,6 @@
 -- lua/language/servers/marksman.lua
 
--- Markdown through marksman, for note navigation together with obsidian.nvim.
+-- Markdown through marksman, for note navigation.
 --
 -- Any folder with a README is a workspace, falling back to the file directory.
 --
