@@ -48,9 +48,6 @@ vim.pack.add({
 		version = "main",
 	},
 
-	-- Note-taking workflow for Obsidian vaults.
-	-- { src = "https://github.com/obsidian-nvim/obsidian.nvim" },
-
 	-- Snippet engine written in Lua, with support for dynamic and LSP-style snippets.
 	{
 		src = "https://github.com/L3MON4D3/LuaSnip",
@@ -101,4 +98,10 @@ vim.pack.add({
 
 	-- Fuzzy file finder and picker.
 	{ src = "https://github.com/ibhagwan/fzf-lua" },
+
+	-- Rosé Pine colorscheme, with transparency support.
+	{
+		src = "https://github.com/rose-pine/neovim",
+		name = "rose-pine",
+	},
 })
