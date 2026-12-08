@@ -1,11 +1,11 @@
 # Notes
 
-The flat Markdown note vault: naming, templates, daily notes, capture and search
+The flat Markdown note vault: naming, templates, daily notes and search
 
 ## Synopsis
 
 - `lua/modules/notes.lua` — the notes module
-- `lua/plugins/markdown.lua` — the Markdown and Obsidian integration
+- `lua/plugins/markdown.lua` — the Markdown integration and img-clip
 - `$NOTES_DIR` — the vault, or `~/dev/notes` when unset
 - `doc/notes.md` — this page
 
@@ -13,7 +13,7 @@ The flat Markdown note vault: naming, templates, daily notes, capture and search
 
 The notes workflow is a flat vault of Markdown files managed from Neovim. It is deliberately not a database and not a hierarchy: notes live in the vault root, templates in `_templates/`, and pasted images in `attachments/`. The vault is a normal folder that any editor or script can read; `modules/notes.lua` only owns creation, naming, templates, search and the last-note history.
 
-The vault is resolved once per call from `$NOTES_DIR`, falling back to `~/dev/notes`. It must already exist; a missing vault produces an error notification and leaves a nil result. `M.vault()` returns the resolved path whether or not it exists.
+The vault comes from `lib/paths.lua` at load time: `$NOTES_DIR`, falling back to `~/dev/notes`. It must already exist; a missing vault produces an error notification and leaves a nil result. `M.vault()` returns the resolved path whether or not it exists.
 
 The vault's own `README.md` is the contract for daily notes and the `nt` command-line companion. It is not a note: `M.is_note_path` excludes it, and search excludes it as well.
 
@@ -28,7 +28,7 @@ A note is `TYPE-YYYYMMDD-HHmmss[-SLUG].md` in the vault root. The timestamp is l
 
 Daily notes are different: `daily-YYYYMMDD.md`, one per day. A daily note parses to type `daily` with the timestamp `YYYYMMDD-000000`, which sorts after the typed notes of the same day. The date must be a real calendar date, leap years included.
 
-`M.parse_name(name)` returns `{ type, ts, slug }` or nil. `M.build_name(type, ts, slug, n)` builds the n-th collision name.
+`M.parse_name(name)` returns `{ type, ts, slug }` or nil.
 
 ### ADR numbering
 
@@ -68,17 +68,12 @@ Template insertion (`:NotesTemplate`) works on any Markdown file on disk, not on
 
 The command-line companion is `nt daily [OFFSET|DATE]`, documented by the vault's README. The Neovim side and the CLI side share the same naming rule, not the same implementation.
 
-## Capture
-
-`:NotesCapture` appends `- [ ] <title>` to `TODO.md` in the vault root, creating the file with the first task when missing. If the file is already loaded in a buffer, the line is appended to the buffer and written, so no second copy is produced. The prompt is skipped when a title is passed to `M.capture(title)`.
-
 ## Commands
 
 | Command          | Behavior                                                                                            |
 | ---------------- | --------------------------------------------------------------------------------------------------- |
 | `:NotesDraft`    | Create a draft with a fresh UUID and open it at the end, ready to type.                             |
 | `:NotesNew`      | Pick a type, ask for an optional title and create the note. Cancelling at any step creates nothing. |
-| `:NotesCapture`  | Append a task to `TODO.md`.                                                                         |
 | `:NotesDaily`    | Open today's daily note, creating it when missing.                                                  |
 | `:NotesTemplate` | Insert a template into the current Markdown file.                                                   |
 | `:NotesFiles`    | Fuzzy search notes by name, with preview.                                                           |
@@ -88,11 +83,9 @@ The command-line companion is `nt daily [OFFSET|DATE]`, documented by the vault'
 
 Search requires fzf-lua. The module loads it on demand; when that fails, type and template pickers fall back to `vim.ui.select`, while file and grep search report that fzf-lua is required.
 
-## Obsidian integration
+## Images
 
-obsidian.nvim is configured in `plugins/markdown.lua` with wiki links, the shortest link format, `attachments/` as the attachment folder and the vault as its only workspace. Its UI, footer and frontmatter handling are disabled, because this module owns names, templates and dates. The Obsidian picker uses fzf-lua. Link completion comes from Obsidian's LSP; Markdown is intentionally outside the automatic completion filetypes.
-
-img-clip pastes clipboard images into `attachments/` for vault notes, using the Obsidian embed template, and into the project's `attachments/` for other Markdown files, using a relative Markdown image. A clipboard utility such as `wl-clipboard` or `xclip` is required.
+img-clip pastes clipboard images into `attachments/` for vault notes and into the project's `attachments/` for other Markdown files. Notes inside the vault use the `![[...]]` embed syntax, which `modules/pandoc.lua` rewrites before export; other Markdown files get a relative Markdown image. A clipboard utility such as `wl-clipboard` or `xclip` is required.
 
 ## Adding a note type
 
@@ -108,7 +101,7 @@ The file name parser only accepts the listed types, so an unlisted type would cr
 ## Files
 
 - [`lua/modules/notes.lua`](../lua/modules/notes.lua) — the module
-- [`lua/plugins/markdown.lua`](../lua/plugins/markdown.lua) — Obsidian and img-clip
+- [`lua/plugins/markdown.lua`](../lua/plugins/markdown.lua) — the Markdown integration and img-clip
 - [`after/ftplugin/markdown.lua`](../after/ftplugin/markdown.lua) — Markdown options and list keymaps
 - [`doc/modules.md`](./modules.md) — the module API summary
 - [`doc/pandoc.md`](./pandoc.md) — exporting notes
@@ -118,4 +111,3 @@ The file name parser only accepts the listed types, so an unlisted type would cr
 - [modules](./modules.md)
 - [plugins](./plugins.md)
 - [pandoc](./pandoc.md)
-- [kickstart](./kickstart.md)
