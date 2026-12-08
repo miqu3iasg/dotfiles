@@ -3,8 +3,6 @@
 -- Undo history tree through the undotree plugin bundled with Neovim, which
 -- is optional and loaded on demand with `:packadd`.
 --
--- Requires Neovim 0.12 or newer, with no external dependency.
---
 -- See: :help undotree
 -- See: https://neovim.io/doc/user/undotree.html
 
