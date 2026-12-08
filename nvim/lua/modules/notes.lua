@@ -19,10 +19,11 @@
 
 local M = {}
 
+local paths = require("lib.paths")
+
 local uv = vim.uv or vim.loop
 local WARN, ERROR = vim.log.levels.WARN, vim.log.levels.ERROR
 
-local DEFAULT_VAULT = "~/dev/notes"
 local SLUG_MAX = 80
 -- One UTF-8 character: a lead byte followed by its continuation bytes.
 local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
@@ -79,11 +80,7 @@ end
 ---Resolve the vault directory without checking that it exists
 ---@return string dir
 local function vault_dir()
-	local dir = vim.env.NOTES_DIR
-	if not dir or dir == "" then
-		dir = DEFAULT_VAULT
-	end
-	dir = vim.fs.normalize(dir)
+	local dir = vim.fs.normalize(paths.notes)
 	return uv.fs_realpath(dir) or dir
 end
 
