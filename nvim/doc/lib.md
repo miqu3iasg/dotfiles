@@ -35,6 +35,14 @@ API: `M.is_big`.
 
 Consumers: the `cg/bigfile` autocmd, which turns off Tree-sitter, completion, diagnostics, folds, spell, cursorline and relative numbers; native completion, which skips the buffer.
 
+### `lua/lib/markdown_lists.lua`
+
+Native list editing for Markdown buffers: toggling bullets and numbered lists, toggling checklists, cycling the list type, cycling the marker, renumbering and clearing list formatting. Operations act on the current line with a count or on the selection and keep the cursor in the text when they can. The module registers nothing; the Markdown ftplugin wraps the operations in buffer-local keymaps through `M.action`.
+
+The defaults come from `vim.g.markdown_list_bullets` (the marker cycle, default `-`, `*`, `+`), `vim.g.markdown_list_cycle` (the type cycle, default bullet, check, number, none), `vim.g.markdown_list_bullet` (the bullet of new items) and `vim.g.markdown_list_delimiter` (the numbered delimiter). Buffer-local `vim.b` values take precedence where they exist.
+
+API: `M.toggle`, `M.toggle_checklist`, `M.cycle`, `M.clear`, `M.cycle_marker`, `M.renumber`, `M.action`.
+
 ### `lua/lib/colors.lua`
 
 Color and highlight helpers for the colorschemes in `colors/`: hex parsing, blending a color over a background, HSL desaturation and the xterm-256 conversion with its cache. A string spec links to the named group; a table spec derives `ctermfg`/`ctermbg` from its hex colors and mirrors every GUI attribute into `cterm`, so a scheme renders the same on any terminal. It also applies whole group tables, writes the `:terminal` palette and owns the Markdown-frontmatter namespace, kept active only in Markdown windows.
@@ -45,16 +53,6 @@ API: `M.rgb`, `M.blend`, `M.desaturate`, `M.to256`, `M.normalize`, `M.apply`, `M
 
 The full contract is in [colorschemes](./colorschemes.md).
 
-### `lua/lib/headers.lua`
-
-Comment and file-header machinery owned by the snippets: per-filetype comment styles (line, block and docstring), shebangs, filename and date helpers, the declarative header field constructors (`H.*`) and the four header specs. A header is a list of field constructors applied in order, so every header keeps the same field order and usage format; the standard the specs implement is [snippets](./snippets.md).
-
-The comment style table covers Lua, shell, YAML, TOML, Vim, Zig, Scheme, Lisp, C-family, SQL, Haskell, HTML/XML/Markdown, Ruby and more. Unknown filetypes fall back to a `#` line comment. The Lua long-bracket opener is built by concatenation so the file does not contain a literal long-bracket delimiter.
-
-API: `M.render`, `M.build_header`, `M.H`, `M.headers`, plus the style and filename helpers: `M.get_date`, `M.get_year`, `M.get_filename`, `M.get_relpath`, `M.get_basename`, `M.get_clipboard`, `M.comment_styles`, `M.line_comment_sym`, `M.shebang_by_ft`, `M.label`, `M.wrap`, `M.line_prefix`, `M.open_and_first_line`, `M.close_header`, `M.append_to`, `M.inline_style`, `M.open_inline`, `M.close_inline`, `M.oneline_delims`.
-
-The file registers nothing global. It requires LuaSnip because the header constructors produce snippet nodes.
-
 ### `lua/lib/keys.lua`
 
 Shared keymap setters. Every mapping gets a `desc` and is silent by default; extra options merge over these defaults, so a caller can turn `silent` off explicitly. The keymap files and the plugin adapters build on them instead of rolling their own wrappers.
@@ -62,6 +60,8 @@ Shared keymap setters. Every mapping gets a `desc` and is silent by default; ext
 API: `M.map`, `M.bmap`, `M.toggle_wo`.
 
 `M.toggle_wo` maps a key that toggles a boolean window option, which is the common shape of the view toggles.
+
+The keymap rule follows the setter: global keymaps use native `vim.keymap.set` because each one passes its own options; buffer-local ftplugin maps use `M.bmap`; `M.map` is for modules and plugin adapters. Every setter adds a `desc` and is silent by default.
 
 ### `lua/lib/lazy.lua`
 
@@ -95,21 +95,24 @@ The editing keymaps call this from `config/keymaps/editing.lua` and `config/keym
 
 ### `lua/lib/search.lua`
 
-Runs the built-in project and buffer searches and acts on the last search pattern:
+Runs the built-in project and buffer searches, finds files natively, opens recent ones and acts on the last search pattern:
 
 - `M.grep(pattern, flags)` runs the grep program with a shell-escaped pattern and optional flags;
 - `M.run(command, label)` empties the quickfix first, so a failed command cannot leave the previous list behind, closes the window and notifies when there are no matches;
 - `M.vimgrep(pattern)` uses the Vim regex engine over `**/*`;
 - `M.buffer_grep(pattern)` is `:lvimgrep` on the current buffer and opens the location list when there are results;
-- `M.yank_matches(reg)` copies every match of the last search pattern into a register, one per line, following `'ignorecase'` and `'smartcase'` as a search does; multi-line matches are not supported;
 - `M.delete_matches()` removes every match of the last search pattern from the buffer, preserving the cursor, the jumplist and the pattern;
 - `M.get_selection()` reads the visual selection;
-- `M.flash()` temporarily highlights positions without touching the search register;
-- `M.setup()` only installs the GNU grep fallback for when ripgrep is missing.
+- `M.files(root)` returns the cached file list of a root, the cwd by default;
+- `M.findfunc(cmdarg)` is the `'findfunc'` implementation behind `:find`, `:sfind` and `:tabfind`, fuzzy-matching the cached list;
+- `M.find_in(dir)` prompts with fuzzy completion inside another directory and opens the pick; `M.find_root()` does the same from the project root;
+- `M.recent_files(lead)` completes recent files that still exist and `M.open_recent(arg)` opens one by number (up to `M.recent_limit`) or path;
+- `M.invalidate_files()` drops every cached list; the `cg/search_files` autocmd in `config/autocmds.lua` calls it;
+- `M.setup()` installs the GNU grep fallback for when ripgrep is missing and hooks `'findfunc'` up.
 
-The quickfix window is opened by the `QuickFixCmdPost` autocmd in `config/autocmds.lua`, never from here. The keymaps call this from `config/keymaps/search.lua`.
+The quickfix window is opened by the `QuickFixCmdPost` autocmd in `config/autocmds.lua`, never from here. The keymaps call this from `config/keymaps/search.lua`, and the `:Recent` command in `config/commands.lua` calls `M.open_recent`.
 
-API: `M.setup`, `M.run`, `M.grep`, `M.vimgrep`, `M.buffer_grep`, `M.get_selection`, `M.flash`, `M.yank_matches`, `M.delete_matches`.
+API: `M.setup`, `M.run`, `M.grep`, `M.vimgrep`, `M.buffer_grep`, `M.get_selection`, `M.delete_matches`, `M.files`, `M.findfunc`, `M.find_in`, `M.find_root`, `M.recent_files`, `M.open_recent`, `M.invalidate_files`.
 
 ### `lua/lib/exports.lua`
 
@@ -123,13 +126,11 @@ Single source of truth for where exported documents go, used by the pandoc setup
 
 Without a marker, the file's own folder is the root. `vim.g.exports_root` forces the root globally. An unnamed buffer is treated as a file called `scratch`.
 
-API: `M.root`, `M.basename`, `M.exports_dir`, `M.reldir`, `M.output_path`, `M.output_pattern`.
+API: `M.root`, `M.basename`, `M.exports_dir`, `M.reldir`, `M.output_path`.
 
-`M.output_pattern()` is the `$root/exports/$dir/$name` form for tools that expand file-name variables themselves, mirroring `M.output_path` so both layouts stay in sync.
+### `lua/lib/paths.lua`
 
-### `lua/lib/system.lua`
-
-Host system detection: `M.get_os()` returns `"windows"`, `"mac"` or `"linux"` (everything that is neither, including the BSDs), so OS-specific behavior is asked, not guessed per file.
+Single source of truth for the personal directories the keymaps open: `dotfiles`, `nvim`, `scripts`, `repos`, `studies`, `workspace` and `notes`. The table is built at load time from `$HOME`, and `notes` comes from `$NOTES_DIR`, falling back to `~/dev/notes`. The module returns a plain table and has no API of its own; keymaps and modules read the fields directly, so a path changes in one place.
 
 ## Using lib well
 
