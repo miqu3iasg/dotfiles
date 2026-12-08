@@ -12,7 +12,7 @@ How to extend this Neovim configuration without breaking its structure
 
 This is a recipe book for changing the config. The design goal is that adding or removing a feature is a local operation: one file, plus at most one entry elsewhere. Anything that breaks that rule should be fixed before it grows.
 
-Read [kickstart](./kickstart.md) for the vocabulary and [structure](./structure.md) for the layers. The one rule to keep in mind:
+Read [structure](./structure.md) for the layers. The one rule to keep in mind:
 
 ```
 init.lua > config > plugins > modules > lib
@@ -30,17 +30,20 @@ A layer may only require the layers below it. Nothing in `lib/` requires upwards
 
 ## Verification
 
-There is no test suite for the editor. The checks are:
+The checks are:
 
 ```sh
 # Load the config headlessly and report errors.
 nvim --headless --cmd 'set rtp+=.' -u init.lua -c 'qa' 2>&1
 
+# The pure-function and list checks.
+nvim -l tests/run.lua
+
 # The external-tool report.
 nvim --headless -c 'checkhealth config' -c 'qa' 2>&1
 
 # The formatting rules of the config itself.
-stylua --check lua
+stylua --check lua after tests
 ```
 
 Interactive checks depend on the change:
@@ -133,11 +136,11 @@ Linters: `nvim-lint` in `lua/language/lint.lua` runs command-line tools and atta
 
 ## Adding snippets
 
-One file per filetype in `lua/snippets/<ft>.lua`, returning the snippets. Filetype-adaptive snippets live in `lua/snippets/common.lua`, and the comment and header machinery they build on lives in `lua/lib/headers.lua`.
+One file per filetype in `lua/snippets/<ft>.lua`, returning the snippets. Filetype-adaptive snippets live in `lua/snippets/common.lua`, and the comment and header machinery they build on lives in `lua/snippets/headers.lua`.
 
 Register a new filetype, and its inheritance aliases, in `lua/plugins/completions.lua`, which loads snippet modules lazily by filetype. Documentation snippets and file headers follow [snippets](./snippets.md); read it before adding a doc trigger to a new language.
 
-Snippets are data. A snippet that needs logic belongs in `lib/headers.lua` or a small helper the snippet calls, not in a copy of the logic inside the node list.
+Snippets are data. A snippet that needs logic belongs in `snippets/headers.lua` or a small helper the snippet calls, not in a copy of the logic inside the node list.
 
 ## Adding filetype options
 
@@ -156,6 +159,8 @@ Buffer-local options for one filetype go in `after/ftplugin/<ft>.lua`, applied a
 New keymaps go in the matching theme file under `lua/config/keymaps/`, following its existing `<leader>` groups. A keymap that only makes sense for one plugin lives in that plugin's adapter.
 
 Every mapping gets a `desc` through `lib/keys` or the equivalent `vim.keymap.set` option. The `desc` is the documentation; keymaps are deliberately not listed in `doc/`.
+
+Global keymaps use native `vim.keymap.set` because each one passes its own options. Buffer-local ftplugin maps use `require("lib.keys").bmap`; modules and plugin adapters use `lib.keys.map`.
 
 When two mappings collide, the later load wins. Keymap files load in the order in `lua/config/keymaps/init.lua`, and plugin adapters load after them, which is why the tmux navigation can replace the plain split navigation.
 
@@ -188,12 +193,12 @@ Change the default in `init.lua` only when the default actually changes; the sch
 ## Adding or changing a doc page
 
 1. Create `doc/<subject>.md` with the shape described in [documentation](./documentation.md).
-2. Add it to the page inventory in [structure](./structure.md) and to the map in [kickstart](./kickstart.md).
+2. Add it to the page inventory in [structure](./structure.md).
 3. Link it from the "See also" of its neighbors, and add it to their "Files" lists when it is a primary reference.
 4. If the page documents a file that has a header, add the reverse `See:` in the header.
 5. Run the link check from [documentation](./documentation.md) and verify every relative path.
 
-A page that is not reachable from [kickstart](./kickstart.md) or [structure](./structure.md) is effectively invisible.
+A page that is not reachable from [structure](./structure.md) is effectively invisible.
 
 ## Changing behavior
 
@@ -237,7 +242,6 @@ Neovim 0.12 is the floor. `:PackDel` and `:PackUpdate` become built-ins in 0.13,
 
 ## See also
 
-- [kickstart](./kickstart.md)
 - [structure](./structure.md)
 - [config](./config.md)
 - [plugins](./plugins.md)
