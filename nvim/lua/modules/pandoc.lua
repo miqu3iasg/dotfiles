@@ -8,7 +8,7 @@
 --
 -- See: doc/pandoc.md
 -- See: lua/lib/exports.lua
--- See: lua/pandoc/defaults.yaml
+-- See: pandoc/defaults.yaml
 -- See: https://pandoc.org/MANUAL.html
 
 local exports = require("lib.exports")
@@ -21,7 +21,7 @@ local exports = require("lib.exports")
 
 ---@class PandocBuildOptions
 ---@field fmt? string Export format. Defaults to `"pdf"`.
----@field profile? string Name of a profile in `lua/pandoc/profiles/`.
+---@field profile? string Name of a profile in `pandoc/profiles/`.
 ---@field buf? integer Buffer number to export. Defaults to the current buffer.
 
 ---@type SharedPandoc
@@ -29,7 +29,7 @@ local M = {}
 
 M.formats = { "pdf", "epub", "docx", "html" }
 M.viewers = { pdf = "zathura", epub = "zathura", docx = "xdg-open", html = "xdg-open" }
-M.config_dir = vim.fn.stdpath("config") .. "/lua/pandoc"
+M.config_dir = vim.fn.stdpath("config") .. "/pandoc"
 M.last = {}
 
 local home = vim.uv.os_homedir()
