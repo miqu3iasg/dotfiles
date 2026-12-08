@@ -6,7 +6,7 @@ The LuaSnip snippets and the documentation snippet standard of this configuratio
 
 - `lua/snippets/common.lua` — file headers and shared triggers
 - `lua/snippets/<filetype>.lua` — one module per filetype
-- `lua/lib/headers.lua` — comment styles and header field machinery
+- `lua/snippets/headers.lua` — comment styles and header field machinery
 - `lua/plugins/completions.lua` — the lazy loader for the modules
 - `doc/snippets.md` — this page
 
@@ -14,7 +14,7 @@ The LuaSnip snippets and the documentation snippet standard of this configuratio
 
 The `lua/snippets/` folder holds LuaSnip snippets, one file per filetype. Two families follow a standard shared across languages: the file headers in `common.lua` and the documentation triggers (`doc*`) in each language file. Other files, Markdown and Scheme, hold writing snippets of their own kind and do not implement the documentation standard.
 
-A documentation trigger names a concept, not a syntax, so muscle memory carries from one language to the next. What changes per language is how the concept renders in that language's official style: Javadoc in Java, the Google style in Python, kernel-doc in C, LuaLS annotations in Lua. The comment styles, filename helpers and header field constructors the snippets build on live in `lua/lib/headers.lua`.
+A documentation trigger names a concept, not a syntax, so muscle memory carries from one language to the next. What changes per language is how the concept renders in that language's official style: Javadoc in Java, the Google style in Python, kernel-doc in C, LuaLS annotations in Lua. The comment styles, filename helpers and header field constructors the snippets build on live in `lua/snippets/headers.lua`.
 
 Modules load lazily. `plugins/completions.lua` registers a `FileType` autocmd and requires the matching module on the first buffer of that filetype. `common` is added to `python`, `c`, `scheme`, `lua`, `java`, `javascript`, `javascriptreact`, `typescript`, `typescriptreact`, `sh`, `markdown`, `sql`, `mysql`, `plsql`, `html` and `css`. The aliases are `scheme` to `lisp`, and `mysql` and `plsql` to `sql`.
 
@@ -201,7 +201,7 @@ Scheme has comment and REPL snippets, not the documentation standard: `sec` for 
 - [`lua/snippets/sql.lua`](../lua/snippets/sql.lua) — SQL statements and migrations
 - [`lua/snippets/markdown.lua`](../lua/snippets/markdown.lua) — writing snippets
 - [`lua/snippets/lisp.lua`](../lua/snippets/lisp.lua) — Scheme comments
-- [`lua/lib/headers.lua`](../lua/lib/headers.lua) — the header machinery
+- [`lua/snippets/headers.lua`](../lua/snippets/headers.lua) — the header machinery
 - [`lua/plugins/completions.lua`](../lua/plugins/completions.lua) — the lazy loader
 
 ## See also
@@ -210,4 +210,3 @@ Scheme has comment and REPL snippets, not the documentation standard: `sec` for 
 - [development](./development.md) — how to add a snippet
 - [language](./language.md) — the LSP stack the annotations target
 - [modules](./modules.md)
-- [kickstart](./kickstart.md)
