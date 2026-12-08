@@ -31,7 +31,7 @@ Useful complements: `:map <leader>` for the live mappings, `:lua =vim.version()`
 nvim --headless -u init.lua -c 'qa' 2>&1
 ```
 
-A failure inside `init.lua` itself (options, keymaps, autocmds, filetypes, commands, statusline, pack) is not caught and aborts startup. Run Neovim with `-u init.lua` from the config root to get the traceback. A malformed language server module is a deliberate startup error from `lua/language/types.lua`; the message names the server.
+A failure inside `init.lua` itself (options, keymaps, autocmds, commands, statusline, pack) is not caught and aborts startup. Run Neovim with `-u init.lua` from the config root to get the traceback. A malformed language server module is a deliberate startup error from `lua/language/types.lua`; the message names the server.
 
 If startup is slow, compare with `--startuptime`. The eager set is intentional; the usual culprit is a plugin build hook (Tree-sitter `TSUpdate`, LuaSnip `jsregexp`) running again after an update.
 
@@ -86,7 +86,7 @@ Pandoc failures are reported with the stderr of the process. The common causes:
 
 - `pandoc` is not installed; the Arch package is `pandoc-cli`;
 - PDF export needs XeLaTeX and the TeX Live packages listed in the module header; `zathura` is only the viewer;
-- the profile name does not exist in `lua/pandoc/profiles/`;
+- the profile name does not exist in `pandoc/profiles/`;
 - the note's YAML frontmatter is invalid or more than 300 lines into the file (the frontmatter check samples the first 300 lines);
 - an image path is wrong; images are looked up in the note's folder and every `attachments/` folder above it, up to `$HOME`;
 - the output directory is not writable.
@@ -139,7 +139,7 @@ A warning for a per-language tool is not an emergency. An error for `rg`, `git` 
 - [`lua/lib/bigfile.lua`](../lua/lib/bigfile.lua) — the big-buffer thresholds
 - [`lua/lib/autoformat.lua`](../lua/lib/autoformat.lua) — the autoformat state
 - [`lua/modules/sessions.lua`](../lua/modules/sessions.lua) — the session behavior
-- [`doc/kickstart.md`](./kickstart.md) — requirements
+- [`README.md`](../README.md) — requirements
 
 ## See also
 
