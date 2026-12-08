@@ -6,7 +6,6 @@
 -- The root comes from `M.markers`, falling back to the note's folder, or from
 -- `vim.g.exports_root`. An unnamed buffer counts as `scratch`.
 --
--- See: doc/lib.md
 -- See: doc/pandoc.md
 
 local M = {}
@@ -90,14 +89,6 @@ end
 ---@return string
 function M.output_path(src, ext)
 	return M.exports_dir(src) .. "/" .. M.reldir(src) .. M.basename(src) .. "." .. (ext or "pdf")
-end
-
----Output path template for tools that expand file-name variables themselves.
----It uses the variables `$root`, `$dir` and `$name` and
----mirrors `M.output_path`, so the two layouts stay in sync.
----@return string
-function M.output_pattern()
-	return ("$root/%s/$dir/$name"):format(M.exports_dirname)
 end
 
 return M
