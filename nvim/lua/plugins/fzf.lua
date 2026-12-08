@@ -8,6 +8,7 @@
 -- See: https://github.com/ibhagwan/fzf-lua
 
 local keys = require("lib.keys")
+local paths = require("lib.paths")
 
 local M = {}
 
@@ -150,8 +151,8 @@ end
 
 local mappings = {
 	{ "n", "<leader>pf", pick("files"), "Fzf: find files in cwd" },
-	{ "n", "<leader>ps", pick("files", cwd("~/dev/repos/studies")), "Fzf: find files in studies repo" },
-	{ "n", "<leader>pn", pick("files", cwd("~/dotfiles/nvim")), "Fzf: find files in nvim config" },
+	{ "n", "<leader>ps", pick("files", cwd(paths.studies)), "Fzf: find files in studies repo" },
+	{ "n", "<leader>pn", pick("files", cwd(paths.nvim)), "Fzf: find files in nvim config" },
 
 	{ "n", "<leader>pg", pick("live_grep", { prompt = "Grep: " }), "Fzf: live grep in cwd" },
 	{ "n", "<leader>pw", pick("grep_cword"), "Fzf: grep word under cursor" },
