@@ -146,4 +146,3 @@ Read `doc/development.md`. The short version: create `servers/<name>.lua` with a
 - [config](./config.md)
 - [development](./development.md)
 - [troubleshooting](./troubleshooting.md)
-- [kickstart](./kickstart.md)
