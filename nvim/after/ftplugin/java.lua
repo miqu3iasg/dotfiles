@@ -9,6 +9,7 @@
 -- See: lua/plugins/formatting.lua
 
 local jdtls = require("language.servers.jdtls")
+local map = require("lib.keys").bmap
 local opt = vim.opt_local
 
 opt.softtabstop = -1
@@ -16,15 +17,6 @@ opt.textwidth = 120
 opt.formatoptions:remove("t")
 opt.formatoptions:append({ "r", "o" })
 opt.suffixesadd:append(".java")
-
----@param mode string|string[]
----@param lhs string
----@param rhs string|fun()
----@param desc string
----@param opts? table Extra mapping options merged over the defaults.
-local function map(mode, lhs, rhs, desc, opts)
-	vim.keymap.set(mode, lhs, rhs, vim.tbl_extend("force", { buffer = true, silent = true, desc = desc }, opts or {}))
-end
 
 map("n", "<leader>jd", function()
 	local row = vim.fn.line(".")
