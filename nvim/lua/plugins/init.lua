@@ -3,7 +3,6 @@
 -- Loads every plugin configuration module. The order matters, since some
 -- modules depend on others.
 --
--- See: lua/config/pack.lua
 -- See: lua/plugins/fzf.lua
 
 for _, mod in ipairs({
@@ -19,9 +18,10 @@ for _, mod in ipairs({
 	"plugins.markdown",
 	"plugins.undotree",
 	"plugins.cfilter",
+	"plugins.colorschemes",
 }) do
 	local ok, err = pcall(require, mod)
 	if not ok then
-		vim.notify(("Errors at .%s:\n%s"):format(mod:gsub("^plugins%.", ""), err), vim.log.levels.ERROR)
+		vim.notify(("Error loading %s:\n%s"):format(mod, err), vim.log.levels.ERROR)
 	end
 end
