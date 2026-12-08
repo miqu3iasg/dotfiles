@@ -5,7 +5,6 @@ The documentation standard of this Neovim config
 ## Synopsis
 
 - `doc/documentation.md` — this page
-- `doc/reading.md` — how to read the pages
 - `doc/structure.md` — where each page belongs
 
 ## Description
@@ -176,10 +175,10 @@ A useful check before committing a doc change:
 
 ```sh
 rg -n "TODO|TBD|FIXME" doc README.md
-rg -n "kickstart|structure|modules|lib|pandoc|snippets" doc/*.md
+rg -n "\]\(\./|See: " doc/*.md README.md
 ```
 
-The first finds placeholders left behind. The second finds cross-references; open each one and confirm the target exists.
+The first finds placeholders left behind. The second finds relative links and `See:` references; open each one and confirm the target exists.
 
 Review checklist for a doc-affecting patch:
 
@@ -197,15 +196,13 @@ Review checklist for a doc-affecting patch:
 ## Files
 
 - [`README.md`](../README.md) — the repo overview
-- [`doc/reading.md`](./reading.md) — how to read the pages
 - [`doc/structure.md`](./structure.md) — the page inventory and the folder contract
 - [`doc/development.md`](./development.md) — how to change the config and its docs
 - [`doc/snippets.md`](./snippets.md) — the snippet and header standard
-- [`lua/lib/headers.lua`](../lua/lib/headers.lua) — the header machinery the snippets build on
+- [`lua/snippets/headers.lua`](../lua/snippets/headers.lua) — the header machinery the snippets build on
 
 ## See also
 
-- [kickstart](./kickstart.md)
 - [structure](./structure.md)
 - [development](./development.md)
 - [snippets](./snippets.md)
