@@ -15,6 +15,7 @@
 -- See: man:rg
 
 local km = vim.keymap.set
+local paths = require("lib.paths")
 local search = require("lib.search")
 local substitute = require("lib.substitute")
 
@@ -87,6 +88,6 @@ km("n", "<leader>fv", function()
 	return ":let @/ = '" .. tail .. left_over(tail)
 end, { expr = true, desc = "Vimgrep project files, highlight, list closed" })
 
-km("n", "<leader>fn", function() search.find_in("~/dotfiles/nvim") end, { desc = "Find file in nvim config" })
-km("n", "<leader>fs", function() search.find_in("~/dev/repos/studies") end, { desc = "Find file in studies repo" })
-km("n", "<leader>fe", function() search.find_in("~/dev/notes") end, { desc = "Find file in notes repo" })
+km("n", "<leader>fn", function() search.find_in(paths.nvim) end, { desc = "Find file in nvim config" })
+km("n", "<leader>fs", function() search.find_in(paths.studies) end, { desc = "Find file in studies repo" })
+km("n", "<leader>fe", function() search.find_in(paths.notes) end, { desc = "Find file in notes repo" })
