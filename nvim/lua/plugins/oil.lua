@@ -1,14 +1,16 @@
 -- lua/plugins/oil.lua
 
--- File explorer that edits the filesystem as a buffer, replacing netrw.
--- Deletions go to the trash, and simple edits apply without confirmation.
+-- File explorer that edits the filesystem as a buffer, replacing netrw. The
+-- adapter keeps the `oil` name because canola.nvim, the maintained fork it
+-- configures, still ships the `oil` Lua module. Deletions go to the trash, and
+-- simple edits apply without confirmation.
 --
 -- The `gx` viewer must be installed for the extension to open.
 --
 -- $ sudo pacman -S zathura zathura-pdf-mupdf zathura-djvu zathura-cb imv mpv xdg-utils
 --
 -- See: lua/modules/sessions.lua
--- See: https://github.com/stevearc/oil.nvim
+-- See: https://forge.barrettruth.com/barrettruth/canola.nvim
 
 local oil = require("oil")
 
