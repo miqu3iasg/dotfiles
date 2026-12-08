@@ -2,7 +2,6 @@
 
 -- Buffer inspection, saving and deletion that keep the window layout intact.
 --
--- See: doc/lib.md
 
 local M = {}
 
