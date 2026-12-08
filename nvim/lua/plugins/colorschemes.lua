@@ -5,6 +5,8 @@
 --
 -- See: https://github.com/rose-pine/neovim
 
+-- Rosé Pine
+
 require("rose-pine").setup({
 	variant = "main", -- "auto" | "main" | "moon" | "dawn"
 	styles = {
@@ -37,3 +39,5 @@ vim.api.nvim_create_autocmd("ColorScheme", {
 	group = vim.api.nvim_create_augroup("transparent_background", { clear = true }),
 	callback = apply_transparency,
 })
+
+-- Add here as needed
