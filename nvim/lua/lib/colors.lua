@@ -5,7 +5,6 @@
 --
 -- The only state is the cterm conversion cache. The themes own their highlight
 -- reset, their `colors_name` and their augroups.
---
 
 local M = {}
 
@@ -34,9 +33,7 @@ local ATTRS = { "bold", "italic", "underline", "undercurl", "reverse", "striketh
 ---@return integer r
 ---@return integer g
 ---@return integer b
-function M.rgb(hex)
-	return tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16)
-end
+function M.rgb(hex) return tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16) end
 
 ---Mix `fg` over `bg` with the given alpha (0..1), where 0 returns `bg` and 1
 ---returns `fg`.
@@ -47,9 +44,7 @@ end
 function M.blend(fg, bg, alpha)
 	local fr, fgr, fb = M.rgb(fg)
 	local br, bgr, bb = M.rgb(bg)
-	local function mix(f, b)
-		return math.floor(f * alpha + b * (1 - alpha) + 0.5)
-	end
+	local function mix(f, b) return math.floor(f * alpha + b * (1 - alpha) + 0.5) end
 	return string.format("#%02x%02x%02x", mix(fr, br), mix(fgr, bgr), mix(fb, bb))
 end
 
@@ -137,9 +132,7 @@ end
 ---@param g2 integer
 ---@param b2 integer
 ---@return number
-local function dist2(r1, g1, b1, r2, g2, b2)
-	return (r1 - r2) ^ 2 + (g1 - g2) ^ 2 + (b1 - b2) ^ 2
-end
+local function dist2(r1, g1, b1, r2, g2, b2) return (r1 - r2) ^ 2 + (g1 - g2) ^ 2 + (b1 - b2) ^ 2 end
 
 ---Convert a hex color to the nearest xterm-256 color index.
 ---@param hex string
@@ -166,9 +159,7 @@ end
 ---Check whether `v` is a `#rrggbb` string.
 ---@param v any
 ---@return boolean
-local function is_hex(v)
-	return type(v) == "string" and v:match("^#%x%x%x%x%x%x$") ~= nil
-end
+local function is_hex(v) return type(v) == "string" and v:match("^#%x%x%x%x%x%x$") ~= nil end
 
 ---Turn a group spec into `nvim_set_hl` options. A string links to the named
 ---group with `force`, and a table derives `cterm` from its hex colors.

@@ -17,4 +17,4 @@ require("plugins")
 require("modules.compile").setup()
 require("modules.sessions").setup()
 
-vim.cmd.colorscheme("rose-pine")
+vim.cmd.colorscheme("beast")
