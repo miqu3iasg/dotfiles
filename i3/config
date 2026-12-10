@@ -79,7 +79,7 @@ exec --no-startup-id $bin/pomo.sh notify
 
 # Swaps Caps Lock and Ctrl. This is `exec_always` because a restart of i3
 # or a keyboard replug can reset the layout options.
-exec_always --no-startup-id setxkbmap -option ctrl:swapcaps
+# exec_always --no-startup-id setxkbmap -option ctrl:swapcaps
 
 # `exec` (not `exec_always`): runs once per session, so it does not reset
 # the wallpaper or call `autorandr`/`feh` on every `$mod+Shift+r` reload.
@@ -416,7 +416,7 @@ bindsym $mod+Shift+e exec \
 # See: https://i3wm.org/docs/userguide.html#_binding_modes
 set $mode_system (e)xit, (r)eboot, (Shift+s)hutdown
 
-bindsym $mod+plus mode "$mode_system"
+bindsym $mod+period mode "$mode_system"
 
 mode "$mode_system" {
     bindsym e exec --no-startup-id i3-msg exit, mode "default"
