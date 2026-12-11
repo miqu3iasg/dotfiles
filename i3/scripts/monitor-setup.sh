@@ -1,23 +1,60 @@
 #!/bin/bash
 
 LOG="/tmp/monitor-setup.log"
-echo "--- $(date) ---" >> "$LOG"
+STATE="$HOME/.cache/monitor-profile"
+echo "--- $(date) ---" >>"$LOG"
 
-# Small delay to ensure X has already detected all outputs
-# (prevents false negatives immediately after a cold boot)
-sleep 1
+WP1=~/media/wallpapers/sudolife.jpg
+WP2=~/media/wallpapers/lain-eyes.png
 
-if xrandr --query | grep -q "HDMI-1 connected"; then
-    echo "HDMI-1 detected, loading externo profile" >> "$LOG"
-    autorandr --load externo >> "$LOG" 2>&1
+profile="$1"
 
-    feh --bg-scale ~/media/wallpapers/sudolife.jpg ~/media/wallpapers/lain-eyes.png
-else
-    echo "HDMI-1 not detected, loading notebook profile" >> "$LOG"
-    autorandr --load notebook >> "$LOG" 2>&1
+if [ -z "$profile" ]; then
+    sleep 1
 
-    feh --bg-scale ~/media/wallpapers/sudolife.jpg
+    if xrandr --query | grep -q "^HDMI-1 connected"; then
+        profile="$(cat "$STATE" 2>/dev/null)"
+        case "$profile" in
+            notebook-esquerda | externo-only | externo) ;;
+            *) profile="notebook-esquerda" ;;
+        esac
+    else
+        profile="notebook"
+    fi
 fi
 
-echo "Current state: $(autorandr --current)" >> "$LOG"
-</parameter>
+echo "Loading profile: $profile" >>"$LOG"
+autorandr --load "$profile" >>"$LOG" 2>&1
+
+case "$profile" in
+    notebook-esquerda | externo-only | externo)
+        mkdir -p "$(dirname "$STATE")"
+        echo "$profile" >"$STATE"
+        ;;
+esac
+
+# Wallpapers
+case "$profile" in
+    notebook-esquerda)
+        feh --bg-scale "$WP2" "$WP1"
+        ;;
+    externo)
+        feh --bg-scale "$WP1" "$WP2"
+        ;;
+    *)
+        feh --bg-scale "$WP1"
+        ;;
+esac
+
+case "$profile" in
+    notebook)
+        setxkbmap -layout br -variant abnt2 -option '' \
+            -option terminate:ctrl_alt_bksp -option ctrl:swapcaps
+        ;;
+    *)
+        setxkbmap -layout us -variant altgr-intl -option '' \
+            -option terminate:ctrl_alt_bksp
+        ;;
+esac
+
+echo "Current state: $(autorandr --current)" >>"$LOG"

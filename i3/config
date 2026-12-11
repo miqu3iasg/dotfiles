@@ -170,10 +170,9 @@ bindsym $mod+Ctrl+i [urgent=latest] focus
 bindsym $mod+Tab focus next sibling
 bindsym $mod+Shift+Tab focus prev sibling
 
-# Focus the other monitor. The external monitor sits above the laptop, so
-# the directions are up and down instead of left and right.
-bindsym $mod+Ctrl+j focus output down
-bindsym $mod+Ctrl+k focus output up
+# Focus the other monitor, by output name so it works in any layout.
+bindsym $mod+Ctrl+j focus output eDP-1
+bindsym $mod+Ctrl+k focus output HDMI-1
 
 # Move windows
 bindsym $mod+Shift+h move left
@@ -188,8 +187,8 @@ bindsym $mod+Shift+Right move right
 
 # Moves only the window to the other monitor, leaving its workspace where
 # it is. To move a whole workspace, see the workspace section below.
-bindsym $mod+Ctrl+Shift+j move container to output down
-bindsym $mod+Ctrl+Shift+k move container to output up
+bindsym $mod+Ctrl+Shift+j move container to output eDP-1
+bindsym $mod+Ctrl+Shift+k move container to output HDMI-1
 
 # Resize
 #
@@ -276,12 +275,11 @@ bindsym $mod+d workspace back_and_forth
 bindsym $mod+Ctrl+n workspace next_on_output
 bindsym $mod+Ctrl+Shift+a workspace prev_on_output
 
-# Moves the whole workspace to the other monitor. Same geometry as above:
-# the external monitor is over the laptop, hence up and down. `$mod+Shift+f`
-# and `$mod+Shift+Ctrl+s` do the same thing.
-bindsym $mod+Shift+a move workspace to output up
-bindsym $mod+Shift+f move workspace to output down
-bindsym $mod+Shift+Ctrl+s move workspace to output down
+# Moves the whole workspace to the other monitor, by output name.
+# `$mod+Shift+f` and `$mod+Shift+Ctrl+s` do the same thing.
+bindsym $mod+Shift+a move workspace to output HDMI-1
+bindsym $mod+Shift+f move workspace to output eDP-1
+bindsym $mod+Shift+Ctrl+s move workspace to output eDP-1
 
 # Moves the focused container to a workspace and follows it there.
 bindsym $mod+Shift+1 move container to workspace number $ws1; workspace number $ws1
@@ -407,6 +405,24 @@ bindsym $mod+Shift+Ctrl+r restart
 
 bindsym $mod+Shift+e exec \
     "i3-nagbar -t warning -m 'You pressed the exit shortcut. Do you really want to exit i3? This will end your X session.' -B 'Yes, exit i3' 'i3-msg exit'"
+
+# Display mode
+#
+# Switches the monitor layout through monitor-setup.sh, which loads the
+# autorandr profile and sets the wallpaper.
+set $mode_display (n)otebook, (e)squerda, e(x)terno-only, (u)externo antigo
+
+mode "$mode_display" {
+    bindsym n exec --no-startup-id $scripts/monitor-setup.sh notebook, mode "default"
+    bindsym e exec --no-startup-id $scripts/monitor-setup.sh notebook-esquerda, mode "default"
+    bindsym x exec --no-startup-id $scripts/monitor-setup.sh externo-only, mode "default"
+    bindsym u exec --no-startup-id $scripts/monitor-setup.sh externo, mode "default"
+
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+
+bindsym $mod+Shift+m mode "$mode_display"
 
 # System mode
 #
