@@ -17,6 +17,10 @@ if vim.fn.exists("syntax_on") == 1 then
 	vim.cmd("syntax reset")
 end
 
+if vim.o.background ~= "light" then
+	vim.o.background = "light"
+end
+
 g.colors_name = "solarized"
 
 -- Defaults
@@ -69,13 +73,9 @@ local function termtrans(color)
 	return color
 end
 
-local function italics()
-	return g.solarized_italics == 1 and "italic" or "none"
-end
+local function italics() return g.solarized_italics == 1 and "italic" or "none" end
 
-local function color_value(value)
-	return value == "none" and "NONE" or value
-end
+local function color_value(value) return value == "none" and "NONE" or value end
 
 -- Convert a spec like { fg = p.red, style = "bold" } into an nvim_set_hl definition.
 local function to_definition(spec)
