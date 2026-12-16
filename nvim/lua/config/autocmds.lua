@@ -9,16 +9,23 @@
 vim.api.nvim_create_autocmd("VimResized", {
 	group = vim.api.nvim_create_augroup("cg/vim_resized", { clear = true }),
 	desc = "Keep splits evenly sized after resizing the terminal",
-	callback = function()
-		vim.cmd("wincmd =")
-	end,
+	callback = function() vim.cmd("wincmd =") end,
 })
 
-vim.api.nvim_create_autocmd("TextYankPost", {
+local events = { "TextYankPost" }
+if vim.fn.exists("##TextPutPost") == 1 then
+	events[#events + 1] = "TextPutPost"
+end
+
+vim.api.nvim_create_autocmd(events, {
 	group = vim.api.nvim_create_augroup("cg/text_yank_post", { clear = true }),
-	desc = "Highlight yanked text",
-	callback = function()
-		vim.hl.on_yank()
+	desc = "Highlight yanked and put text",
+	callback = function(ev)
+		if vim.hl.hl_op then
+			vim.hl.hl_op({ higroup = "Visual", timeout = 200 })
+		elseif ev.event == "TextYankPost" then
+			vim.hl.on_yank()
+		end
 	end,
 })
 
@@ -28,9 +35,7 @@ vim.api.nvim_create_autocmd("CmdlineEnter", {
 	group = vim.api.nvim_create_augroup("cg/search_highlight", { clear = true }),
 	desc = "Highlight matches when starting a search",
 	pattern = { "/", "?" },
-	callback = function()
-		vim.o.hlsearch = true
-	end,
+	callback = function() vim.o.hlsearch = true end,
 })
 
 -- The quickfix window opens itself after any command filled the list. A
@@ -220,9 +225,7 @@ vim.api.nvim_create_autocmd("FileType", {
 	group = vim.api.nvim_create_augroup("cg/utility_nolist", { clear = true }),
 	desc = "Disable listchars in utility buffers",
 	pattern = utility_filetypes,
-	callback = function()
-		vim.opt_local.list = false
-	end,
+	callback = function() vim.opt_local.list = false end,
 })
 
 vim.api.nvim_create_autocmd("TermOpen", {
