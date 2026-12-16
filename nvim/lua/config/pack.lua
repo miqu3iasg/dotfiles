@@ -7,6 +7,7 @@
 --
 -- See: lua/lib/lazy.lua
 -- See: lua/config/keymaps/pack.lua
+-- See: lua/plugins/git.lua
 -- See: https://fredrikaverpil.github.io/blog/2026/04/15/from-lazy.nvim-to-vim.pack/
 
 vim.api.nvim_create_autocmd("PackChanged", {
@@ -31,6 +32,21 @@ vim.api.nvim_create_autocmd("PackChanged", {
 		end
 	end,
 })
+
+-- diffs.nvim reads `vim.g.diffs` when it loads, so this must come before
+-- `vim.pack.add`. It needs a Tree-sitter parser for `diff` and for the languages
+-- shown in the hunks (`:TSInstall diff`).
+--
+-- See: :help diffs.nvim
+vim.g.diffs = {
+	highlights = {
+		treesitter = { max_lines = 1000 },
+		vim = { max_lines = 1000 },
+	},
+	integrations = {
+		fugitive = true,
+	},
+}
 
 vim.pack.add({
 	-- File explorer that edits the filesystem as a buffer. Fork of oil.nvim.
@@ -66,6 +82,9 @@ vim.pack.add({
 	-- Git change markers in the buffer, with hunk staging, preview and blame.
 	{ src = "https://github.com/lewis6991/gitsigns.nvim" },
 
+	-- Tree-sitter syntax highlighting for diffs, in fugitive buffers and in diff mode.
+	{ src = "https://github.com/barrettruth/diffs.nvim" },
+
 	-- Package manager for language servers, formatters, linters and debuggers.
 	{ src = "https://github.com/mason-org/mason.nvim" },
 
@@ -98,12 +117,6 @@ vim.pack.add({
 
 	-- Fuzzy file finder and picker.
 	{ src = "https://github.com/ibhagwan/fzf-lua" },
-
-	-- Rosé Pine colorscheme, with transparency support.
-	{
-		src = "https://github.com/rose-pine/neovim",
-		name = "rose-pine",
-	},
 
 	-- Gruber darker colorscheme.
 	{ src = "https://github.com/kryptamine/gruber-darker-renaissance" },
