@@ -72,6 +72,9 @@ km("n", "x", '"_x', { desc = "Delete char without yanking" })
 km("n", "X", '"_X', { desc = "Delete char before cursor without yanking" })
 km("x", "x", '"_x', { desc = "Delete selection without yanking" })
 
+km("x", ".", ":normal .<CR>", { desc = "Repeat last change on each selected line" })
+km("n", "gV", "`[v`]", { desc = "Select last changed/yanked/put text" })
+
 km("x", "p", "P", { desc = "Paste over selection without yanking" })
 
 km("n", "U", "<C-r>", { desc = "Redo" })
