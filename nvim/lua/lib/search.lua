@@ -80,6 +80,7 @@ end
 
 ---Run `:grep` in the project for `pattern`, which is shell-escaped, so it is
 ---safe to pass raw user input. It searches the project root, not the cwd.
+---With ripgrep the search is smart-case, like the Vim search that highlights it.
 ---The pattern also becomes the last search, so it is highlighted and
 ---`:s//new/` can reuse it.
 ---@param pattern string
@@ -89,11 +90,25 @@ function M.grep(pattern, flags)
 		return
 	end
 
-	local literal, whole = flags and flags:find("-F", 1, true), flags and flags:find("-w", 1, true)
-	vim.fn.setreg("/", not literal and "\\v" .. pattern or whole and "\\V\\<" .. vim.fn.escape(pattern, "\\") .. "\\>" or "\\V" .. vim.fn.escape(pattern, "\\"))
+	flags = flags or ""
+	local literal = flags:find("-F", 1, true) ~= nil
+	local whole = flags:find("-w", 1, true) ~= nil
+	local smart = vim.fn.executable("rg") == 1 and "--smart-case " or ""
+
+	local reg
+	if not literal then
+		reg = "\\v" .. pattern
+	elseif whole then
+		reg = "\\V\\<" .. vim.fn.escape(pattern, "\\") .. "\\>"
+	else
+		reg = "\\V" .. vim.fn.escape(pattern, "\\")
+	end
+	vim.fn.setreg("/", reg)
 	vim.v.hlsearch = 1
 
-	M.run(("grep! %s -- %s"):format(flags or "", vim.fn.shellescape(pattern, true)), pattern)
+	-- `|` would end the Ex command, even inside the shell quotes.
+	local arg = vim.fn.escape(vim.fn.shellescape(pattern, true), "|")
+	M.run(("grep! %s%s -- %s"):format(smart, flags, arg), pattern)
 end
 
 ---Run `:lvimgrep` on the current buffer and open the location list when there
