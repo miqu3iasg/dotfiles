@@ -44,6 +44,7 @@ map("n", "<leader>vn", function()
 end, "Toggle line numbers")
 
 map("n", "<leader>vg", function() vim.wo.signcolumn = vim.wo.signcolumn == "no" and "yes" or "no" end, "Toggle sign column")
+map("n", "<leader>vt", function() vim.o.laststatus = vim.o.laststatus == 0 and 2 or 0 end, "Toggle status line")
 
 edit_file("<leader>zi", paths.dotfiles .. "/i3/config", "Edit i3 config")
 edit_file("<leader>zt", paths.dotfiles .. "/tmux/tmux.conf", "Edit tmux.conf")
