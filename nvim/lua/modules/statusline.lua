@@ -154,11 +154,7 @@ local function update_branch(buf)
 		if res.code == 0 then
 			return remember(dir, buf, vim.trim(res.stdout))
 		end
-		local ok = git(
-			{ "rev-parse", "--short", "HEAD" },
-			dir,
-			function(r2) remember(dir, buf, r2.code == 0 and ("@" .. vim.trim(r2.stdout)) or "") end
-		)
+		local ok = git({ "rev-parse", "--short", "HEAD" }, dir, function(r2) remember(dir, buf, r2.code == 0 and ("@" .. vim.trim(r2.stdout)) or "") end)
 		if not ok then
 			remember(dir, buf, "")
 		end
