@@ -141,7 +141,7 @@ local extra = {
 	soft = "#9A9A9A", -- 7.5 to 1
 	white = "#FFFFFF",
 
-	orange_dim = "#A8703C", -- 5.0 to 1, just below comments
+	orange_dim = "#957352", -- 4.8 to 1, just below comments, same chroma tier as the code hues
 	error_bg = "#2A1314", -- 6.3 to 1 against error
 
 	blue_bright = "#A2BEE5",
@@ -247,7 +247,7 @@ local dark = {
 	_nc = "#000000",
 	base = "#000000",
 	surface = "#101010", -- floats, completion menus and LSP docs
-	overlay = "#141414", -- cursorline and color column
+	overlay = "#181818", -- cursorline and color column
 	muted = "#6A6A6A", -- 3.9 to 1, borders, NonText, split lines
 	subtle = "#808080", -- 5.3 to 1, comments
 	text = "#CECECE", -- 13.3 to 1
