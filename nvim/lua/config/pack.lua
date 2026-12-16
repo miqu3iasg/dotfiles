@@ -118,6 +118,7 @@ vim.pack.add({
 	-- Fuzzy file finder and picker.
 	{ src = "https://github.com/ibhagwan/fzf-lua" },
 
-	-- Gruber darker colorscheme.
+	-- Extra colorschemes.
 	{ src = "https://github.com/kryptamine/gruber-darker-renaissance" },
+	{ src = "https://github.com/y9san9/y9nika.nvim" },
 })
