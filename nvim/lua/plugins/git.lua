@@ -9,6 +9,7 @@
 --
 -- $ sudo pacman -S git
 --
+-- See: lua/config/pack.lua (diffs.nvim)
 -- See: lua/lib/git_log.lua
 -- See: lua/modules/close_view.lua
 -- See: https://github.com/tpope/vim-fugitive
@@ -81,12 +82,48 @@ local fugitive = {
 apply(fugitive)
 
 local overlay = false
+local signs = false
 
----Toggle deleted lines and line highlights together
+---Show or hide the gitsigns marks. The sign column is off by default, so it is
+---shown and hidden along with them.
+---@param on boolean
+local function set_signs(on)
+	signs = on
+	local column = on and "yes" or "no"
+	vim.o.signcolumn = column
+	for _, win in ipairs(vim.api.nvim_list_wins()) do
+		vim.wo[win].signcolumn = column
+	end
+	git_signs.toggle_signs(on)
+end
+
+---Toggle only the gutter marks, for a quick look at what changed
+local function toggle_gutter() set_signs(not signs) end
+
+---Give the sign and the line number the background of the line highlight, so
+---the colored band spans the sign column, the number column and the text. Without
+---`full`, they keep only the foreground color. Pure deletions have no line
+---highlight, so they are left alone.
+---@param full boolean
+local function style_signs(full)
+	for _, kind in ipairs({ "Add", "Change", "Changedelete" }) do
+		local line = vim.api.nvim_get_hl(0, { name = "GitSigns" .. kind .. "Ln", link = false })
+		local sign = vim.api.nvim_get_hl(0, { name = "GitSigns" .. kind, link = false })
+		local hl = { fg = sign.fg, bg = full and line.bg or nil }
+		vim.api.nvim_set_hl(0, "GitSigns" .. kind, hl)
+		vim.api.nvim_set_hl(0, "GitSigns" .. kind .. "Nr", hl)
+	end
+end
+
+---Toggle deleted lines, line highlights, number highlights and gutter signs
+---together
 local function toggle_overlay()
 	overlay = not overlay
+	style_signs(overlay)
+	set_signs(overlay)
 	git_signs.toggle_deleted(overlay)
 	git_signs.toggle_linehl(overlay)
+	git_signs.toggle_numhl(overlay)
 end
 
 ---Hunk motion that falls back to the native diff motions in diff mode
@@ -114,12 +151,34 @@ local hunk = {
 	{ "x", "<leader>hr", function() git_signs.reset_hunk({ visual_range() }) end, "Reset selection" },
 
 	{ "n", "<leader>hd", toggle_overlay, "Toggle diff overlay" },
+	{ "n", "<leader>hg", toggle_gutter, "Toggle gutter signs" },
+}
+
+---Classic diff characters, shared by the unstaged and staged signs
+local sign_text = {
+	add = { text = "+" },
+	change = { text = "~" },
+	delete = { text = "_" },
+	topdelete = { text = "‾" },
+	changedelete = { text = "~" },
+	untracked = { text = "?" },
 }
 
 git_signs.setup({
+	signs = sign_text,
+	signs_staged = sign_text,
 	signcolumn = false,
 	numhl = false,
 	word_diff = false,
 	current_line_blame = false,
 	on_attach = function(bufnr) apply(hunk, { buffer = bufnr }) end,
+})
+
+-- A colorscheme change clears the groups and gitsigns defines them again, so
+-- the current style is applied after it.
+vim.api.nvim_create_autocmd("ColorScheme", {
+	group = vim.api.nvim_create_augroup("GitSignsFullWidth", { clear = true }),
+	callback = function()
+		vim.schedule(function() style_signs(overlay) end)
+	end,
 })
