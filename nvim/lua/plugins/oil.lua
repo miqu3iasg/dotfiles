@@ -89,6 +89,7 @@ oil.setup({
 	delete_to_trash = true,
 	watch_for_changes = true,
 	constrain_cursor = "name",
+	default_file_explorer = true,
 	lsp_file_methods = { autosave_changes = "unmodified" },
 	view_options = { show_hidden = true },
 	skip_confirm_for_simple_edits = true,
