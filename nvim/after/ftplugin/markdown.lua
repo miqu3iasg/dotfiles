@@ -19,7 +19,6 @@ local opt = vim.opt_local
 opt.wrap = true
 opt.linebreak = true
 opt.breakindent = true
-opt.fillchars:append({ eob = " " })
 opt.spelllang = { "pt_br", "en_us" }
 opt.textwidth = 100
 opt.formatoptions:remove({ "t", "l" })
@@ -103,17 +102,13 @@ map({ "n", "x" }, "k", "v:count == 0 ? 'gk' : 'k'", "Move up by visual line", { 
 ---@param text string
 ---@param back integer
 ---@return string
-local function insert(text, back)
-	return "a" .. text .. ("<Left>"):rep(back)
-end
+local function insert(text, back) return "a" .. text .. ("<Left>"):rep(back) end
 
 ---Keys that replace the visual selection with itself between `open` and `close`.
 ---@param open string
 ---@param close string
 ---@return string
-local function wrap(open, close)
-	return '"zc' .. open .. "<C-r>z" .. close .. "<Esc>"
-end
+local function wrap(open, close) return '"zc' .. open .. "<C-r>z" .. close .. "<Esc>" end
 
 map("n", "<localleader>ik", function()
 	local row = vim.fn.line(".")
@@ -169,9 +164,7 @@ local function format_word(open, close, toggle, insert_back)
 end
 
 local function word_map(lhs, desc, open, close, toggle, insert_back)
-	map("n", lhs, function()
-		format_word(open, close, toggle, insert_back)
-	end, desc)
+	map("n", lhs, function() format_word(open, close, toggle, insert_back) end, desc)
 end
 
 word_map("<localleader>il", "Markdown link (word under cursor)", "[", "]()", false, 1)
@@ -230,9 +223,5 @@ local function shift_heading(delta)
 	end
 end
 
-map("n", "<localleader>hd", function()
-	shift_heading(1)
-end, "Demote heading")
-map("n", "<localleader>hu", function()
-	shift_heading(-1)
-end, "Promote heading")
+map("n", "<localleader>hd", function() shift_heading(1) end, "Demote heading")
+map("n", "<localleader>hu", function() shift_heading(-1) end, "Promote heading")
