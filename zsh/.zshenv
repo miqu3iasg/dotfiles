@@ -10,8 +10,11 @@
 export ZDOTDIR="$HOME/dotfiles/zsh"
 [[ -d $ZDOTDIR ]] || unset ZDOTDIR
 
-# Programming note taking vault
+# Programming note taking vault.
 export NOTES_DIR="$HOME/dev/notes"
+
+# Path to the PR template used by the ghx script (see ~/dotfiles/scripts/ghx or run ghx --help).
+export GHX_PR_TEMPLATE="$HOME/dev/resources/templates/pr.md"
 
 # Rust toolchain: available to every shell, including non-interactive ones
 # (e.g. building from scripts). See: conf.d/env.zsh for interactive PATHs.
