@@ -1,21 +1,104 @@
 # zsh/aliases/gitrc
 #
-# Git aliases and interactive pickers: status/diff/commit shortcuts, fzf
-# staging (gaf), interactive branch switching (gsws), log browsing (gl),
-# dangling commits (gfc), stashes (gstl), worktrees (gwa/gwc/gwr), WIP
-# commit helpers (gwip/gunwip) and GitHub repo/PR creation
-# (ghre/ghren/ghpr).
+# Git aliases and interactive helpers for zsh.
 #
-# Interactive functions check that the shell is inside a work tree before
-# doing anything, and hand control to fzf/less with the repository colors
-# enabled.
+# Less frequently used aliases live in ~/.gitconfig, keeping them available
+# in scripts and outside zsh. Use `g <command>` for regular Git commands
+# with completion.
+#
+# Interactive helpers require a Git work tree and use fzf/less with
+# repository colors enabled.
+#
+# GitHub operations are handled separately by ghx, a standalone script
+# for managing pull requests and issues. See `ghx --help` for available
+# commands and usage (see ~/dotfiles/scripts/ghx).
 #
 # Sourced by conf.d/aliases.zsh after the plugins.
 #
-# See: conf.d/aliases.zsh (source order)
-# See: aliases/aliasrc (general-purpose set)
-# See: conf.d/git-widgets.zsh (fzf pickers bound to Ctrl+G chords)
-# See: functions/wvim (jump to the definition of any entry here)
+# See: conf.d/aliases.zsh
+# See: aliases/aliasrc
+# See: conf.d/git-widgets.zsh
+# See: ghx --help
+# See: functions/wvim
+
+# Helpers
+
+typeset -g _GIT_LESS='less -c -i --incsearch --search-options=W -g -R'
+
+_git_require_worktree() {
+  [ "$(git rev-parse --is-inside-work-tree 2>/dev/null)" = true ] && return 0
+  echo 'Not inside git worktree' >&2
+  return 1
+}
+
+# Clipboard command as a string: fzf runs `execute` in a subshell that can't
+# see zsh functions, so it has to be interpolated into the binding.
+_git_clip_cmd() {
+  if [ -n "$WAYLAND_DISPLAY" ] && command -v wl-copy >/dev/null; then
+    echo 'wl-copy'
+  elif command -v xsel >/dev/null; then
+    echo 'xsel --clipboard --input'
+  elif command -v pbcopy >/dev/null; then
+    echo 'pbcopy'
+  else
+    echo 'cat >/dev/null'
+  fi
+}
+
+# Base branch of the repository: the remote HEAD (e.g. `origin/main`), set by
+# `git clone`; only on clones without it fall back to a `gh repo view`.
+# Usage: _git_base_ref [<remote-name>]
+# See: https://davidwalsh.name/get-default-branch-name
+_git_base_ref() {
+  local remote_name="${1:-origin}" base_reference
+  base_reference=$(git symbolic-ref -q --short "refs/remotes/$remote_name/HEAD") ||
+    base_reference=$(gh repo view --json defaultBranchRef --jq "\"$remote_name/\" + .defaultBranchRef.name" 2>/dev/null)
+  [ -n "$base_reference" ] && echo "$base_reference"
+}
+
+# Worktree paths, main one first. Safe for paths with spaces.
+_git_worktree_paths() {
+  git worktree list --porcelain | awk '/^worktree / {sub(/^worktree /, ""); print}'
+}
+
+# Shared fzf picker for lists of commits: `enter` opens `git show` in less,
+# `ctrl-y` copies the hash, `ctrl-r` reloads.
+# If we use `ctrl-c`, the exit code will be 130, not 0.
+# Usage: _git_commit_picker <source-command> <hash-field> [<preview-command>|none] [<preview-window>]
+# References:
+#   - https://github.com/wfxr/forgit/blob/b727321f2bd3d79c1dae805441261c45888cbb41/forgit.plugin.zsh#L17-L34
+#   - https://stackoverflow.com/a/8977668 (about shell piping).
+_git_commit_picker() {
+  local source_cmd="$1" field="$2"
+  local git_show="git show --color=always --format=fuller --numstat -p {$field}"
+  local preview_cmd="${3:-$git_show}"
+  local preview_window="${4:-up,nohidden,20%}"
+  local clip
+  clip=$(_git_clip_cmd)
+
+  local -a preview_opts
+  [ "$preview_cmd" != none ] &&
+    preview_opts=(--preview="$preview_cmd" --preview-window="$preview_window")
+
+  FZF_DEFAULT_COMMAND="$source_cmd" \
+    fzf \
+    --exit-0 \
+    --no-multi \
+    --no-sort \
+    --ansi \
+    --height=80% \
+    --tiebreak=index \
+    --reverse \
+    --bind "enter:execute($git_show | $_GIT_LESS)" \
+    --bind 'ctrl-r:reload(eval "$FZF_DEFAULT_COMMAND")' \
+    --bind "ctrl-y:execute-silent(echo {$field} | tr -d '[:space:]' | $clip)" \
+    "${preview_opts[@]}"
+}
+
+# Git itself
+
+alias g='git'
+(( $+functions[compdef] )) && compdef g=git
 
 # Status / commit
 # See: https://stackoverflow.com/a/12538667
@@ -30,50 +113,54 @@ alias \
   gcan='git commit --amend --no-edit' \
   gcam='git commit --amend'
 
+# `commit.verbose` is already on in ~/.gitconfig.
 alias \
   gcm='git commit' \
-  gcv='git commit --verbose' \
-  gca='git commit --all' \
-  gcpa='git commit --patch' \
-  gcs='git commit --signoff' \
-  gcf='git commit --fixup' \
-  gcae='git commit --allow-empty' \
-  gcre='git commit --reedit-message' \
-  gcrn='git commit --reuse-message'
+  gca='git commit --all'
 
 alias \
   gd='git diff -p --numstat' \
   gdc='git diff --cached -p --numstat' \
-  gmv='git mv' \
-  gcl='git clone' \
   gss='git status -sb'
 
-# See: https://stackoverflow.com/a/30050792 (xargs -a)
+# Diff against the base branch: what the PR is going to show.
+gdp() {
+  _git_require_worktree || return "$?"
+
+  local base_reference
+  base_reference=$(_git_base_ref) ||
+    { echo 'Base branch not found' >&2 && return 1 }
+
+  git diff -p --numstat "$base_reference...HEAD"
+}
+
 alias \
   ga='git add'
-# gap='xargs -a <(git status -s | awk "{print \$2}") git add -p'
 
+# Interactive staging. Keys:
+#   enter   add file           ctrl-s  add -p
+#   ctrl-d  reset file         ctrl-g  reset all
+#   ctrl-o  unstaged diff in less (the preview already shows it)
+#   ctrl-x  staged diff in less
+#   ctrl-r  reload
 # See: https://github.com/junegunn/fzf/issues/2887#issuecomment-1199258039 (fzf reload example)
 # Note: only able to parse filename without spacing.
 gaf() {
-  local inside_worktree
-  inside_worktree=$(git rev-parse --is-inside-work-tree) || return "$?"
-  [ "$inside_worktree" = false ] && echo 'Not inside git worktree' && return 1
+  _git_require_worktree || return "$?"
 
-  # See: https://stackoverflow.com/a/46808582
-  local diff_unstaged="\
-[ {1} = '??' ] && \
-{ \
-git diff --color=always --no-index -- /dev/null {2} | less -c -i --incsearch --search-options=W -g -R \
-} || \
-{ \
-git diff --color=always -- {2} | less -c -i --incsearch --search-options=W -g -R \
-}"
+  # Untracked files have no index entry to compare with, so diff against
+  # /dev/null. See: https://stackoverflow.com/a/46808582
+  local diff_preview="\
+if [ {1} = '??' ]; then \
+git diff --color=always --no-index -- /dev/null {2}; \
+else \
+git diff --color=always -- {2}; git diff --color=always --cached -- {2}; \
+fi"
 
   # References:
   #   - https://stackoverflow.com/a/3527985
   #   - `man git-diff` (EXAMPLES section)
-  local diff_staged='git diff --color=always --cached -- {2} | less -c -i --incsearch --search-options=W -g -R'
+  local diff_staged="git diff --color=always --cached -- {2} | $_GIT_LESS"
 
   local git_config='git -c color.status=always'
 
@@ -85,119 +172,69 @@ git diff --color=always -- {2} | less -c -i --incsearch --search-options=W -g -R
     --cycle \
     --ansi \
     --no-sort \
-    --bind 'ctrl-i:reload(git add -- {2} && eval "$FZF_DEFAULT_COMMAND")' \
+    --preview="$diff_preview" \
+    --preview-window='right,60%' \
+    --bind 'enter:reload(git add -- {2} && eval "$FZF_DEFAULT_COMMAND")' \
     --bind 'ctrl-s:execute(git add -p -- {2})+reload(eval "$FZF_DEFAULT_COMMAND")' \
     --bind 'ctrl-d:reload(git reset -- {2} >/dev/null && eval "$FZF_DEFAULT_COMMAND")' \
     --bind 'ctrl-g:reload(git reset >/dev/null && eval "$FZF_DEFAULT_COMMAND")' \
     --bind 'ctrl-r:reload(eval "$FZF_DEFAULT_COMMAND")' \
-    --bind "ctrl-t:transform-query(echo {2})+reload($git_config status -su -- {2})" \
-    --bind "enter:execute($diff_unstaged)" \
+    --bind "ctrl-o:execute($diff_preview | $_GIT_LESS)" \
     --bind "ctrl-x:execute($diff_staged)"
 }
 
 # Fetch / Pull / Push
+# `pull.rebase`, `push.autoSetupRemote` and `fetch.prune` are on in ~/.gitconfig,
+# so a plain `gpl`/`gp` already rebases / sets the upstream / prunes.
 alias \
   gf='git fetch' \
   gfp='git fetch --prune'
 
 alias \
   gpl='git pull' \
-  gplr='git pull --rebase'
-
-alias \
   gp='git push' \
   gpf='git push --force-with-lease' \
-  ggp='git push -u origin "$(git branch --show-current)"' \
   ggpd='git push origin -d "$(git branch --show-current)" --no-verify && git branch --unset-upstream'
 
-# References:
-#   - check current branch upstream: https://stackoverflow.com/a/9753364
-#   - local variable exit code: https://superuser.com/a/1103711
-#   - options using while: https://stackoverflow.com/a/22395652
-#   - options using getopts: https://archive.is/TRzn4
-#   - shift command: https://www.geeksforgeeks.org/shift-command-in-linux-with-examples/
-#   - prefix and suffix parameter expansion: https://unix.stackexchange.com/a/732587
-#   - default branch on remote repo: https://davidwalsh.name/get-default-branch-name
+# Pull a branch from a remote (default: current branch, from its upstream
+# remote or `origin`).
+# Usage: ggl [<branch> [<remote>]]
 ggl() {
-  local inside_worktree
-  inside_worktree=$(git rev-parse --is-inside-work-tree) || return "$?"
-  [ "$inside_worktree" = false ] && echo 'Not inside git worktree' && return 1
+  _git_require_worktree || return "$?"
 
-  local option
-  local remote_name
-  local remote_branch_name
+  local branch="${1:-$(git branch --show-current)}"
+  local remote="${2:-$(git config --get "branch.$branch.remote" || echo origin)}"
 
-  local upstream_reference
-  upstream_reference="$(git for-each-ref --format='%(upstream:short)' --count=1 --omit-empty "$(git symbolic-ref -q HEAD)")" || return "$?"
-  local upstream_remote_name="${upstream_reference%%/*}" # something like `origin`
-  local upstream_branch_name="${upstream_reference#*/}"
-
-  # Manually handle options that aren't listed:
-  # See: https://pubs.opengroup.org/onlinepubs/9699919799/utilities/getopts.html
-  while getopts :b:r: option; do
-    case "$option" in
-      b)
-        [ -n "${OPTARG#-[br]}" ] &&
-          {
-            git check-ref-format --branch "$OPTARG" >/dev/null &&
-              remote_branch_name="$OPTARG" ||
-              return "$?"
-          } || {
-          echo "Can not use option '$OPTARG' as argument" && return 1
-        }
-        ;;
-      r)
-        [ -n "${OPTARG#-[br]}" ] &&
-          {
-            git check-ref-format --allow-onelevel "$OPTARG" >/dev/null &&
-              remote_name="$OPTARG" ||
-              return "$?"
-          } || {
-          echo "Can not use option '$OPTARG' as argument" && return 1
-        }
-        ;;
-      :)
-        echo "Option -$OPTARG requires an argument"
-        return 1
-        ;;
-      ?)
-        echo 'Usage: ggl [-b <branch-name>] [-r <remote-name>]'
-        return 1
-        ;;
-    esac
-  done
-
-  [ -z "$option" ] && [ -z "$upstream_reference" ] &&
-    echo 'No upstream reference' && return 1
-
-  [ -z "$remote_name" ] && remote_name="${upstream_remote_name:-origin}"
-
-  [ -z "$remote_branch_name" ] && {
-    remote_branch_name="${upstream_branch_name:-$(git branch --show-current)}" || return "$?"
-  }
-
-  local git_ls_remote
-  # `timeout` command is from GNU coreutils.
-  git_ls_remote="$(timeout --preserve-status 5s git ls-remote --head "$remote_name" "$remote_branch_name")" || return "$?"
-
-  if [ -n "$git_ls_remote" ]; then
-    echo "Pulling from branch "$remote_branch_name" on remote "$remote_name""
-    git pull "$remote_name" "$remote_branch_name" || return "$?"
-  else
-    if [ -z "$option" ]; then
-      printf "No branch "$remote_branch_name" on remote "$remote_name"\nUnset upstream reference\n"
-      git branch --unset-upstream || return "$?"
-    else
-      echo "No branch "$remote_branch_name" on remote "$remote_name""
-    fi
-  fi
+  git pull "$remote" "$branch"
 }
 
 # Branch
 alias \
-  gb='git branch' \
-  gbm='git branch -m' \
   gbc='git branch --show-current'
+
+# Delete local branches whose remote branch is gone (e.g. merged PRs).
+# See: https://stackoverflow.com/a/33548037
+gbg() {
+  _git_require_worktree || return "$?"
+
+  git fetch --prune --quiet || return "$?"
+  git for-each-ref --format='%(refname:short) %(upstream:track)' refs/heads |
+    awk '$2 == "[gone]" {print $1}' |
+    fzf --multi --exit-0 --layout=reverse-list |
+    xargs -r git branch -D
+}
+
+# Update the current branch: fetch and rebase on top of the base branch.
+gsync() {
+  _git_require_worktree || return "$?"
+
+  local base_reference
+  git fetch --prune || return "$?"
+  base_reference=$(_git_base_ref) ||
+    { echo 'Base branch not found' >&2 && return 1 }
+
+  git rebase "$base_reference"
+}
 
 # Switch / Restore
 # See: https://unix.stackexchange.com/questions/141285/using-xargs-with-git
@@ -205,15 +242,22 @@ alias \
 alias \
   gsw='git switch' \
   gswc='git switch -c' \
-  gswt='git branch -r | fzf | xargs -r git switch -t' \
-  grst='git restore' \
-  grstf='git status -s | awk "\$1 != \"??\" {print \$2}" | fzf --multi --layout=reverse-list | xargs -r git restore'
+  gswt='git branch -r | grep -v -- "->" | fzf | xargs -r git switch -t' \
+  grst='git restore'
+
+# Restore modified (unstaged) files, interactively. NUL separated, so names
+# with spaces are fine.
+grstf() {
+  _git_require_worktree || return "$?"
+
+  git diff --name-only --relative -z |
+    fzf --read0 --print0 --multi --exit-0 --layout=reverse-list |
+    xargs -0 -r git restore --
+}
 
 # Interactive branch switcher
 gsws() {
-  local inside_worktree
-  inside_worktree=$(git rev-parse --is-inside-work-tree) || return "$?"
-  [ "$inside_worktree" = false ] && echo 'Not inside git worktree' && return 1
+  _git_require_worktree || return "$?"
 
   FZF_DEFAULT_COMMAND='git branch | awk "/^[^*+]/ {print \$1}"' \
     fzf \
@@ -226,30 +270,27 @@ gsws() {
 }
 
 # Restore files from another ref (interactive)
+# Usage: grsts <ref>
 grsts() {
-  local inside_worktree
-  inside_worktree=$(git rev-parse --is-inside-work-tree) || return "$?"
-  [ "$inside_worktree" = false ] && echo 'Not inside git worktree' && return 1
+  _git_require_worktree || return "$?"
+  [ -z "$1" ] && echo 'Usage: grsts <ref>' && return 1
 
-  git diff --name-only HEAD $1 |
-    fzf --ansi --multi --height=80% --reverse --preview="git diff --color=always HEAD $1 -- {1}" --preview-window=nohidden |
-    xargs -r git restore -s $1
+  local ref="$1"
+
+  git diff --name-only HEAD "$ref" |
+    fzf --ansi --multi --height=80% --reverse --preview="git diff --color=always HEAD ${(q)ref} -- {1}" --preview-window=nohidden |
+    xargs -r git restore -s "$ref" --
 }
 
-# If we use `ctrl-c`, the exit code will be 130, not 0.
+# Log
 # References:
-#   - https://github.com/wfxr/forgit/blob/b727321f2bd3d79c1dae805441261c45888cbb41/forgit.plugin.zsh#L17-L34
-#   - https://stackoverflow.com/a/1441062
-#   - https://stackoverflow.com/a/8977668 (about shell piping).
 #   - https://unix.stackexchange.com/a/14276 (pipestatus in zsh and bash).
-#   - https://www.rapidtables.com/code/text/ascii-table.html (hex number).
 #   - https://matthew-brett.github.io/pydagogue/git_log_dots.html
+# Usage: gl [-b <branch-name>]  (only the commits that are not in <branch-name>)
 gl() {
-  local inside_worktree
-  inside_worktree=$(git rev-parse --is-inside-work-tree) || return "$?"
-  [ "$inside_worktree" = false ] && echo 'Not inside git worktree' && return 1
+  _git_require_worktree || return "$?"
 
-  local git_show='git show --color=always --format=fuller --numstat -p {1}'
+  local option OPTIND=1
   local git_log='git log --color=never --date=short --format="%C(auto)%h%x20%cd%x20%x20%s%d"'
 
   while getopts :b: option; do
@@ -265,62 +306,50 @@ gl() {
     esac
   done
 
-  FZF_DEFAULT_COMMAND="$git_log" \
-    fzf \
-    --exit-0 \
-    --no-multi \
-    --no-sort \
-    --height=80% \
-    --tiebreak=index \
-    --reverse \
-    --bind "enter:execute($git_show | less -c -i --incsearch --search-options=W -g -R)" \
-    --bind 'ctrl-r:reload(eval "$FZF_DEFAULT_COMMAND")' \
-    --bind "ctrl-y:execute-silent(echo {1} | tr -d '[:space:]' | xsel --clipboard --input)" \
-    --preview='git show --color=always --numstat --format="%C(auto)%D%n%s" {1}' \
-    --preview-window=up,nohidden,20%
+  _git_commit_picker "$git_log" 1 none \
+    'git show --color=always --numstat --format="%C(auto)%D%n%s" {1}'
 }
 
 alias \
-  glg='git log -g' \
-  gld='git log --graph --oneline --decorate $(git fsck --no-reflog | awk "/dangling commit/ {print \$3}")'
+  glg='git log -g'
 
+# Dangling commits (e.g. after a bad reset or a dropped stash).
 gfc() {
-  local inside_worktree
-  inside_worktree=$(git rev-parse --is-inside-work-tree) || return "$?"
-  [ "$inside_worktree" = false ] && echo 'Not inside git worktree' && return 1
+  _git_require_worktree || return "$?"
 
-  local cmd='git show --color=always --format=fuller --numstat -p {3}'
+  _git_commit_picker \
+    "git fsck --no-reflog --connectivity-only | awk '/dangling commit/'" 3 \
+    '' 'right,nohidden'
+}
 
-  FZF_DEFAULT_COMMAND="git fsck --no-reflog --connectivity-only" \
-    fzf \
-    --no-sort \
-    --ansi \
-    +m \
-    --height=80% \
-    --tiebreak=index \
-    --reverse \
-    --bind "enter:execute($cmd | less -c -i --incsearch --search-options=W -g -R)" \
-    --bind "ctrl-y:execute-silent(echo {3} | tr -d '[:space:]' | xsel --clipboard --input)" \
-    --preview="$cmd"
+# Fixup a commit picked from the last 30 ones; then run `grbs` to squash it.
+gcff() {
+  _git_require_worktree || return "$?"
+
+  local line
+  line=$(git log --color=never --oneline -n 30 | fzf --exit-0 --reverse) || return "$?"
+
+  git commit --fixup "${line%% *}"
 }
 
 alias \
   gmt='git mergetool'
 
 alias \
-  grm='git rm' \
   grmc='git rm --cached'
 
 # References:
-#   - https://unix.stackexchange.com/a/305192 (remove trailing character with awk)
 #   - https://stackoverflow.com/a/12681856 (show git stash untracked file)
 #   - https://stackoverflow.com/a/1105666 (checkout stash)
 #   - https://stackoverflow.com/a/3801554 (list untracked file)
+# Delete untracked files, interactively. NUL separated, so names with spaces
+# are fine.
 alias \
-  gurm='git ls-files --others --exclude-standard | fzf --multi --layout=reverse-list | xargs -r rm -v'
+  gurm='git ls-files -z --others --exclude-standard | fzf --read0 --print0 --multi --exit-0 --layout=reverse-list | xargs -0 -r git clean -f --'
 
 alias \
-  gres='git reset'
+  gres='git reset' \
+  gundo='git reset --soft HEAD~1'
 
 alias \
   grb='git rebase' \
@@ -332,67 +361,88 @@ alias \
 alias \
   gcpk='git cherry-pick'
 
-alias \
-  gt='git tag' \
-  gtd='git tag -d'
-
 # Worktree
-# See: https://stackoverflow.com/a/47698869 (using awk in shell alias)
 alias \
-  gwl='git worktree list' \
-  gwr='git worktree list | awk "NR>1 {print \$1}" | fzf --exit-0 | xargs -r git worktree remove'
+  gwl='git worktree list'
 
+# Remove worktrees (not the main one), interactively. `-f` removes dirty
+# worktrees too.
+# Usage: gwr [-f]
+gwr() {
+  _git_require_worktree || return "$?"
+
+  local -a force
+  [ "$1" = '-f' ] && force=(--force)
+
+  _git_worktree_paths |
+    tail -n +2 |
+    fzf --exit-0 --multi --layout=reverse-list |
+    xargs -r -d '\n' -n1 git worktree remove "${force[@]}"
+}
+
+# Add a worktree for a branch (local or remote) under
+# `$XDG_STATE_HOME/git-worktrees/<repo>/<branch>`. A remote branch gets a
+# tracking local branch, so the worktree is not on a detached HEAD.
 gwa() {
-  local inside_worktree
-  inside_worktree=$(git rev-parse --is-inside-work-tree) || return "$?"
-  [ "$inside_worktree" = false ] && echo 'Not inside git worktree' && return 1
+  _git_require_worktree || return "$?"
 
-  local git_root git_branch worktree_dir
+  local git_root git_branch branch worktree_path
   git_root=$(git rev-parse --show-toplevel) || return "$?"
-  git_branch=$(git branch -a | awk '/^[^*+]/ {print $1}' | fzf --exit-0) || return "$?"
-  worktree_dir=$(printf '%s\n' $git_branch | sed 's/\//-/g') || return "$?"
-  if [ -n "$git_branch" ]; then
-    git worktree add \
-      "${XDG_STATE_HOME:-$HOME/.local/state}/git-worktrees/${git_root##*/}/$worktree_dir" "$git_branch" || return "$?"
+  git_branch=$(git branch -a | awk '/^[^*+]/ && !/->/ {print $1}' | fzf --exit-0) || return "$?"
+
+  branch="${git_branch#remotes/*/}"
+  worktree_path="${XDG_STATE_HOME:-$HOME/.local/state}/git-worktrees/${git_root##*/}/${branch//\//-}"
+
+  if [[ "$git_branch" == remotes/* ]] && ! git show-ref --verify --quiet "refs/heads/$branch"; then
+    git worktree add --track -b "$branch" "$worktree_path" "$git_branch"
+  else
+    git worktree add "$worktree_path" "$branch"
   fi
 }
 
+# Change to another worktree
 gwc() {
-  local inside_worktree selected workdir
+  _git_require_worktree || return "$?"
 
-  inside_worktree=$(git rev-parse --is-inside-work-tree) || return "$?"
-  [ "$inside_worktree" = false ] && echo 'Not inside git worktree' && return 1
-
-  workdir="$PWD"
+  local current selected
+  current=$(git rev-parse --show-toplevel) || return "$?"
 
   # See: https://stackoverflow.com/a/7584479
-  selected="$(git worktree list |
-    awk -v "pwd=$workdir" '$1 != pwd {print $1}' |
-    fzf --exit-0)" ||
+  selected="$(_git_worktree_paths | grep -vxF -- "$current" | fzf --exit-0)" ||
     return "$?"
 
   cd "$selected"
 }
 
 alias \
-  gra='git remote add' \
-  gru='git remote update' \
-  grs='git remote set-url' \
   grv='git remote -v'
 
 alias \
   gst='git stash' \
   gstu='git stash -u' \
-  gstp='git stash pop --quiet --index' \
-  gstf='git status -su | awk "!/^M/ {print \$2}" | fzf --multi --layout=reverse-list | xargs -r git stash push -u'
+  gstp='git stash pop --quiet --index'
 
+# Stash only the picked files (modified or untracked). NUL separated, so
+# names with spaces are fine.
+gstf() {
+  _git_require_worktree || return "$?"
+
+  {
+    git diff --name-only --relative -z
+    git ls-files -z --others --exclude-standard
+  } |
+    fzf --read0 --print0 --multi --exit-0 --layout=reverse-list |
+    xargs -0 -r git stash push -u --
+}
+
+# Stash browser: `enter` shows it, `ctrl-s` pops, `ctrl-d` drops, `ctrl-y` copies.
 # See: https://stackoverflow.com/a/66831429
 gstl() {
-  local inside_worktree
-  inside_worktree=$(git rev-parse --is-inside-work-tree) || return "$?"
-  [ "$inside_worktree" = false ] && echo 'Not inside git worktree' && return 1
+  _git_require_worktree || return "$?"
 
   local cmd='git stash show -u --color=always --format=medium --numstat -p {1}'
+  local clip
+  clip=$(_git_clip_cmd)
 
   FZF_DEFAULT_COMMAND='git stash list --color=never --format="%gd%x20%gs"' \
     fzf \
@@ -404,15 +454,16 @@ gstl() {
     --reverse \
     --preview='git stash show -u --color=always --numstat {1}' \
     --preview-window=up,nohidden \
-    --bind "enter:execute($cmd | less -c -i --incsearch --search-options=W -g -R)" \
+    --bind "enter:execute($cmd | $_GIT_LESS)" \
     --bind 'ctrl-r:reload(eval "$FZF_DEFAULT_COMMAND")' \
-    --bind "ctrl-y:execute-silent(echo {1} | tr -d '[:space:]' | xsel --clipboard --input)" \
+    --bind "ctrl-y:execute-silent(echo {1} | tr -d '[:space:]' | $clip)" \
     --bind 'ctrl-s:become(git stash pop --quiet --index {1})' \
     --bind 'ctrl-d:execute-silent(git stash drop {1})+reload(eval "$FZF_DEFAULT_COMMAND")'
 }
 
+# `--no-verify`: a temporary commit should not be blocked by pre-commit hooks.
 gwip() {
-  git add -A && git commit -m "WIP"
+  git add -A && git commit --no-verify -m "WIP"
 }
 
 # References:
@@ -431,319 +482,18 @@ gunwip() {
   fi
 }
 
-# Create a private GitHub repository from the current directory, push all
-# branches and open it in the browser.
-ghre() {
-  gh repo create --private --source=. --remote=origin &&
-    git push -u --all &&
-    gh browse
-}
-
-# Create a GitHub repository from the current directory with the given name
-# and visibility (default: private), push all branches and open it in the
-# browser. Without arguments (or with `-h`/`--help`), show the usage.
-# Usage: ghren <repo-name> [private|public]
-# References:
-#   - https://cli.github.com/manual/gh_repo_create (--source, --remote)
-#   - repository name characters: https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository
-ghren() {
-  if [ "$#" -eq 0 ] || [ "$1" = '-h' ] || [ "$1" = '--help' ]; then
-    printf '%s\n' \
-      'Usage: ghren <repo-name> [private|public]' \
-      '' \
-      'Create a GitHub repository from the current directory, push all' \
-      'branches and open it in the browser.' \
-      '' \
-      'Arguments:' \
-      '  <repo-name>  Repository name, `name` or `owner/name`' \
-      '  [private|public]  Repository visibility (default: private)' \
-      '' \
-      'Examples:' \
-      '  ghren my-project' \
-      '  ghren my-project public' \
-      '  ghren my-org/my-project private'
-    return 0
-  fi
-
-  [ "$#" -gt 2 ] && echo 'Too many arguments (run: ghren --help)' && return 1
-
-  local inside_worktree
-  inside_worktree=$(git rev-parse --is-inside-work-tree) || return "$?"
-  [ "$inside_worktree" = false ] && echo 'Not inside git worktree' && return 1
-
-  local repo_name="$1"
-  local visibility="${2:-private}"
-
-  # Accept `name` or `owner/name`.
-  [[ "$repo_name" =~ '^([A-Za-z0-9-]+/)?[A-Za-z0-9._-]+$' ]] ||
-    { echo "Invalid repository name: $repo_name" && return 1 }
-
-  case "$visibility" in
-    private | public) ;;
-    *)
-      echo "Invalid visibility '$visibility' (use: private or public)"
-      return 1
-      ;;
-  esac
-
-  gh repo create "$repo_name" "--$visibility" --source=. --remote=origin &&
-    git push -u --all &&
-    gh browse
-}
-
-_ghpr_help() {
-  printf '%s\n' \
-    'Usage: ghpr [<title>] [gh pr create|edit options...]' \
-    '' \
-    'Create a GitHub pull request from the current branch, or update the' \
-    'open one if it already exists. Opens $EDITOR on the PR body (like' \
-    '`git commit -v`); the commits and the diff are shown below the scissors' \
-    'line and ignored on submit.' \
-    '' \
-    'Modes:' \
-    '  create  No open PR for the branch. <title> is required and the body' \
-    '          starts from the template.' \
-    '  update  An open PR exists. <title> is optional (keeps the current' \
-    '          one) and the body starts from the current PR body.' \
-    '' \
-    'Arguments:' \
-    '  <title>  PR title (must be the first argument, quote it)' \
-    '  [...]    Extra options passed to `gh pr create` or `gh pr edit`' \
-    '' \
-    'Template (create mode, first one found):' \
-    '  1. <repo>/.github/pull_request_template.md' \
-    '  2. <repo>/pull_request_template.md' \
-    '  3. <repo>/docs/pull_request_template.md' \
-    '  4. ~/dev/resources/templates/pr.md (default)' \
-    '' \
-    'Editor:' \
-    '  Save and quit to submit; exit non-zero (e.g. `:cq`) to abort.' \
-    '  An empty or unchanged body also aborts.' \
-    '' \
-    'Examples:' \
-    '  ghpr "Fix login redirect"              # create' \
-    '  ghpr "Add retry to uploads" --draft    # create as draft' \
-    '  ghpr                                   # update: edit current body' \
-    '  ghpr "Better title"                    # update: new title + body' \
-    '  ghpr --add-reviewer octocat            # update: add reviewer'
-}
-
-# Create a GitHub pull request from the current branch, or update the open
-# one. Opens $EDITOR on a real `gitcommit` buffer (COMMIT_EDITMSG), like
-# `git commit -v`: the PR body on top (repository template or current PR
-# body) and below a scissors line the commits and the full diff, which are
-# discarded on submit.
-# Exit non-zero from the editor (e.g. `:cq`) aborts without changing anything.
-# Usage: ghpr [<title>] [gh pr create|edit options...]
-# References:
-#   - https://zsh.sourceforge.io/Doc/Release/Shell-Grammar.html (always block)
-#   - https://zsh.sourceforge.io/Doc/Release/Expansion.html (`z` flag, split words with quoting)
-#   - https://zsh.sourceforge.io/Doc/Release/Expansion.html#Filename-Generation (`(#i)`, `(N)`)
-#   - https://cli.github.com/manual/gh_pr_list (--head, --state, --jq)
-#   - https://cli.github.com/manual/gh_pr_edit
-#   - https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/creating-a-pull-request-template-for-your-repository
-#   - default branch on remote repo: https://davidwalsh.name/get-default-branch-name
-ghpr() {
-  setopt local_options extended_glob
-
-  if [ "$1" = '-h' ] || [ "$1" = '--help' ]; then
-    _ghpr_help
-    return 0
-  fi
-
-  local inside_worktree
-  inside_worktree=$(git rev-parse --is-inside-work-tree) || return "$?"
-  [ "$inside_worktree" = false ] && echo 'Not inside git worktree' && return 1
-
-  command -v gh >/dev/null || { echo 'gh CLI not installed' && return 1 }
-
-  local branch
-  branch=$(git branch --show-current) || return "$?"
-  [ -z "$branch" ] && { echo 'Detached HEAD' && return 1 }
-
-  # Title: optional first argument (anything not starting with `-`).
-  local title=''
-  if [ "$#" -gt 0 ] && [[ "$1" != -* ]]; then
-    title="$1"
-    shift
-  fi
-
-  # Open PR for this branch, if any: "<number> <url>".
-  local pr_info pr_number pr_url pr_title pr_body
-  pr_info=$(gh pr list --head "$branch" --state open --limit 1 \
-    --json number,url --jq '.[] | "\(.number) \(.url)"') ||
-    { echo 'Failed to query GitHub (check: gh auth status)' && return 1 }
-
-  local mode=create
-  if [ -n "$pr_info" ]; then
-    mode=update
-    pr_number="${pr_info%% *}"
-    pr_url="${pr_info#* }"
-    pr_title=$(gh pr view "$pr_number" --json title --jq .title) || return "$?"
-    pr_body=$(gh pr view "$pr_number" --json body --jq .body) || return "$?"
-    # Bodies edited on the GitHub web UI come with CRLF line endings.
-    pr_body="${pr_body//$'\r'/}"
-    [ -z "$title" ] && title="$pr_title"
-  else
-    if [ -z "$title" ]; then
-      [ "$#" -gt 0 ] &&
-        { echo 'The title must be the first argument (run: ghpr --help)' && return 1 }
-      _ghpr_help
-      return 0
-    fi
-  fi
-
-  [[ -z "${title//[[:space:]]/}" ]] &&
-    { echo 'Empty title (run: ghpr --help)' && return 1 }
-
-  # Template (create mode): the repository's own (same places GitHub looks
-  # at, case insensitive), otherwise the default one.
-  local template_path=''
-  if [ "$mode" = create ]; then
-    local git_root
-    git_root=$(git rev-parse --show-toplevel) || return "$?"
-
-    local -a repo_templates
-    repo_templates=(
-      "$git_root"/(#i).github/pull_request_template.md(N)
-      "$git_root"/(#i)pull_request_template.md(N)
-      "$git_root"/(#i)docs/pull_request_template.md(N)
-    )
-
-    template_path="$HOME/dev/resources/templates/pr.md"
-    (( ${#repo_templates} )) && template_path="${repo_templates[1]}"
-    [[ -r "$template_path" ]] || { echo "PR template not found: $template_path" && return 1 }
-  fi
-
-  # `$EDITOR` may carry arguments (e.g. `nvim --clean`), so split it first.
-  local -a editor_cmd
-  editor_cmd=(${(z)${EDITOR:-nvim}})
-  command -v "${editor_cmd[1]}" >/dev/null ||
-    { echo "Editor not found: ${editor_cmd[1]}" && return 1 }
-
-  local upstream_reference
-  upstream_reference="$(git for-each-ref --format='%(upstream:short)' --count=1 --omit-empty "$(git symbolic-ref -q HEAD)")" || return "$?"
-  [ "$mode" = create ] && [ -z "$upstream_reference" ] &&
-    { echo "Branch '$branch' not pushed (run: ggp)" && return 1 }
-
-  local remote_name="${upstream_reference%%/*}" # something like `origin`
-  [ -z "$remote_name" ] && remote_name=origin
-
-  if [ -n "$upstream_reference" ]; then
-    local unpushed
-    unpushed=$(git log --oneline "$upstream_reference..HEAD") || return "$?"
-    if [ -n "$unpushed" ]; then
-      if [ "$mode" = create ]; then
-        printf "Unpushed commits on '%s' (run: gp):\n%s\n" "$branch" "$unpushed"
-        return 1
-      fi
-      # Only the text is being updated, so this is just a heads-up.
-      printf "Warning: unpushed commits on '%s' (the PR does not have them yet):\n%s\n" "$branch" "$unpushed"
-    fi
-  fi
-
-  # Base branch for the diff: the remote HEAD (e.g. `origin/main`), set by
-  # `git clone`; only on clones without it fall back to a `gh repo view`.
-  local base_reference
-  base_reference=$(git symbolic-ref -q --short "refs/remotes/$remote_name/HEAD") ||
-    base_reference=$(gh repo view --json defaultBranchRef --jq "\"$remote_name/\" + .defaultBranchRef.name" 2>/dev/null)
-
-  if [ "$mode" = create ] && [ -n "$base_reference" ]; then
-    [ "$branch" = "${base_reference#*/}" ] &&
-      { echo "On default branch '${base_reference#*/}': nothing to PR" && return 1 }
-
-    local ahead
-    ahead=$(git log --oneline "$base_reference..HEAD") || return "$?"
-    [ -z "$ahead" ] && { echo "No commits ahead of $base_reference" && return 1 }
-  fi
-
-  local body_dir body_file final_body keep_body
-  body_dir=$(mktemp -d "${TMPDIR:-/tmp}/ghpr-XXXXXX") ||
-    { echo 'Failed to create temporary directory' && return 1 }
-  # The name makes vim/nvim (and VS Code, emacs...) detect `gitcommit`.
-  body_file="$body_dir/COMMIT_EDITMSG"
-  final_body="$body_dir/body.md"
-
-  # The `always` block removes the temporary files even on `ctrl-c`.
+# Fuzzy list of everything defined here (aliases and functions).
+galias() {
   {
-    # Same scissors line as `git commit -v`: everything below it is dropped.
-    # Without a base reference there is nothing to diff against, so only the
-    # body and the header are written.
-    {
-      if [ "$mode" = update ]; then
-        printf '%s\n' "$pr_body"
-      else
-        cat "$template_path"
-      fi
-      printf '\n\n# ------------------------ >8 ------------------------\n'
-      printf '# Do not modify or remove the line above.\n'
-      printf '# Everything below it is ignored.\n#\n'
-      if [ "$mode" = update ]; then
-        printf '# Updating PR #%s: %s\n' "$pr_number" "$pr_url"
-        printf '# Title: %s\n' "$title"
-      else
-        printf '# Title:    %s\n# Template: %s\n' "$title" "$template_path"
-      fi
-      if [ -n "$base_reference" ]; then
-        printf '#\n# Commits (%s..HEAD):\n\n' "$base_reference"
-        git log --reverse --format='%h %s' "$base_reference..HEAD"
-        printf '\n'
-        git diff --stat --patch "$base_reference...HEAD"
-      fi
-    } > "$body_file" || return "$?"
-
-    editor_cmd+=("$body_file")
-    if [[ "${editor_cmd[1]##*/}" == (nvim|vim) ]]; then
-      editor_cmd+=(
-        -c 'setlocal filetype=gitcommit'
-        # gitcommit sets textwidth=72, which would hard-wrap the PR body.
-        -c 'setlocal textwidth=0 wrap linebreak'
-      )
-    fi
-    "${editor_cmd[@]}" || { echo 'Aborted: editor exited with an error' && return 1 }
-
-    local body
-    body="$(sed '/^# -* >8 -*$/,$d' "$body_file")" || return "$?"
-
-    if [[ -z "${body//[[:space:]]/}" ]]; then
-      echo 'Aborted: empty PR body'
-      return 1
-    fi
-
-    if [ "$mode" = update ]; then
-      if [[ "$body" == "$pr_body" && "$title" == "$pr_title" && "$#" -eq 0 ]]; then
-        echo 'Aborted: nothing to update'
-        return 1
-      fi
-    else
-      local template_body
-      template_body="$(<"$template_path")"
-      if [[ "$body" == "$template_body" ]]; then
-        echo 'Aborted: unchanged PR body'
-        return 1
-      fi
-    fi
-
-    printf '%s\n' "$body" > "$final_body" || return "$?"
-
-    if [ "$mode" = update ]; then
-      gh pr edit "$pr_number" --title "$title" --body-file "$final_body" "$@" || {
-        keep_body=1
-        echo "PR not updated: draft kept at $body_file"
-        return 1
-      }
-      echo "PR #$pr_number updated: $pr_url"
-    else
-      gh pr create --title "$title" --body-file "$final_body" "$@" || {
-        keep_body=1
-        echo "PR not created: draft kept at $body_file"
-        return 1
-      }
-    fi
-  } always {
-    rm -f "$final_body"
-    [ -z "$keep_body" ] && rm -rf "$body_dir"
-  }
+    alias | grep -E "^g[a-z]+='.*(git|gh) "
+    print -l ${(k)functions[(I)g[a-z]*]}
+  } | fzf --reverse --height=60% --no-sort
 }
 
-# vim:ft=sh
+# Create a private GitHub repository from the current directory (named after
+# it), push all branches and open it in the browser.
+ghre() {
+  ghren "${PWD:t}" private
+}
+
+# vim:ft=zsh
