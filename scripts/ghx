@@ -1,35 +1,61 @@
 #!/usr/bin/env bash
 #
-# ghx - GitHub workflow in the terminal, built on top of the gh CLI.
+# ghx - a small layer over the GitHub CLI.
 #
-# Thin layer over gh: it only adds what gh does not do by itself (PR editing
-# in a real `gitcommit` buffer, fzf pickers, guided menus and hints). Everything
-# else is passed straight to gh, so `ghx <anything>` works like `gh <anything>`.
+# ghx adds an editor-based workflow for pull requests and issues, fzf pickers
+# and a shortcut to publish a local repository. Any command it does not handle
+# is passed unchanged to gh, so `ghx <args>` behaves like `gh <args>`.
 #
-# Requires: bash >= 4.4, gh, git, fzf (pickers), less.
-# Install:  cp ghx ~/.local/bin/ghx && chmod +x ~/.local/bin/ghx
+# Usage:
+#   ghx pr new ["title"] [options]       Create a pull request.
+#   ghx pr edit ["title"] [options]      Edit the open pull request of the
+#                                        current branch.
+#   ghx issue new ["title"] [options]    Create an issue.
+#   ghx issue edit <number> ["title"] [options]
+#                                        Edit an issue.
+#   ghx pr ls [options]                  Pick a pull request.
+#   ghx issue ls [options]               Pick an issue.
+#   ghx run ls [options]                 Pick a workflow run.
+#   ghx repo new [name] [private|public|internal] [options]
+#                                        Create a repository from the current
+#                                        directory and push it.
+#   ghx repo clone [repo]                Clone a repository; without an
+#                                        argument, pick one of yours.
+#   ghx open [options]                   Open the repository in the browser.
 #
-# See: ghx --help   |   ghx help pr   |   ghx completion bash
+# Help: ghx --help, ghx help <pr|issue|run|repo>, ghx help pr new, or
+# --help right after any of the commands above.
+#
+# Options of the commands above are passed to the matching gh command
+# (gh pr create, gh pr edit, gh issue create, gh issue edit, gh pr list,
+# gh issue list, gh run list, gh repo create, gh repo clone, gh browse).
+#
+# Editor buffer:
+#   The title and description are written in $EDITOR, in a buffer named
+#   COMMIT_EDITMSG so that editors treat it as a commit message. Line 1 is the
+#   title, followed by a blank line and the description. Everything below the
+#   scissors line (the commits and the diff of a pull request) is ignored.
+#   Quitting the editor with an error status aborts the command. A draft is
+#   kept on disk, and its path printed, when gh fails.
+#
+# Pull request templates, first match wins:
+#   <repo>/.github/pull_request_template.md, <repo>/pull_request_template.md,
+#   <repo>/docs/pull_request_template.md (names are case insensitive),
+#   then $GHX_PR_TEMPLATE. Without a template the description starts empty.
+#
+# Environment:
+#   EDITOR           Editor used for the buffer. Default: nvim.
+#   GHX_PR_TEMPLATE  Template used when the repository does not have one.
+#   GHX_DIFF_MAX     Maximum diff lines shown below the scissors line.
+#                    Default: 2000.
+#   GHX_PAGER        Pager used by the pickers. Default: less -c -i -g -R.
+#
+# Requirements: bash 4.4 or later, git, gh, and fzf for the pickers.
 
 set -euo pipefail
 
-GHX_VERSION='2.0.0'
-
-if ((BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4))); then
-  printf 'ghx: error: bash >= 4.4 is required (found %s)\n' "$BASH_VERSION" >&2
-  printf '  hint: macOS ships bash 3.2. Install a newer one: brew install bash\n' >&2
-  exit 1
-fi
-
-# Absolute path of this script, so fzf can call back into it (reload/preview).
-SELF=${BASH_SOURCE[0]}
-[[ $SELF == /* ]] || SELF="$PWD/${SELF#./}"
-SELF_CMD=$(printf '%q %q' "${BASH:-bash}" "$SELF")
-
-# bash 5.2 treats `&` specially in ${var//pat/repl}; we do not want that.
-shopt -u patsub_replacement 2>/dev/null || true
-
-SCISSORS='# ------------------------ >8 ------------------------'
+readonly SCISSORS='# ------------------------ >8 ------------------------'
+readonly PAGER_CMD=${GHX_PAGER:-less -c -i -g -R}
 
 WORKDIR=''
 KEEP=''
@@ -37,557 +63,39 @@ BUF=''
 FINAL=''
 TITLE_OUT=''
 BODY_OUT=''
-TITLE_CHANGED=0
-BODY_CHANGED=0
 
-C_RED='' C_YEL='' C_GRN='' C_CYN='' C_DIM='' C_BLD='' C_RST=''
-
-# --- command tables (single source for menus, usage, help and pickers) ------
-#
-# CMDS_<group>: 'name|usage|description|own|gh'
-#   own = implemented by ghx, gh = passed through to gh.
-
-CMDS_top=(
-  'pr|<command>|Pull requests: new, edit, ls (picker), review, merge...|own'
-  'issue|<command>|Issues: ls (picker), create, develop...|own'
-  'run|<command>|Workflow runs: ls (picker), watch, rerun...|own'
-  'repo|<command>|Repositories: new, clone (picker), fork...|own'
-  'open|[options]|Open the repository in the browser|own'
-  'help|[topic]|Full manual, or help for pr|issue|run|repo|own'
-  'completion|bash, zsh|Print the shell completion script|own'
-)
-
-CMDS_pr=(
-  'ls|[options]|Pick a pull request with fzf|own'
-  'new|["title"] [options]|Create a PR (description in your editor)|own'
-  'edit|["title"] [options]|Edit the PR of the current branch|own'
-  'co|<number>|Check out a PR (without number: pick one)|own'
-  'view|[number]|View a PR|gh'
-  'diff|[number]|Show the diff of a PR|gh'
-  'checks|[number]|Show CI checks|gh'
-  'review|[number]|Review a PR|gh'
-  'merge|[number] [options]|Merge a PR|gh'
-  'ready|[number]|Mark a draft PR as ready|gh'
-  'close|[number]|Close a PR|gh'
-  'reopen|[number]|Reopen a PR|gh'
-  'comment|[number]|Comment on a PR|gh'
-  'status||Show the status of your PRs|gh'
-)
-
-CMDS_issue=(
-  'ls|[options]|Pick an issue with fzf|own'
-  'create|[options]|Create an issue|gh'
-  'view|<number>|View an issue|gh'
-  'close|<number>|Close an issue|gh'
-  'reopen|<number>|Reopen an issue|gh'
-  'comment|<number>|Comment on an issue|gh'
-  'develop|<number> [options]|Create a branch linked to an issue|gh'
-  'status||Show the status of your issues|gh'
-)
-
-CMDS_run=(
-  'ls|[options]|Pick a workflow run with fzf|own'
-  'view|[run-id]|View a run|gh'
-  'watch|[run-id]|Watch a run until it finishes|gh'
-  'rerun|[run-id] [options]|Rerun a run (--failed for failed jobs)|gh'
-  'cancel|[run-id]|Cancel a run|gh'
-  'download|[run-id]|Download run artifacts|gh'
-)
-
-CMDS_repo=(
-  'new|[name] [private|public] [options]|Create a repo from this directory and push|own'
-  'clone|[repo] [options]|Clone a repo (without args: pick one)|own'
-  'view|[repo]|View a repository|gh'
-  'fork|[repo] [options]|Fork a repository|gh'
-  'list|[owner] [options]|List repositories (plain output)|gh'
-  'sync|[options]|Sync a fork|gh'
-)
-
-# KEYS_<picker>: 'key|label|fzf action'. Placeholders: @PAGER@, @RELOAD@.
-KEYS_pr=(
-  'enter|view|execute(GH_FORCE_TTY=1 gh pr view {1} --comments | @PAGER@)'
-  'ctrl-o|checkout|become(gh pr checkout {1})'
-  'ctrl-d|diff|execute(gh pr diff {1} --color=always | @PAGER@)'
-  'ctrl-k|checks|execute(GH_FORCE_TTY=1 gh pr checks {1} | @PAGER@)'
-  'ctrl-v|review|execute(gh pr review {1})+@RELOAD@'
-  'ctrl-w|web|execute-silent(gh pr view {1} --web)'
-)
-
-KEYS_issue=(
-  'enter|view|execute(GH_FORCE_TTY=1 gh issue view {1} --comments | @PAGER@)'
-  'ctrl-o|branch|become(gh issue develop {1} --checkout)'
-  'ctrl-w|web|execute-silent(gh issue view {1} --web)'
-)
-
-KEYS_run=(
-  'enter|log|execute(GH_FORCE_TTY=1 gh run view {1} --log | @PAGER@)'
-  'ctrl-t|watch|execute(gh run watch {1})+@RELOAD@'
-  'ctrl-r|rerun failed|execute(gh run rerun {1} --failed; sleep 1)+@RELOAD@'
-  'ctrl-w|web|execute-silent(gh run view {1} --web)'
-)
-
-KEYS_repo=(
-  'enter|clone|become(gh repo clone {1})'
-  'ctrl-w|web|execute-silent(gh repo view {1} --web)'
-)
-
-# Tips shown (randomly, TTY only) after a picker or a command finishes.
-TIPS_pr=(
-  'ghx pr ls --search "review-requested:@me" lists the PRs waiting for your review'
-  'ghx pr ls --author @me --state all shows everything you ever opened'
-  'inside the picker: ctrl-k shows the CI checks, ctrl-d the diff, ctrl-v starts a review'
-  'ghx pr co 123 checks out a PR directly, without the picker'
-  'use -R to browse another repository: ghx pr ls -R cli/cli'
-)
-TIPS_issue=(
-  'ghx issue ls --assignee @me lists what is assigned to you'
-  'inside the picker, ctrl-o creates a branch linked to the issue and checks it out'
-  'ghx issue create -t "Title" opens a new issue'
-)
-TIPS_run=(
-  'ghx run ls --branch main shows only the runs of one branch'
-  'inside the picker, ctrl-r reruns only the failed jobs and refreshes the list'
-  'ghx run watch follows a run until it finishes'
-)
-TIPS_repo=(
-  'ghx repo clone owner/name clones directly, without the picker'
-  'inside the picker, ctrl-w opens the repository in the browser'
-)
-TIPS_new=(
-  'ghx pr checks --watch follows the CI of your PR'
-  'ghx pr edit reopens the description (the diff is shown below the scissors line)'
-  'ghx pr view --web opens the PR in the browser'
-  'ghx pr new "Title" --draft --reviewer octocat creates a draft with a reviewer'
-)
-
-# --- help -------------------------------------------------------------------
-
-help_text() {
-  cat <<'EOF'
-GHX(1)                            User Commands                           GHX(1)
-
-NAME
-       ghx - GitHub workflow in the terminal, built on top of gh
-
-SYNOPSIS
-       ghx pr new ["<title>"] [--explain] [<gh pr create options>]
-       ghx pr edit ["<title>"] [--explain] [<gh pr edit options>]
-       ghx pr ls [<gh pr list options>]
-       ghx issue ls [<gh issue list options>]
-       ghx run ls [<gh run list options>]
-       ghx repo new [<name>] [private|public] [<gh repo create options>]
-       ghx repo clone [<repo>]
-       ghx open [<gh browse options>]
-       ghx completion bash|zsh
-       ghx <command> [<args>...]
-
-DESCRIPTION
-       ghx is a thin layer over the GitHub CLI, gh(1). It only adds what gh does
-       not do by itself: editing pull request descriptions in a real gitcommit
-       buffer, and fzf pickers for pull requests, issues, workflow runs and
-       repositories.
-
-       Any command not listed here is passed unchanged to gh, so `ghx <args>`
-       behaves like `gh <args>`. For example, `ghx pr merge --squash` runs
-       `gh pr merge --squash`.
-
-       ghx also teaches while you use it:
-
-              - `ghx`, `ghx pr`, `ghx issue`, `ghx run` and `ghx repo` without
-                a subcommand open an interactive menu (or print the available
-                commands when there is no terminal). The menu shows the exact
-                command it runs, so you learn it for next time;
-              - mistakes are explained with a `hint:` line saying what to do;
-              - short `tip:` lines suggest related commands (GHX_TIPS=0 turns
-                them off);
-              - risky steps ask for confirmation (GHX_CONFIRM=0 turns it off).
-
-COMMANDS
-   Pull requests
-       pr new ["<title>"] [options]
-              Create a pull request for the current branch.
-
-              Opens $EDITOR on the title and description (see PR DESCRIPTION
-              EDITOR). When the editor is closed, shows a summary, asks for
-              confirmation, pushes the branch if needed and runs `gh pr create`.
-
-              <title> only pre-fills line 1 of the buffer. Without it, the
-              commit subject is used if the branch has a single commit ahead of
-              the base, otherwise the branch name. The base is the one given
-              with --base/-B, or the repository default branch. Fails if the
-              branch already has an open pull request.
-
-              In a fork workflow (the base repository is another remote, such
-              as `upstream`), the base is taken from that remote and the branch
-              is pushed to your own remote.
-
-              --explain prints what would be pushed and created, and creates
-              nothing. Other options are passed to `gh pr create` (--draft,
-              --reviewer, ...). Options that clash with the editor flow (--title,
-              --body, --fill, --web, ...) are rejected with an explanation.
-
-       pr edit ["<title>"] [options]
-              Edit the open pull request of the current branch.
-
-              Opens $EDITOR on the current title and description. Fails if there
-              is no open pull request. Options are passed to `gh pr edit`
-              (--add-reviewer, --add-label, ...).
-
-       pr ls [options]
-              Pick a pull request with fzf (see KEY BINDINGS). Options are
-              passed to `gh pr list` (--author @me, --state all, --search ...).
-
-       pr co [<number>]
-              Alias for `gh pr checkout`. Without a number, opens the picker.
-
-       pr <subcommand> [args]
-              Anything else is passed to `gh pr` (view, diff, checks, review,
-              merge, ready, close, reopen, comment, status, ...).
-
-   Issues
-       issue ls [options]
-              Pick an issue with fzf (see KEY BINDINGS). Options are passed to
-              `gh issue list`.
-
-       issue <subcommand> [args]
-              Anything else is passed to `gh issue` (create, view, close,
-              develop, ...).
-
-   Workflow runs
-       run ls [options]
-              Pick a workflow run with fzf (see KEY BINDINGS). Options are
-              passed to `gh run list` (--branch main, --workflow ci.yml, ...).
-
-       run <subcommand> [args]
-              Anything else is passed to `gh run` (view, watch, rerun, ...).
-
-   Repositories
-       repo new [<name>] [private|public] [options]
-              Create a GitHub repository from the current directory, push all
-              branches and open it in the browser.
-
-              <name> is `name` or `owner/name`; defaults to the directory name.
-              Private by default. The visibility can be given anywhere after
-              `new` as a word (private, public, internal) or as --private,
-              --public, --internal. Other options are passed to
-              `gh repo create` (--description, ...). Use --remote <name> to
-              choose the remote name (default: origin).
-
-       repo clone [<repo>] [options]
-              Clone <repo>. Without arguments, pick one of your repositories
-              with fzf.
-
-       repo <subcommand> [args]
-              Anything else is passed to `gh repo` (view, fork, create, ...).
-
-   Other
-       open [options]
-              Alias for `gh browse`.
-
-       completion bash|zsh
-              Print a shell completion script (delegates to gh's completion).
-              bash: source <(ghx completion bash)   in ~/.bashrc
-              zsh:  source <(ghx completion zsh)    in ~/.zshrc, after compinit
-
-       help [pr|issue|run|repo]
-              Show this page, or the commands of one group.
-
-       -h, --help, -V, --version
-              Show this page / the version.
-
-KEY BINDINGS
-       Bindings available inside each picker, besides the fzf defaults
-       (ctrl-/ toggles the preview, esc quits):
-
-EOF
-  help_keys pr 'pr ls'
-  help_keys issue 'issue ls'
-  help_keys run 'run ls'
-  help_keys repo 'repo clone'
-  cat <<'EOF'
-
-PR DESCRIPTION EDITOR
-       `pr new` and `pr edit` open $EDITOR on a file named COMMIT_EDITMSG, so
-       vim, nvim, VS Code and emacs detect the gitcommit filetype. The buffer
-       works like `git commit --verbose`:
-
-              - line 1 is the title, then a blank line, then the description
-                (the template for `pr new`, the current one for `pr edit`);
-              - below the scissors line (# ------ >8 ------) come the commits
-                and the diff against the base branch. Everything below that
-                line is discarded. Very large diffs are reduced to --stat.
-
-       Save and quit to continue. Exit with a non-zero status (:cq in vim) to
-       abort. A confirmation is asked when the description is empty or, for
-       `pr new`, unchanged from the template. If gh fails, the draft is kept
-       and its path is printed.
-
-       For nvim and vim, the filetype is forced to gitcommit and hard wrapping
-       is disabled.
-
-ENVIRONMENT
-       EDITOR
-              Editor for pull request descriptions. May include arguments.
-              Default: the first of nvim, vim, vi, nano.
-
-       GHX_PR_TEMPLATE
-              Fallback template for `pr new` when the repository has none.
-
-       GHX_DIFF
-              Diff shown in the editor buffer: auto (default; full, or stat
-              when larger than GHX_DIFF_MAX), full, stat or none.
-
-       GHX_DIFF_MAX
-              Line limit for GHX_DIFF=auto. Default: 2000.
-
-       GHX_TIPS
-              Set to 0 to hide `tip:` lines.
-
-       GHX_CONFIRM
-              Set to 0 to skip confirmation questions (they are also skipped
-              when there is no terminal).
-
-       NO_COLOR
-              When set, colors and highlighted headings are disabled.
-
-FILES
-       Template lookup for `pr new` (first match wins, case insensitive):
-
-              1. <repo>/.github/pull_request_template.md
-              2. <repo>/pull_request_template.md
-              3. <repo>/docs/pull_request_template.md
-              4. $GHX_PR_TEMPLATE
-              5. ${XDG_CONFIG_HOME:-~/.config}/ghx/pr.md
-              6. ~/dev/resources/templates/pr.md (legacy location)
-              7. an empty description
-
-EXAMPLES
-       Create a pull request, then edit it:
-
-              $ ghx pr new "Fix login redirect"
-              $ ghx pr new "Add retry to uploads" --draft --reviewer octocat
-              $ ghx pr new --explain
-              $ ghx pr edit
-              $ ghx pr edit "Better title" --add-label bug
-
-       Review the pull requests that ask for your review:
-
-              $ ghx pr ls --search "review-requested:@me"    # then ctrl-v
-
-       Everything else:
-
-              $ ghx pr merge --squash --delete-branch
-              $ ghx issue create -t "Bug on login"
-              $ ghx run ls --branch main
-              $ ghx repo new
-              $ ghx repo new my-project public
-              $ ghx repo new my-org/my-project private --description "..."
-
-EXIT STATUS
-       0      Success.
-       1      Error or aborted by the user.
-       2      Usage error (missing command, no terminal for a menu).
-       130    Interrupted (ctrl-c).
-       143    Terminated.
-
-       Commands passed through to gh return the exit status of gh.
-
-DEPENDENCIES
-       bash (>= 4.4), git, gh, fzf (pickers and menus), less.
-
-SEE ALSO
-       gh(1), gh-pr(1), gh-issue(1), gh-run(1), gh-repo(1), fzf(1), git(1)
-EOF
-}
-
-# help_keys <group> <label>: key bindings of a picker, generated from KEYS_*.
-help_keys() {
-  local -n entries="KEYS_$1"
-  local e k lbl
-  printf '       %s\n' "$2"
-  for e in "${entries[@]}"; do
-    k=${e%%|*}
-    e=${e#*|}
-    lbl=${e%%|*}
-    printf '              %-8s %s\n' "$k" "$lbl"
-  done
-  printf '\n'
-}
-
-# Print the help page: headings in bold on a terminal, paged if it does not fit.
-usage() {
-  local text
-  text=$(help_text)
-
-  if [[ -t 1 ]]; then
-    if [[ -z ${NO_COLOR:-} ]]; then
-      local b=$'\e[1m' r=$'\e[0m'
-      text=$(sed -E "s/^([A-Z][A-Z ]+)\$/${b}\\1${r}/; s/^( {3}[A-Z][A-Za-z ]+)\$/${b}\\1${r}/" <<<"$text")
-    fi
-    printf '%s\n' "$text" | less -FRX || true
-  else
-    printf '%s\n' "$text"
-  fi
-}
-
-# group_usage <group|top> <fd>: commands of a group, from CMDS_*.
-group_usage() {
-  local g=$1 fd=${2:-1}
-  local -n cmds="CMDS_$g"
-  local b='' r='' d='' e name usage desc kind mark
-  if [[ -t $fd && -z ${NO_COLOR:-} ]]; then
-    b=$'\e[1m' r=$'\e[0m' d=$'\e[2m'
-  fi
-  {
-    if [[ $g == top ]]; then
-      printf '%sghx %s%s - GitHub workflow in the terminal (a thin layer over gh)\n\n' "$b" "$GHX_VERSION" "$r"
-      printf '%sUsage:%s ghx <command> [args]\n\n' "$b" "$r"
-    else
-      printf '%sUsage:%s ghx %s <command> [args]\n\n' "$b" "$r" "$g"
-    fi
-    printf '%sCommands:%s\n' "$b" "$r"
-    for e in "${cmds[@]}"; do
-      IFS='|' read -r name usage desc kind <<<"$e"
-      mark=' '
-      if [[ $kind == own ]]; then mark='*'; fi
-      printf '  %s %-10s %-34s %s\n' "$mark" "$name" "$usage" "$desc"
-    done
-    printf '\n'
-    if [[ $g == top ]]; then
-      printf '  %sAny other command is passed to gh: `ghx <anything>` works like `gh <anything>`.%s\n' "$d" "$r"
-    else
-      printf '  %s* = added by ghx. The rest is passed to `gh %s`; see also: gh %s --help%s\n' "$d" "$g" "$g" "$r"
-    fi
-    printf '\n%sExamples:%s\n' "$b" "$r"
-    case $g in
-      top)
-        printf '  ghx pr new "Fix login redirect"\n  ghx pr ls --search "review-requested:@me"\n  ghx repo new my-project public\n'
-        ;;
-      pr)
-        printf '  ghx pr new "Fix login redirect" --draft\n  ghx pr edit\n  ghx pr ls --search "review-requested:@me"\n  ghx pr merge --squash --delete-branch\n'
-        ;;
-      issue)
-        printf '  ghx issue ls --assignee @me\n  ghx issue create -t "Bug on login"\n'
-        ;;
-      run)
-        printf '  ghx run ls --branch main\n  ghx run watch\n'
-        ;;
-      repo)
-        printf '  ghx repo new\n  ghx repo new my-project public\n  ghx repo clone\n'
-        ;;
-    esac
-    printf '\nFull manual: ghx help\n'
-  } >&"$fd"
-}
-
-# --- messages ---------------------------------------------------------------
-
-setup_colors() {
-  if [[ -t 2 && -z ${NO_COLOR:-} && ${TERM:-} != dumb ]]; then
-    C_RED=$'\e[31;1m' C_YEL=$'\e[33m' C_GRN=$'\e[32m' C_CYN=$'\e[36m'
-    C_DIM=$'\e[2m' C_BLD=$'\e[1m' C_RST=$'\e[0m'
-  fi
-}
-
-# die <message>
+# Print an error message and exit with status 1.
 die() {
-  printf '%sghx: error:%s %s\n' "$C_RED" "$C_RST" "$*" >&2
+  printf 'ghx: %s\n' "$*" >&2
   exit 1
 }
 
-# die_hint <message> <hint>...  : error plus one "hint:" line per suggestion.
-die_hint() {
-  local msg=$1 h
-  shift
-  printf '%sghx: error:%s %s\n' "$C_RED" "$C_RST" "$msg" >&2
-  for h in "$@"; do
-    printf '  %shint:%s %s\n' "$C_YEL" "$C_RST" "$h" >&2
-  done
-  exit 1
+# Print a progress message on stderr.
+info() {
+  printf '==> %s\n' "$*" >&2
 }
 
-warn() { printf '%sghx: warning:%s %s\n' "$C_YEL" "$C_RST" "$*" >&2; }
-info() { printf '%s==>%s %s\n' "$C_CYN" "$C_RST" "$*" >&2; }
-ok() { printf '%s==>%s %s\n' "$C_GRN" "$C_RST" "$*" >&2; }
-
-# tip <text>: shown only on a terminal, unless GHX_TIPS=0.
-tip() {
-  [[ -t 2 && ${GHX_TIPS:-1} != 0 ]] || return 0
-  printf '%stip:%s %s\n' "$C_DIM" "$C_RST" "$*" >&2
-}
-
-random_tip() {
-  local -n t="TIPS_$1"
-  ((${#t[@]})) || return 0
-  tip "${t[RANDOM % ${#t[@]}]}"
-}
-
-is_tty() { [[ -t 0 && -t 2 ]]; }
-
-# confirm <question> [y|n]: asks on a terminal; otherwise answers with the default.
-confirm() {
-  local q=$1 def=${2:-y} ans hint='[Y/n]'
-  if [[ $def == n ]]; then hint='[y/N]'; fi
-  if ! is_tty || [[ ${GHX_CONFIRM:-1} == 0 ]]; then
-    [[ $def == y ]]
-    return
-  fi
-  printf '%s%s %s%s ' "$C_BLD" "$q" "$hint" "$C_RST" >&2
-  read -r ans || ans=''
-  ans=${ans,,}
-  case $ans in
-    y | yes) return 0 ;;
-    n | no) return 1 ;;
-    *) [[ $def == y ]] ;;
-  esac
-}
-
-# --- helpers ----------------------------------------------------------------
-
-need() {
-  command -v "$1" >/dev/null 2>&1 && return 0
-  case $1 in
-    gh) die_hint 'gh (GitHub CLI) is not installed' 'install it: https://cli.github.com' 'then log in: gh auth login' ;;
-    git) die_hint 'git is not installed' 'install it from your package manager' ;;
-    *) die_hint "$1 is not installed" ;;
-  esac
-}
-
-need_fzf() {
-  command -v fzf >/dev/null 2>&1 && return 0
-  die_hint 'fzf is not installed (needed for the interactive pickers and menus)' \
-    'install it: https://github.com/junegunn/fzf#installation (brew, apt, pacman...)' \
-    'meanwhile the plain gh commands work: ghx pr list, ghx pr view <number>'
-}
-
-in_repo() {
-  git rev-parse --is-inside-work-tree >/dev/null 2>&1 ||
-    die_hint 'not inside a git work tree' \
-      'cd into a repository first' \
-      'to work on another repository without cloning it, use: ghx pr ls -R owner/repo'
-}
-
-# gh_fail <what failed>: explains the most likely cause of a failing gh call.
-gh_fail() {
-  if ! gh auth status >/dev/null 2>&1; then
-    die_hint "$1" 'you may not be logged in to GitHub, or you are offline' \
-      'log in: gh auth login' 'check: gh auth status'
-  fi
-  die_hint "$1" 'see the gh message above' 'check the repository with: gh repo view'
-}
-
+# Remove the temporary directory, unless a draft has to be kept.
 cleanup() {
-  if [[ -n $WORKDIR && -z $KEEP ]]; then
-    rm -rf "$WORKDIR"
-  fi
-  return 0
+  [[ -z $WORKDIR || -n $KEEP ]] || rm -rf "$WORKDIR"
 }
 
+# Fail unless the current directory is inside a git work tree.
+in_repo() {
+  git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die 'not inside a git work tree'
+}
+
+# Create the temporary directory and set the buffer and body paths.
+# Globals set: WORKDIR, BUF, FINAL.
 init_work() {
-  WORKDIR=$(mktemp -d "${TMPDIR:-/tmp}/ghx-XXXXXX") || die 'failed to create a temporary directory'
+  WORKDIR=$(mktemp -d "${TMPDIR:-/tmp}/ghx-XXXXXX")
+  BUF=$WORKDIR/COMMIT_EDITMSG
+  FINAL=$WORKDIR/body.md
 }
 
-# Make -R/--repo apply to every gh call (previews, key bindings, reloads).
+# Export GH_REPO when -R or --repo is among the arguments, so that every gh
+# call, including the ones made by fzf previews and key bindings, targets it.
+# Arguments: the command line.
 export_repo() {
   local prev='' a
   for a in "$@"; do
@@ -597,504 +105,134 @@ export_repo() {
   done
 }
 
-# Remote a branch is pushed to: pushRemote, remote.pushDefault, upstream, origin.
-push_remote_of() {
-  local r
-  r=$(git config "branch.$1.pushRemote" 2>/dev/null) ||
-    r=$(git config remote.pushDefault 2>/dev/null) ||
-    r=$(git config "branch.$1.remote" 2>/dev/null) ||
-    r=origin
-  [[ $r != . ]] || r=origin
-  printf '%s' "$r"
+# Filter that drops leading blank lines from its input.
+trim_lead() {
+  sed '/[^[:space:]]/,$!d'
 }
 
-# Remote that points to the repository gh considers the base (the upstream in a
-# fork workflow). Falls back to <fallback> when none matches.
-base_remote_of() {
-  local fallback=$1 slug name url
-  slug=$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null) || slug=''
-  if [[ -n $slug ]]; then
-    slug=${slug,,}
-    while read -r name url; do
-      url=${url%.git}
-      url=${url,,}
-      case $url in
-        *"/$slug" | *":$slug")
-          printf '%s' "$name"
-          return 0
-          ;;
-      esac
-    done < <(git remote -v | awk '/\(fetch\)/ {print $1, $2}')
-  fi
-  printf '%s' "$fallback"
-}
-
-# True when the current branch has commits that are not on its push destination.
-needs_push() {
-  git rev-parse --verify -q '@{push}' >/dev/null 2>&1 || return 0
-  [[ -n $(git log --oneline '@{push}..HEAD') ]]
-}
-
-# First pull_request_template.md found where GitHub looks for it (any case).
-find_template() {
-  find "$1/.github" "$1" "$1/docs" -maxdepth 1 -iname pull_request_template.md -print -quit 2>/dev/null || true
-}
-
-default_template() {
-  local c
-  for c in "${GHX_PR_TEMPLATE:-}" "${XDG_CONFIG_HOME:-$HOME/.config}/ghx/pr.md" "$HOME/dev/resources/templates/pr.md"; do
-    if [[ -n $c && -r $c ]]; then
-      printf '%s' "$c"
-      return 0
-    fi
-  done
-  return 0
-}
-
-# less options differ between versions: only use the ones that exist here.
-pager_cmd() {
-  command -v less >/dev/null 2>&1 || {
-    printf 'cat'
-    return 0
-  }
-  local cmd='less -c -i -g -R' opt
-  for opt in --incsearch --search-options=W; do
-    if printf 'x\n' | less -F "$opt" >/dev/null 2>&1; then
-      cmd+=" $opt"
-    fi
-  done
-  printf '%s' "$cmd"
-}
-
-# Reject flags that clash with what `pr new`/`pr edit` do themselves.
-#   check_flag_conflicts <new|edit> <args...>
-check_flag_conflicts() {
-  local cmd=$1 a
-  shift
-  for a in "$@"; do
-    case $a in
-      -t | --title | --title=*)
-        die_hint "ghx pr $cmd already handles the title" \
-          "pass it as the first argument: ghx pr $cmd \"My title\"" \
-          'or edit line 1 of the buffer that opens in your editor'
-        ;;
-      -b | --body | --body=* | -F | --body-file | --body-file=*)
-        die_hint "ghx pr $cmd builds the description in your editor" \
-          'write it in the buffer, below the title line' \
-          "to pass --body yourself, use gh directly: gh pr ${cmd/new/create} ..."
-        ;;
-    esac
-    if [[ $cmd == new ]]; then
-      case $a in
-        -f | --fill | --fill-first | --fill-verbose)
-          die_hint "'$a' fills the PR from commits, which ghx pr new replaces with the editor" \
-            'the buffer already starts with a title and the template' \
-            'to use gh as-is: gh pr create --fill'
-          ;;
-        -e | --editor)
-          die_hint "'$a' is not needed: ghx pr new always opens \$EDITOR" 'to change the editor: EDITOR=vim ghx pr new'
-          ;;
-        -w | --web)
-          die_hint "'$a' skips the terminal editor flow" \
-            'to finish in the browser: gh pr create --web' \
-            'or create here and open it later: ghx pr view --web'
-          ;;
-        -T | --template | --template=*)
-          die_hint "the template is picked automatically (see 'ghx help', section FILES)" \
-            'to use another one: GHX_PR_TEMPLATE=/path/to/template.md ghx pr new'
-          ;;
-        --recover | --recover=*)
-          die_hint "'--recover' is not supported by ghx pr new" 'a failed draft is kept and its path is printed'
-          ;;
-      esac
-    fi
-  done
-}
-
-# Pull the optional title and reject a stray second word (unquoted title).
-#   Sets TITLE_ARG; callers must `shift` TITLE_SHIFT times.
-parse_title_arg() {
-  local cmd=$1
-  shift
-  TITLE_ARG='' TITLE_SHIFT=0
-  if [[ $# -gt 0 && $1 != -* ]]; then
-    TITLE_ARG=$1
-    TITLE_SHIFT=1
-    shift
-    if [[ $# -gt 0 && $1 != -* ]]; then
-      die_hint "unexpected argument: '$1'" \
-        "the title is a single argument, so quote it: ghx pr $cmd \"Fix login redirect\"" \
-        "options come after the title: ghx pr $cmd \"Title\" --draft"
-    fi
-  fi
-}
-
-# --- editor buffer ----------------------------------------------------------
-
-# Open $EDITOR on a `gitcommit` buffer (like `git commit -v`): title on line 1,
-# a blank line, the description; below the scissors line the commits and the
-# diff, which are discarded.
-#   edit_body <title-prefill> <original-title> <initial-body-file> <base-ref or ''> <header lines>
-# Sets: BUF, FINAL (body file), TITLE_OUT, BODY_OUT, TITLE_CHANGED, BODY_CHANGED.
-edit_body() {
-  local prefill=$1 original=$2 initial=$3 base=$4 header=$5
-
-  # The file name makes vim/nvim (and VS Code, emacs...) detect `gitcommit`.
-  BUF="$WORKDIR/COMMIT_EDITMSG"
-  FINAL="$WORKDIR/body.md"
-
-  local mode=${GHX_DIFF:-auto} max=${GHX_DIFF_MAX:-2000} n note=''
-  if [[ -n $base && $mode == auto ]]; then
-    n=$(git diff --no-color "$base...HEAD" | wc -l)
-    if ((n > max)); then
-      mode=stat
-      note="# The diff has $n lines (limit $max): showing only the stat. GHX_DIFF=full shows it all."
-    else
-      mode=full
-    fi
-  fi
+# Open $EDITOR on the title and description, and read them back.
+# Arguments:
+#   $1  Title shown on line 1.
+#   $2  File with the initial description.
+#   $3  Base ref for the commit list and diff below the scissors line, or an
+#       empty string to omit them.
+#   $4  One-line description of the operation, shown below the scissors line.
+# Globals set: TITLE_OUT, BODY_OUT, and the description file $FINAL.
+edit_buffer() {
+  local title=$1 body=$2 ref=$3 header=$4
 
   {
-    printf '%s\n\n' "$prefill"
-    cat "$initial"
-    printf '\n\n%s\n# Do not modify or remove the line above.\n# Everything below it is ignored.\n#\n' "$SCISSORS"
-    printf '# Line 1 is the PR title, then a blank line, then the description.\n'
-    printf '# Save and quit to continue. Quit with an error (:cq in vim) to abort.\n#\n%s\n' "$header"
-    if [[ -n $base ]]; then
-      printf '#\n# Commits (%s..HEAD):\n\n' "$base"
-      git log --no-color --reverse --format='%h %s' "$base..HEAD"
-      if [[ -n $note ]]; then printf '\n%s\n' "$note"; fi
-      case $mode in
-        none) ;;
-        stat)
-          printf '\n'
-          git diff --no-color --stat "$base...HEAD"
-          ;;
-        *)
-          printf '\n'
-          git diff --no-color --stat --patch "$base...HEAD"
-          ;;
-      esac
+    printf '%s\n\n' "$title"
+    cat "$body"
+    printf '\n\n%s\n# Do not modify or remove the line above.\n' "$SCISSORS"
+    printf '# Line 1 is the title, then a blank line, then the description.\n'
+    printf '# Save and quit to continue. Quit with an error (:cq in vim) to abort.\n#\n# %s\n' "$header"
+    if [[ -n $ref ]]; then
+      printf '#\n# Commits (%s..HEAD):\n\n' "$ref"
+      git log --no-color --reverse --format='%h %s' "$ref..HEAD"
+      printf '\n'
+      git diff --no-color --stat --patch "$ref...HEAD" | head -n "${GHX_DIFF_MAX:-2000}" || true
     fi
   } >"$BUF"
 
-  # $EDITOR may carry arguments (e.g. `nvim --clean`).
-  local edcmd=${EDITOR:-} c
-  if [[ -z $edcmd ]]; then
-    for c in nvim vim vi nano; do
-      if command -v "$c" >/dev/null 2>&1; then
-        edcmd=$c
-        break
-      fi
-    done
-  fi
-  [[ -n $edcmd ]] || die_hint 'no editor found' 'set one: export EDITOR=vim'
   local -a ed
-  read -ra ed <<<"$edcmd"
-  command -v "${ed[0]}" >/dev/null 2>&1 ||
-    die_hint "editor not found: ${ed[0]}" 'set another one: export EDITOR=vim'
+  read -ra ed <<<"${EDITOR:-nvim}"
+  command -v "${ed[0]}" >/dev/null 2>&1 || die "editor not found: ${ed[0]} (set EDITOR)"
   ed+=("$BUF")
-  case "${ed[0]##*/}" in
+  case ${ed[0]##*/} in
     nvim | vim)
-      # gitcommit sets textwidth=72, which would hard-wrap the PR body.
+      # The gitcommit filetype sets textwidth=72, which would hard-wrap the
+      # description.
       ed+=(-c 'setlocal filetype=gitcommit' -c 'setlocal textwidth=0 wrap linebreak')
       ;;
   esac
-  "${ed[@]}" || die_hint 'aborted: the editor exited with an error' 'nothing was created or changed'
+  "${ed[@]}" || die 'aborted: the editor exited with an error'
 
-  local content init_norm
+  local content
   content=$(sed '/^# -* >8 -*$/,$d' "$BUF")
-  TITLE_OUT=$(printf '%s\n' "$content" | sed -n '1{s/^[[:space:]]*//;s/[[:space:]]*$//;p;q;}')
-  [[ -n $TITLE_OUT ]] || die_hint 'aborted: empty title' 'line 1 of the buffer is the PR title'
-  BODY_OUT=$(printf '%s\n' "$content" | sed '1d' | sed '/[^[:space:]]/,$!d')
+  TITLE_OUT=$(sed -n '1{s/^[[:space:]]*//;s/[[:space:]]*$//;p;q;}' <<<"$content")
+  [[ -n $TITLE_OUT ]] || die 'aborted: empty title (line 1 of the buffer)'
+  BODY_OUT=$(sed '1d' <<<"$content" | trim_lead)
   printf '%s\n' "$BODY_OUT" >"$FINAL"
-
-  init_norm=$(sed '/[^[:space:]]/,$!d' "$initial")
-  TITLE_CHANGED=0
-  BODY_CHANGED=0
-  if [[ $TITLE_OUT != "$original" ]]; then TITLE_CHANGED=1; fi
-  if [[ $BODY_OUT != "$init_norm" ]]; then BODY_CHANGED=1; fi
 }
 
-# --- pickers ----------------------------------------------------------------
+# Edit an existing pull request or issue in the editor and apply the changes.
+# Only the fields that changed are sent to gh. Nothing is sent when neither the
+# title nor the description changed and no extra options were given.
+# Arguments:
+#   $1  Kind: pr or issue.
+#   $2  Number.
+#   $3  URL.
+#   $4  Current title.
+#   $5  Title requested on the command line, or an empty string.
+#   $6  Base ref for the commit list and diff, or an empty string.
+#   $7  Header for the editor buffer.
+#   $@  Options passed to gh <kind> edit.
+edit_existing() {
+  local kind=$1 num=$2 url=$3 current=$4 title=$5 ref=$6 header=$7
+  shift 7
 
-# "key=label" pairs, three per line, so the header is not cut by the preview.
-keys() {
-  local item line='' i=0
-  for item in "$@"; do
-    line+=$(printf '%-8s %-13s' "${item%%=*}" "${item#*=}")
-    if ((++i % 3 == 0)); then
-      printf '%s\n' "$line"
-      line=''
-    fi
-  done
-  if [[ -n $line ]]; then printf '%s\n' "$line"; fi
-}
+  init_work
+  # Descriptions edited on the GitHub web UI use CRLF line endings.
+  gh "$kind" view "$num" --json body --jq .body | tr -d '\r' >"$WORKDIR/current.md"
 
-# fzf wrapper: tab-separated lines on stdin, {1} is the id. Esc is not an error.
-#   pick <header> <preview-cmd> [extra fzf options...]
-pick() {
-  local header=$1 preview=$2 rc=0
-  shift 2
-  # fzf runs bindings with $SHELL: force bash, since they use bash syntax.
-  SHELL=${BASH:-/bin/bash} fzf --exit-0 --cycle --layout=reverse --delimiter=$'\t' \
-    --header="$header" \
-    --preview="$preview" --preview-window=right,60%,wrap \
-    "$@" || rc=$?
-  case $rc in
-    0 | 1 | 130) return 0 ;;
-    *) die "fzf exited with status $rc" ;;
-  esac
-}
+  edit_buffer "${title:-$current}" "$WORKDIR/current.md" "$ref" "$header"
 
-# Tab-separated list for a picker. Args can come from a file (used by reload).
-list_cmd() {
-  local kind=$1
-  shift
   local -a args=()
-  if [[ ${1:-} == --args-file=* ]]; then
-    mapfile -t args <"${1#--args-file=}"
-  else
-    args=("$@")
-  fi
-  case $kind in
-    pr)
-      gh pr list --limit 100 "${args[@]}" \
-        --json number,title,headRefName,author,isDraft \
-        --jq '.[] | [.number, (if .isDraft then "[draft] " else "" end) + .title, .headRefName, "@" + .author.login] | @tsv'
-      ;;
-    issue)
-      gh issue list --limit 100 "${args[@]}" \
-        --json number,title,labels,author \
-        --jq '.[] | [.number, .title, ([.labels[].name] | join(",")), "@" + .author.login] | @tsv'
-      ;;
-    run)
-      gh run list --limit 50 "${args[@]}" \
-        --json databaseId,displayTitle,workflowName,headBranch,status,conclusion \
-        --jq '.[] | [.databaseId, (if .conclusion == "" then .status else .conclusion end), .workflowName, .headBranch, .displayTitle] | @tsv'
-      ;;
-    repo)
-      gh repo list --limit 100 "${args[@]}" --json nameWithOwner,description \
-        --jq '.[] | [.nameWithOwner, (.description // "")] | @tsv'
-      ;;
-    *) die "internal: unknown list kind '$kind'" ;;
-  esac
-}
+  [[ $TITLE_OUT == "$current" ]] || args+=(--title "$TITLE_OUT")
+  [[ $BODY_OUT == "$(trim_lead <"$WORKDIR/current.md")" ]] || args+=(--body-file "$FINAL")
 
-# Preview with a per-session cache (cleared on reload), to spare API calls.
-preview_cmd() {
-  local kind=$1 id=$2 f='' out=''
-  if [[ -n ${GHX_CACHE:-} ]]; then
-    f="$GHX_CACHE/$kind-${id//\//_}"
-    if [[ -s $f ]]; then
-      cat "$f"
-      return 0
-    fi
-  fi
-  out=$(GH_FORCE_TTY=1 gh "$kind" view "$id" 2>&1) || true
-  printf '%s\n' "$out"
-  if [[ -n $f ]]; then printf '%s\n' "$out" >"$f"; fi
-}
-
-reject_positional() {
-  local kind=$1
-  shift
-  if (($# > 0)) && [[ $1 != -* ]]; then
-    die_hint "'ghx $kind ls' takes options, not '$1'" \
-      "to open it directly: ghx $kind view $1" \
-      "to filter the list: ghx $kind ls --search \"$1\""
-  fi
-}
-
-# run_picker <pr|issue|run|repo> [gh list options...]
-run_picker() {
-  local kind=$1 noun
-  shift
-  need_fzf
-  case $kind in
-    pr) noun='pull requests' ;;
-    issue) noun='issues' ;;
-    run) noun='workflow runs' ;;
-    repo) noun='repositories' ;;
-  esac
-  if [[ $kind != repo ]]; then reject_positional "$kind" "$@"; fi
-  if [[ -z $WORKDIR ]]; then init_work; fi
-
-  local list
-  list=$(list_cmd "$kind" "$@") || gh_fail "could not list $noun"
-  if [[ -z $list ]]; then
-    warn "no $noun found"
-    case $kind in
-      pr) tip 'widen the search: ghx pr ls --state all | --author @me | -R owner/repo' ;;
-      issue) tip 'widen the search: ghx issue ls --state all | --assignee @me | -R owner/repo' ;;
-      run) tip 'widen the search: ghx run ls --branch <name> | --workflow <file> | -R owner/repo' ;;
-      repo) tip 'list another owner: ghx repo clone cli/cli, or ghx repo list <owner>' ;;
-    esac
+  if ((${#args[@]} == 0 && $# == 0)); then
+    info 'nothing changed'
     return 0
   fi
 
-  export GHX_CACHE="$WORKDIR/cache"
-  mkdir -p "$GHX_CACHE"
-  local argsfile="$WORKDIR/args-$kind"
-  : >"$argsfile"
-  if (($#)); then printf '%s\n' "$@" >"$argsfile"; fi
-
-  local pager reload
-  pager=$(pager_cmd)
-  reload="execute-silent(rm -f $(printf '%q' "$GHX_CACHE")/*)+reload($SELF_CMD __list $kind --args-file=$(printf '%q' "$argsfile"))"
-
-  local -n entries="KEYS_$kind"
-  local -a binds=() hdr=()
-  local e k lbl act
-  for e in "${entries[@]}"; do
-    k=${e%%|*}
-    e=${e#*|}
-    lbl=${e%%|*}
-    act=${e#*|}
-    act=${act//@PAGER@/$pager}
-    act=${act//@RELOAD@/$reload}
-    binds+=(--bind "$k:$act")
-    hdr+=("$k=$lbl")
-  done
-  hdr+=('ctrl-/=preview' 'esc=quit')
-  binds+=(--bind 'ctrl-/:toggle-preview')
-
-  pick "$(keys "${hdr[@]}")" "$SELF_CMD __preview $kind {1}" \
-    --prompt="$kind> " "${binds[@]}" <<<"$list"
-  random_tip "$kind"
+  gh "$kind" edit "$num" "${args[@]}" "$@" || {
+    KEEP=1
+    die "not updated: draft kept at $BUF"
+  }
+  info "updated: $url"
 }
 
-# --- menus (incomplete commands) -------------------------------------------
-
-# menu_cmd <group|top>: pick a command interactively, or list them without a TTY.
-menu_cmd() {
-  local g=$1
-  local -n cmds="CMDS_$g"
-  local title=ghx
-  if [[ $g != top ]]; then title="ghx $g"; fi
-
-  if ! is_tty || ! command -v fzf >/dev/null 2>&1; then
-    if [[ $g == top ]]; then
-      group_usage top 1
-      exit 0
-    fi
-    printf '%sghx: error:%s missing command: `%s` needs a subcommand\n\n' "$C_RED" "$C_RST" "$title" >&2
-    group_usage "$g" 2
-    exit 2
-  fi
-
-  local choice e name usage desc kind
-  choice=$(
-    for e in "${cmds[@]}"; do
-      IFS='|' read -r name usage desc kind <<<"$e"
-      printf '%s\t%-10s %-34s %s\n' "$name" "$name" "$usage" "$desc"
-    done | SHELL=${BASH:-/bin/bash} fzf --cycle --layout=reverse --height=70% \
-      --delimiter=$'\t' --with-nth=2 --prompt="$title> " \
-      --header="$title: choose a command (enter = run, esc = cancel)"
-  ) || return 0
-  [[ -n $choice ]] || return 0
-  name=${choice%%$'\t'*}
-
-  local u=''
-  for e in "${cmds[@]}"; do
-    IFS='|' read -r c_name c_usage _ _ <<<"$e"
-    if [[ $c_name == "$name" ]]; then
-      u=$c_usage
-      break
-    fi
-  done
-
-  local extra='' shown="ghx"
-  local -a cmd=() extra_args=()
-  if [[ $g != top ]]; then cmd+=("$g"); fi
-  cmd+=("$name")
-  shown+=" ${cmd[*]}"
-
-  printf '%sArguments for `%s`%s %s(enter to skip)%s: ' "$C_BLD" "$shown" "$C_RST" "$C_DIM${u:+$u }" "$C_RST" >&2
-  IFS= read -r extra || extra=''
-  if [[ -n $extra ]]; then
-    eval "extra_args=($extra)" 2>/dev/null ||
-      die_hint 'could not parse the arguments (unbalanced quotes?)' "example: \"My title\" --draft"
-    shown+=" $extra"
-  fi
-  printf '%s> %s%s\n' "$C_DIM" "$shown" "$C_RST" >&2
-  exec "${BASH:-bash}" "$SELF" "${cmd[@]}" "${extra_args[@]}"
-}
-
-# --- pull requests ----------------------------------------------------------
-
+# Create a pull request from the current branch.
+#
+# The base is --base/-B when given, otherwise the default branch of the
+# repository, always taken from the origin remote. The title defaults to the
+# commit subject when the branch has one commit ahead of the base, and to the
+# branch name otherwise. The branch is pushed to origin when it has commits
+# that are not on its push destination.
+# Arguments: ["title"] [gh pr create options...]
 pr_new() {
-  need git
   in_repo
 
-  local dry=0 a
-  local -a rest=()
-  for a in "$@"; do
-    case $a in
-      --explain) dry=1 ;;
-      *) rest+=("$a") ;;
-    esac
-  done
-  set -- "${rest[@]}"
-
-  parse_title_arg new "$@"
-  local title=$TITLE_ARG
-  shift "$TITLE_SHIFT"
-  check_flag_conflicts new "$@"
+  local title=''
+  if (($# > 0)) && [[ $1 != -* ]]; then
+    title=$1
+    shift
+  fi
 
   local branch
-  branch=$(git branch --show-current) || die 'could not read the current branch'
-  [[ -n $branch ]] || die_hint 'detached HEAD: there is no branch to open a PR from' \
-    'create one: git switch -c my-branch'
+  branch=$(git branch --show-current)
+  [[ -n $branch ]] || die 'detached HEAD: switch to a branch first'
 
   local open
-  open=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty') ||
-    gh_fail 'could not query GitHub'
-  [[ -z $open ]] || die_hint "PR #$open is already open for '$branch'" \
-    'edit it: ghx pr edit' 'view it: ghx pr view --web'
+  open=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
+  [[ -z $open ]] || die "PR #$open is already open for '$branch' (edit it: ghx pr edit)"
 
-  # Base branch: --base/-B if given, otherwise the repo default branch.
-  local base='' prev=''
+  local base='' prev='' a
   for a in "$@"; do
     case $prev in -B | --base) base=$a ;; esac
     case $a in --base=*) base=${a#--base=} ;; esac
     prev=$a
   done
-  if [[ -z $base ]]; then
-    base=$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name) ||
-      gh_fail 'could not determine the default branch'
-  fi
-  [[ $branch != "$base" ]] || die_hint "you are on the base branch '$base': there is nothing to open a PR from" \
-    'create a branch: git switch -c my-feature' 'commit your work, then run ghx pr new again'
+  [[ -n $base ]] || base=$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name)
+  [[ $branch != "$base" ]] || die "you are on the base branch '$base': nothing to open a PR from"
 
-  local push_remote base_rem
-  push_remote=$(push_remote_of "$branch")
-  base_rem=$(base_remote_of "$push_remote")
-  if [[ $push_remote == "$base_rem" && $push_remote != origin ]] &&
-    ! git config "branch.$branch.pushRemote" >/dev/null 2>&1 &&
-    git remote get-url origin >/dev/null 2>&1; then
-    push_remote=origin
-  fi
-  if [[ $base_rem != "$push_remote" ]]; then
-    info "fork workflow: base is $base_rem/$base, the branch will be pushed to $push_remote"
-  fi
-
-  local ref="$base_rem/$base"
-  git rev-parse --verify -q "$ref" >/dev/null ||
-    die_hint "ref $ref not found" "fetch it: git fetch $base_rem" \
-      "or pick another base: ghx pr new --base <branch>"
-
-  local ahead
+  local ref=origin/$base ahead
+  git rev-parse --verify -q "$ref" >/dev/null || die "ref $ref not found (git fetch origin)"
   ahead=$(git rev-list --count "$ref..HEAD")
-  ((ahead > 0)) || die_hint "no commits ahead of $ref" \
-    'commit your work first (git status, git commit)' "or update the base: git fetch $base_rem"
+  ((ahead > 0)) || die "no commits ahead of $ref"
 
-  if [[ -n $(git status --porcelain --untracked-files=no) ]]; then
-    warn 'you have uncommitted changes; they will NOT be part of the PR'
-    confirm 'Continue anyway?' y || die 'aborted: commit or stash your changes first (git status)'
-  fi
-
-  # Default title, like `gh pr create --fill`.
   if [[ -z $title ]]; then
     if ((ahead == 1)); then
       title=$(git log -1 --format=%s)
@@ -1103,453 +241,577 @@ pr_new() {
     fi
   fi
 
+  local root template
+  root=$(git rev-parse --show-toplevel)
+  template=$(find "$root/.github" "$root" "$root/docs" -maxdepth 1 -iname pull_request_template.md -print -quit 2>/dev/null || true)
+  [[ -n $template ]] || template=${GHX_PR_TEMPLATE:-}
+  [[ -r $template ]] || template=/dev/null
+
   init_work
-  local template tpl_label
-  template=$(find_template "$(git rev-parse --show-toplevel)")
-  if [[ -z $template ]]; then
-    if [[ -n ${GHX_PR_TEMPLATE:-} && ! -r $GHX_PR_TEMPLATE ]]; then
-      warn "GHX_PR_TEMPLATE is set but not readable: $GHX_PR_TEMPLATE"
-    fi
-    template=$(default_template)
-  fi
-  if [[ -n $template ]]; then
-    tpl_label=$template
-  else
-    tpl_label='(none: empty description)'
-    template="$WORKDIR/empty.md"
-    : >"$template"
+  edit_buffer "$title" "$template" "$ref" "New PR. Base: $ref (head: $branch, $ahead commit(s))"
+
+  if [[ -z ${BODY_OUT//[[:space:]]/} || $BODY_OUT == "$(trim_lead <"$template")" ]]; then
+    die 'aborted: empty or unchanged description'
   fi
 
-  edit_body "$title" "$title" "$template" "$ref" \
-    "# Base:     $ref  (head: $branch, $ahead commit(s))
-# Template: $tpl_label"
-  title=$TITLE_OUT
-
-  if [[ -z ${BODY_OUT//[[:space:]]/} ]]; then
-    confirm 'The description is empty. Create the PR anyway?' n || die 'aborted: empty description'
-  elif ((! BODY_CHANGED)); then
-    confirm 'The description is unchanged from the template. Create the PR anyway?' n ||
-      die 'aborted: description unchanged from the template'
-  fi
-
-  local need_push=0
-  if needs_push; then need_push=1; fi
-
-  if ((dry)); then
-    KEEP=1
-    info 'explain mode: nothing was pushed or created'
-    if ((need_push)); then printf '  would run: git push -u %q HEAD\n' "$push_remote" >&2; fi
-    printf '  would run: gh pr create --title %q --body-file %q' "$title" "$FINAL" >&2
-    for a in "$@"; do printf ' %q' "$a" >&2; done
-    printf '\n  draft kept at: %s\n' "$BUF" >&2
-    return 0
-  fi
-
-  if is_tty && [[ ${GHX_CONFIRM:-1} != 0 ]]; then
-    local ans newt
-    while true; do
-      info 'pull request summary'
-      printf '    title : %s\n    head  : %s\n    base  : %s\n    push  : %s\n    extra : %s\n' \
-        "$title" "$branch" "$ref" \
-        "$( ((need_push)) && echo "yes, to $push_remote" || echo 'no (already up to date)')" \
-        "${*:-(none)}" >&2
-      printf '%sCreate it? [Y/n/t = change title]%s ' "$C_BLD" "$C_RST" >&2
-      read -r ans || ans=n
-      case ${ans,,} in
-        '' | y | yes) break ;;
-        t | title)
-          read -e -r -p 'New title: ' -i "$title" newt || newt=''
-          if [[ -n $newt ]]; then title=$newt; fi
-          ;;
-        n | no)
-          KEEP=1
-          die "aborted: draft kept at $BUF"
-          ;;
-        *) warn 'please answer y, n or t' ;;
-      esac
-    done
-  fi
-
-  # The PR needs the branch on the remote.
-  if ((need_push)); then
-    info "pushing '$branch' to $push_remote..."
-    git push -u "$push_remote" HEAD || {
+  if ! git rev-parse --verify -q '@{push}' >/dev/null 2>&1 || [[ -n $(git log --oneline '@{push}..HEAD') ]]; then
+    info "pushing '$branch' to origin..."
+    git push -u origin HEAD || {
       KEEP=1
-      die_hint 'push failed' "your draft is kept at $BUF" \
-        'check your access and branch protection, then run ghx pr new again'
+      die "push failed: draft kept at $BUF"
     }
   fi
 
-  info 'creating the pull request...'
-  gh pr create --title "$title" --body-file "$FINAL" "$@" || {
+  gh pr create --title "$TITLE_OUT" --body-file "$FINAL" "$@" || {
     KEEP=1
-    die_hint 'the PR was not created' "your draft is kept at $BUF" \
-      'after fixing the cause, run ghx pr new again'
+    die "the PR was not created: draft kept at $BUF"
   }
-  random_tip new
 }
 
+# Edit the open pull request of the current branch.
+# Arguments: ["title"] [gh pr edit options...]
 pr_edit() {
-  need git
   in_repo
 
-  local dry=0 a
-  local -a rest=()
-  for a in "$@"; do
-    case $a in
-      --explain) dry=1 ;;
-      *) rest+=("$a") ;;
-    esac
-  done
-  set -- "${rest[@]}"
+  local title=''
+  if (($# > 0)) && [[ $1 != -* ]]; then
+    title=$1
+    shift
+  fi
 
-  parse_title_arg edit "$@"
-  local title=$TITLE_ARG
-  shift "$TITLE_SHIFT"
-  check_flag_conflicts edit "$@"
+  local data num state base url current ref=''
+  data=$(gh pr view --json number,state,baseRefName,url,title \
+    --jq '[.number, .state, .baseRefName, .url, .title] | @tsv') ||
+    die 'no pull request for the current branch (create one: ghx pr new)'
+  IFS=$'\t' read -r num state base url current <<<"$data"
+  [[ $state == OPEN ]] || die "PR #$num is $state: only open PRs can be edited"
 
-  local info num state base url ptitle
-  info=$(gh pr view --json number,state,baseRefName,url,title \
-    --jq '[.number, .state, .baseRefName, .url, .title] | @tsv') || {
-    gh auth status >/dev/null 2>&1 || gh_fail 'could not query GitHub'
-    die_hint 'no pull request found for the current branch' \
-      'create one: ghx pr new' 'or pick one: ghx pr ls'
-  }
-  IFS=$'\t' read -r num state base url ptitle <<<"$info"
-  [[ $state == OPEN ]] || die_hint "PR #$num is $state" 'only open PRs can be edited' \
-    "reopen it: ghx pr reopen $num"
-  [[ -n $title ]] || title=$ptitle
+  git rev-parse --verify -q "origin/$base" >/dev/null && ref=origin/$base
+
+  edit_existing pr "$num" "$url" "$current" "$title" "$ref" "Updating PR #$num: $url" "$@"
+}
+
+# Create an issue. The description starts empty and may stay empty.
+# Arguments: ["title"] [gh issue create options...]
+issue_new() {
+  local title=''
+  if (($# > 0)) && [[ $1 != -* ]]; then
+    title=$1
+    shift
+  fi
 
   init_work
-  # Bodies edited on the GitHub web UI come with CRLF line endings.
-  gh pr view "$num" --json body --jq .body | tr -d '\r' >"$WORKDIR/current.md"
+  edit_buffer "$title" /dev/null '' 'New issue'
 
-  local remote base_rem ref=''
-  remote=$(push_remote_of "$(git branch --show-current)")
-  base_rem=$(base_remote_of "$remote")
-  if git rev-parse --verify -q "$base_rem/$base" >/dev/null; then
-    ref="$base_rem/$base"
-  else
-    warn "ref $base_rem/$base not found: the commits and diff will not be shown (git fetch $base_rem)"
-  fi
-
-  edit_body "$title" "$ptitle" "$WORKDIR/current.md" "$ref" \
-    "# Updating PR #$num: $url"
-
-  if ((! TITLE_CHANGED && ! BODY_CHANGED)) && (($# == 0)); then
-    info 'nothing changed: the PR was not updated'
-    return 0
-  fi
-  if ((BODY_CHANGED)) && [[ -z ${BODY_OUT//[[:space:]]/} ]]; then
-    confirm 'The description is empty. Update the PR anyway?' n || die 'aborted: empty description'
-  fi
-
-  local -a edit_args=()
-  if ((TITLE_CHANGED)); then edit_args+=(--title "$TITLE_OUT"); fi
-  if ((BODY_CHANGED)); then edit_args+=(--body-file "$FINAL"); fi
-
-  if ((dry)); then
+  gh issue create --title "$TITLE_OUT" --body-file "$FINAL" "$@" || {
     KEEP=1
-    info 'explain mode: the PR was not updated'
-    printf '  would run: gh pr edit %q' "$num" >&2
-    for a in "${edit_args[@]}" "$@"; do printf ' %q' "$a" >&2; done
-    printf '\n  draft kept at: %s\n' "$BUF" >&2
-    return 0
-  fi
-
-  gh pr edit "$num" "${edit_args[@]}" "$@" || {
-    KEEP=1
-    die_hint 'the PR was not updated' "your draft is kept at $BUF"
+    die "the issue was not created: draft kept at $BUF"
   }
-  ok "PR #$num updated: $url"
-  random_tip new
 }
 
-pr_co() {
-  if (($# == 0)); then
-    info 'no pull request given: pick one (ctrl-o checks it out)'
-    run_picker pr
-  else
-    exec gh pr checkout "$@"
+# Edit an issue.
+# Arguments: <number> ["title"] [gh issue edit options...]
+issue_edit() {
+  local num=${1:-}
+  [[ $num =~ ^[0-9]+$ ]] || die 'usage: ghx issue edit <number> ["title"] [options]'
+  shift
+
+  local title=''
+  if (($# > 0)) && [[ $1 != -* ]]; then
+    title=$1
+    shift
   fi
+
+  local data url current
+  data=$(gh issue view "$num" --json url,title --jq '[.url, .title] | @tsv') ||
+    die "could not read issue #$num"
+  IFS=$'\t' read -r url current <<<"$data"
+
+  edit_existing issue "$num" "$url" "$current" "$title" '' "Updating issue #$num: $url" "$@"
 }
 
-pr_cmd() {
-  export_repo "$@"
-  case "${1:-}" in
-    '') menu_cmd pr ;;
-    -h | --help | help) group_usage pr 1 ;;
-    new)
-      shift
-      pr_new "$@"
+# Pick a pull request, issue, workflow run or repository with fzf.
+#
+# The list is tab separated, the first column is the identifier, and the
+# preview shows `gh <kind> view`. The key bindings are listed in the fzf header.
+# Esc and ctrl-c leave without an error.
+# Arguments: <pr|issue|run|repo> [gh list options...]
+pick() {
+  command -v fzf >/dev/null 2>&1 || die 'fzf is not installed (needed for the pickers)'
+  local kind=$1 list
+  shift
+  local -a binds
+
+  case $kind in
+    pr)
+      list=$(gh pr list --limit 100 "$@" --json number,title,headRefName,author,isDraft \
+        --jq '.[] | [.number, (if .isDraft then "[draft] " else "" end) + .title, .headRefName, "@" + .author.login] | @tsv')
+      binds=(
+        --bind "enter:execute(GH_FORCE_TTY=1 gh pr view {1} --comments | $PAGER_CMD)"
+        --bind 'ctrl-o:become(gh pr checkout {1})'
+        --bind "ctrl-d:execute(gh pr diff {1} --color=always | $PAGER_CMD)"
+        --bind "ctrl-k:execute(GH_FORCE_TTY=1 gh pr checks {1} | $PAGER_CMD)"
+        --bind 'ctrl-v:execute(gh pr review {1})'
+        --bind 'ctrl-w:execute-silent(gh pr view {1} --web)'
+        --header 'enter=view ctrl-o=checkout ctrl-d=diff ctrl-k=checks ctrl-v=review ctrl-w=web'
+      )
       ;;
-    edit)
-      shift
-      pr_edit "$@"
+    issue)
+      list=$(gh issue list --limit 100 "$@" --json number,title,labels,author \
+        --jq '.[] | [.number, .title, ([.labels[].name] | join(",")), "@" + .author.login] | @tsv')
+      binds=(
+        --bind "enter:execute(GH_FORCE_TTY=1 gh issue view {1} --comments | $PAGER_CMD)"
+        --bind 'ctrl-o:become(gh issue develop {1} --checkout)'
+        --bind 'ctrl-w:execute-silent(gh issue view {1} --web)'
+        --header 'enter=view ctrl-o=branch+checkout ctrl-w=web'
+      )
       ;;
-    ls)
-      shift
-      run_picker pr "$@"
+    run)
+      list=$(gh run list --limit 50 "$@" --json databaseId,displayTitle,workflowName,headBranch,status,conclusion \
+        --jq '.[] | [.databaseId, (if .conclusion == "" then .status else .conclusion end), .workflowName, .headBranch, .displayTitle] | @tsv')
+      binds=(
+        --bind "enter:execute(GH_FORCE_TTY=1 gh run view {1} --log | $PAGER_CMD)"
+        --bind 'ctrl-t:execute(gh run watch {1})'
+        --bind 'ctrl-r:execute(gh run rerun {1} --failed)'
+        --bind 'ctrl-w:execute-silent(gh run view {1} --web)'
+        --header 'enter=log ctrl-t=watch ctrl-r=rerun failed ctrl-w=web'
+      )
       ;;
-    co)
-      shift
-      pr_co "$@"
+    repo)
+      list=$(gh repo list --limit 100 "$@" --json nameWithOwner,description \
+        --jq '.[] | [.nameWithOwner, (.description // "")] | @tsv')
+      binds=(
+        --bind 'enter:become(gh repo clone {1})'
+        --bind 'ctrl-w:execute-silent(gh repo view {1} --web)'
+        --header 'enter=clone ctrl-w=web'
+      )
       ;;
-    list)
-      tip 'ghx pr ls opens an interactive picker (view, diff, checks, checkout...)'
-      exec gh pr "$@"
-      ;;
-    create)
-      tip 'ghx pr new edits the title and description in your editor, with the diff below'
-      exec gh pr "$@"
-      ;;
-    checkout)
-      tip 'ghx pr co <number> is shorter; without a number it opens the picker'
-      exec gh pr "$@"
-      ;;
-    *) exec gh pr "$@" ;;
   esac
+
+  [[ -n $list ]] || {
+    info "nothing found ($kind)"
+    return 0
+  }
+
+  local rc=0
+  fzf --exit-0 --cycle --layout=reverse --delimiter=$'\t' --prompt="$kind> " \
+    --preview "GH_FORCE_TTY=1 gh $kind view {1}" --preview-window=right,60%,wrap \
+    "${binds[@]}" <<<"$list" || rc=$?
+  ((rc == 0 || rc == 1 || rc == 130)) || die "fzf exited with status $rc"
 }
 
-# --- issues / runs ----------------------------------------------------------
-
-issue_cmd() {
-  export_repo "$@"
-  case "${1:-}" in
-    '') menu_cmd issue ;;
-    -h | --help | help) group_usage issue 1 ;;
-    ls)
-      shift
-      run_picker issue "$@"
-      ;;
-    list)
-      tip 'ghx issue ls opens an interactive picker'
-      exec gh issue "$@"
-      ;;
-    *) exec gh issue "$@" ;;
-  esac
-}
-
-run_cmd() {
-  export_repo "$@"
-  case "${1:-}" in
-    '') menu_cmd run ;;
-    -h | --help | help) group_usage run 1 ;;
-    ls)
-      shift
-      run_picker run "$@"
-      ;;
-    list)
-      tip 'ghx run ls opens an interactive picker (logs, watch, rerun)'
-      exec gh run "$@"
-      ;;
-    *) exec gh run "$@" ;;
-  esac
-}
-
-# --- repositories -----------------------------------------------------------
-
+# Create a GitHub repository from the current directory, push all branches and
+# open it in the browser (only when stdout is a terminal).
+#
+# The name is `name` or `owner/name` and defaults to the directory name. The
+# visibility is private, public or internal, and defaults to private. The
+# repository must have at least one commit and no origin remote.
+# Arguments: [name] [private|public|internal] [gh repo create options...]
 repo_new() {
-  need git
   in_repo
 
-  local -a argv=("$@") opts=()
-  local i=0 n=${#argv[@]} arg name='' vis='' remote=origin
-  while ((i < n)); do
-    arg=${argv[i]}
-    case $arg in
-      --public | --private | --internal) vis=${arg#--} ;;
-      private | public | internal) vis=$arg ;;
-      -s | --source | --source=* | -c | --clone | -p | --template | --template=*)
-        die_hint "'$arg' does not apply: ghx repo new always uses the current directory" \
-          'to create from another source or a template, use gh: gh repo create ...'
-        ;;
-      --remote)
-        remote=${argv[i + 1]:-}
-        [[ -n $remote ]] || die_hint '--remote needs a name' 'example: ghx repo new --remote github'
-        i=$((i + 1))
-        ;;
-      --remote=*) remote=${arg#--remote=} ;;
-      -d | --description | -h | --homepage | -g | --gitignore | -l | --license | -t | --team)
-        opts+=("$arg" "${argv[i + 1]:-}")
-        i=$((i + 1))
-        ;;
-      -*) opts+=("$arg") ;;
-      *)
-        if [[ -z $name ]]; then
-          name=$arg
-        else
-          die_hint "unexpected argument: '$arg'" \
-            'usage: ghx repo new [<name>] [private|public|internal] [options]' \
-            'put the description in quotes: --description "my project"'
-        fi
-        ;;
-    esac
-    i=$((i + 1))
-  done
-
-  if [[ -z $name ]]; then
-    name=$(basename "$(git rev-parse --show-toplevel)")
-    info "no name given: using the directory name '$name'"
+  local name='' vis=private
+  if (($# > 0)) && [[ $1 != -* && $1 != private && $1 != public && $1 != internal ]]; then
+    name=$1
+    shift
   fi
-  if [[ -z $vis ]]; then
-    vis=private
-    info 'visibility: private (to change: ghx repo new <name> public)'
+  if (($# > 0)) && [[ $1 == private || $1 == public || $1 == internal ]]; then
+    vis=$1
+    shift
   fi
+  [[ -n $name ]] || name=$(basename "$(git rev-parse --show-toplevel)")
 
-  git rev-parse --verify -q HEAD >/dev/null 2>&1 ||
-    die_hint 'this repository has no commits yet' \
-      'make a first commit: git add . && git commit -m "Initial commit"'
-  if git remote get-url "$remote" >/dev/null 2>&1; then
-    die_hint "remote '$remote' already exists ($(git remote get-url "$remote"))" \
-      'this repository may already be on GitHub: ghx open' \
-      "to use another remote name: ghx repo new $name --remote github" \
-      "to replace it: git remote remove $remote"
-  fi
+  git rev-parse --verify -q HEAD >/dev/null 2>&1 || die 'no commits yet: make a first commit'
+  ! git remote get-url origin >/dev/null 2>&1 || die "remote 'origin' already exists (ghx open)"
 
-  confirm "Create the $vis repository '$name' on GitHub and push all branches?" y ||
-    die 'aborted'
-
-  gh repo create "$name" "--$vis" --source=. --remote="$remote" "${opts[@]}" ||
-    die_hint 'could not create the repository' \
-      'the name may be taken: try another, e.g. ghx repo new other-name' \
-      'check your login: gh auth status'
-  git push -u "$remote" --all ||
-    die_hint 'the repository was created, but the push failed' "retry: git push -u $remote --all"
-
-  local url
-  url=$(gh repo view --json url --jq .url 2>/dev/null) || url=''
-  ok "repository created${url:+: $url}"
-  if is_tty; then gh browse >/dev/null 2>&1 || true; fi
+  info "creating the $vis repository '$name'..."
+  gh repo create "$name" "--$vis" --source=. --remote=origin "$@"
+  git push -u origin --all
+  [[ ! -t 1 ]] || gh browse >/dev/null 2>&1 || true
 }
 
-repo_clone() {
-  if [[ $# -gt 0 ]]; then
-    exec gh repo clone "$@"
-  fi
-  tip 'ghx repo clone owner/name clones directly, without the picker'
-  run_picker repo
+# Print the top-level help.
+usage() {
+  cat <<'EOF'
+Usage: ghx <command> [args]
+
+  pr new ["title"] [options]         create a PR (title and description in $EDITOR)
+  pr edit ["title"] [options]        edit the open PR of the current branch
+  pr ls [options]                    pick a PR
+  issue new ["title"] [options]      create an issue
+  issue edit <number> ["title"] [options]
+                                     edit an issue
+  issue ls [options]                 pick an issue
+  run ls [options]                   pick a workflow run
+  repo new [name] [private|public|internal] [options]
+                                     create a repository from this directory
+  repo clone [repo]                  clone a repository; without one, pick it
+  open [options]                     open the repository in the browser
+
+Any other command is passed to gh: `ghx pr merge --squash` runs
+`gh pr merge --squash`. Options are those of the matching gh command.
+
+Editor buffer:
+  Line 1 is the title, then a blank line, then the description. Everything
+  below the scissors line is ignored. Quit the editor with an error (:cq in
+  vim) to abort.
+
+Pull request templates, first match wins (names are case insensitive):
+  <repo>/.github/pull_request_template.md
+  <repo>/pull_request_template.md
+  <repo>/docs/pull_request_template.md
+  $GHX_PR_TEMPLATE
+
+Environment:
+  EDITOR           editor for the buffer (default: nvim)
+  GHX_PR_TEMPLATE  template used when the repository has none
+  GHX_DIFF_MAX     diff lines shown below the scissors line (default: 2000)
+  GHX_PAGER        pager used by the pickers (default: less -c -i -g -R)
+
+More help:
+  ghx help pr | issue | run | repo     commands of a group
+  ghx help pr new                      one command (also: ghx pr new --help)
+  ghx help <anything else>             gh help <anything else>
+EOF
 }
 
-repo_cmd() {
-  case "${1:-}" in
-    '') menu_cmd repo ;;
-    -h | --help | help) group_usage repo 1 ;;
-    new)
-      shift
-      repo_new "$@"
+# Print the help of a topic: a group (pr, issue, run, repo) or one of the
+# commands implemented by ghx (for example "pr new").
+# Arguments: <topic>
+# Returns 1 when the topic is unknown.
+help_topic() {
+  case $1 in
+    '' | top) usage ;;
+    pr)
+      cat <<'EOF'
+Usage: ghx pr <command> [args]
+
+  new ["title"] [options]    create a PR (title and description in $EDITOR)
+  edit ["title"] [options]   edit the open PR of the current branch
+  ls [options]               pick a PR
+  <other>                    passed to gh pr: view, diff, checks, review, merge,
+                             ready, close, reopen, comment, checkout, status...
+
+Examples:
+  ghx pr new "Fix login redirect" --draft
+  ghx pr edit
+  ghx pr ls --search "review-requested:@me"
+  ghx pr merge --squash --delete-branch
+
+Details of one command: ghx help pr new
+EOF
       ;;
-    clone)
-      shift
-      repo_clone "$@"
+    'pr new')
+      cat <<'EOF'
+Usage: ghx pr new ["title"] [gh pr create options]
+
+Create a pull request for the current branch. Opens $EDITOR on the title and
+description. When the editor is closed, the branch is pushed to origin if it
+has commits that are not on its push destination, and gh pr create runs.
+
+The title argument only pre-fills line 1. Without it, the commit subject is
+used when the branch has one commit ahead of the base, otherwise the branch
+name. The base is --base/-B, or the default branch of the repository, taken
+from origin. The command aborts when the description is empty or unchanged
+from the template, and when the branch already has an open pull request.
+
+Options are passed to gh pr create (--draft, --reviewer, --base, ...). The
+title and description come from the buffer, so do not pass --title or --body.
+
+Examples:
+  ghx pr new
+  ghx pr new "Add retry to uploads" --draft --reviewer octocat
+EOF
       ;;
-    create)
-      tip 'ghx repo new creates a repo from the current directory and pushes it'
-      exec gh repo "$@"
+    'pr edit')
+      cat <<'EOF'
+Usage: ghx pr edit ["title"] [gh pr edit options]
+
+Edit the open pull request of the current branch. Opens $EDITOR on the current
+title and description, with the commits and the diff below the scissors line.
+Only the fields that changed are sent to gh. Nothing is sent when neither
+changed and no options were given.
+
+Options are passed to gh pr edit (--add-reviewer, --add-label, ...).
+
+Examples:
+  ghx pr edit
+  ghx pr edit "Better title" --add-label bug
+EOF
       ;;
-    *) exec gh repo "$@" ;;
+    'pr ls')
+      cat <<'EOF'
+Usage: ghx pr ls [gh pr list options]
+
+Pick a pull request with fzf, with a preview of `gh pr view`.
+
+Keys:
+  enter   view with comments    ctrl-o  check out
+  ctrl-d  diff                  ctrl-k  CI checks
+  ctrl-v  review                ctrl-w  open in the browser
+
+Options are passed to gh pr list (--author @me, --state all, --search ...).
+Use -R owner/repo to browse another repository.
+EOF
+      ;;
+    issue)
+      cat <<'EOF'
+Usage: ghx issue <command> [args]
+
+  new ["title"] [options]            create an issue
+  edit <number> ["title"] [options]  edit an issue
+  ls [options]                       pick an issue
+  <other>                            passed to gh issue: view, close, reopen,
+                                     comment, develop, status...
+
+Examples:
+  ghx issue new "Bug on login" --label bug
+  ghx issue edit 12 --add-label bug
+  ghx issue ls --assignee @me
+
+Details of one command: ghx help issue new
+EOF
+      ;;
+    'issue new')
+      cat <<'EOF'
+Usage: ghx issue new ["title"] [gh issue create options]
+
+Create an issue. Opens $EDITOR on the title and description. The description
+may stay empty. The title argument only pre-fills line 1.
+
+Options are passed to gh issue create (--label, --assignee, --milestone, ...).
+The title and description come from the buffer, so do not pass --title or
+--body.
+
+Examples:
+  ghx issue new
+  ghx issue new "Bug on login" --label bug --assignee @me
+EOF
+      ;;
+    'issue edit')
+      cat <<'EOF'
+Usage: ghx issue edit <number> ["title"] [gh issue edit options]
+
+Edit an issue. Opens $EDITOR on the current title and description. Only the
+fields that changed are sent to gh. Nothing is sent when neither changed and
+no options were given.
+
+Options are passed to gh issue edit (--add-label, --add-assignee, ...).
+
+Examples:
+  ghx issue edit 12
+  ghx issue edit 12 "Better title" --add-label bug
+EOF
+      ;;
+    'issue ls')
+      cat <<'EOF'
+Usage: ghx issue ls [gh issue list options]
+
+Pick an issue with fzf, with a preview of `gh issue view`.
+
+Keys:
+  enter   view with comments
+  ctrl-o  create a branch linked to the issue and check it out
+  ctrl-w  open in the browser
+
+Options are passed to gh issue list (--assignee @me, --state all, ...).
+EOF
+      ;;
+    run)
+      cat <<'EOF'
+Usage: ghx run <command> [args]
+
+  ls [options]    pick a workflow run
+  <other>         passed to gh run: view, watch, rerun, cancel, download...
+
+Examples:
+  ghx run ls --branch main
+  ghx run watch
+
+Details: ghx help run ls
+EOF
+      ;;
+    'run ls')
+      cat <<'EOF'
+Usage: ghx run ls [gh run list options]
+
+Pick a workflow run with fzf, with a preview of `gh run view`.
+
+Keys:
+  enter   full log
+  ctrl-t  watch until it finishes
+  ctrl-r  rerun the failed jobs
+  ctrl-w  open in the browser
+
+Options are passed to gh run list (--branch main, --workflow ci.yml, ...).
+EOF
+      ;;
+    repo)
+      cat <<'EOF'
+Usage: ghx repo <command> [args]
+
+  new [name] [private|public|internal] [options]
+                      create a repository from the current directory
+  clone [repo]        clone a repository; without one, pick it
+  <other>             passed to gh repo: view, fork, list, sync...
+
+Examples:
+  ghx repo new
+  ghx repo new my-project public
+  ghx repo clone
+
+Details of one command: ghx help repo new
+EOF
+      ;;
+    'repo new')
+      cat <<'EOF'
+Usage: ghx repo new [name] [private|public|internal] [gh repo create options]
+
+Create a GitHub repository from the current directory, push all branches to
+the origin remote and open the repository in the browser (only when the output
+is a terminal).
+
+The name is `name` or `owner/name` and defaults to the directory name. The
+visibility defaults to private. The repository must have at least one commit
+and no origin remote.
+
+Options are passed to gh repo create (--description, --homepage, ...).
+
+Examples:
+  ghx repo new
+  ghx repo new my-project public
+  ghx repo new my-org/my-project private --description "My project"
+EOF
+      ;;
+    'repo clone')
+      cat <<'EOF'
+Usage: ghx repo clone [repo] [gh repo clone options]
+
+Clone a repository. Without arguments, pick one of your repositories with fzf
+(enter clones, ctrl-w opens it in the browser). With arguments, runs gh repo
+clone.
+
+Examples:
+  ghx repo clone
+  ghx repo clone cli/cli
+EOF
+      ;;
+    *) return 1 ;;
   esac
 }
 
-# --- completion / help ------------------------------------------------------
-
-completion_cmd() {
-  case "${1:-}" in
-    bash)
-      cat <<'EOF'
-# ghx bash completion: add to ~/.bashrc
-#   source <(ghx completion bash)
-# Delegates to gh's completion (ghx-only words like `ls` are not completed).
-source <(gh completion -s bash)
-complete -o default -F __start_gh ghx
-EOF
-      ;;
-    zsh)
-      cat <<'EOF'
-# ghx zsh completion: add to ~/.zshrc, after compinit
-#   source <(ghx completion zsh)
-# Delegates to gh's completion (ghx-only words like `ls` are not completed).
-source <(gh completion -s zsh)
-compdef _gh ghx
-EOF
-      ;;
-    *)
-      die_hint "usage: ghx completion <bash|zsh>" \
-        'bash: add to ~/.bashrc: source <(ghx completion bash)' \
-        'zsh:  add to ~/.zshrc:  source <(ghx completion zsh)'
-      ;;
-  esac
-}
-
+# Print the help of a topic, or fall back to gh help for any other.
+# Arguments: [topic words...]
 help_cmd() {
-  case "${1:-}" in
-    '') usage ;;
-    pr | issue | run | repo) group_usage "$1" 1 ;;
-    *)
-      info "ghx has no page for '$1'; showing gh's: gh help $1"
-      need gh
-      exec gh help "$@"
-      ;;
-  esac
+  help_topic "$*" && return 0
+  command -v gh >/dev/null 2>&1 || die 'gh is not installed (https://cli.github.com)'
+  info "ghx has no page for '$*'; showing gh's"
+  exec gh help "$@"
 }
-
-# --- main -------------------------------------------------------------------
 
 main() {
   trap cleanup EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  setup_colors
 
-  case "${1:-}" in
-    '') menu_cmd top ;;
+  case ${1:-} in
+    '' | -h | --help)
+      usage
+      return 0
+      ;;
     help)
       shift
       help_cmd "$@"
+      return 0
       ;;
-    -h | --help) usage ;;
-    -V | --version | version) printf 'ghx %s\n' "$GHX_VERSION" ;;
-    completion)
-      shift
-      completion_cmd "$@"
+  esac
+  command -v gh >/dev/null 2>&1 || die 'gh is not installed (https://cli.github.com)'
+
+  # `--help` right after a command implemented by ghx shows its own page.
+  case "$1 ${2:-}" in
+    'pr new' | 'pr edit' | 'pr ls' | 'issue new' | 'issue edit' | 'issue ls' | 'run ls' | 'repo new' | 'repo clone')
+      case ${3:-} in
+        -h | --help)
+          help_topic "$1 $2"
+          return 0
+          ;;
+      esac
       ;;
-    __list)
-      shift
-      list_cmd "$@"
-      ;;
-    __preview)
-      shift
-      preview_cmd "$@"
-      ;;
+  esac
+
+  case $1 in
     pr)
-      need gh
       shift
-      pr_cmd "$@"
+      export_repo "$@"
+      case ${1:-} in
+        '' | -h | --help | help) help_topic pr ;;
+        new)
+          shift
+          pr_new "$@"
+          ;;
+        edit)
+          shift
+          pr_edit "$@"
+          ;;
+        ls)
+          shift
+          pick pr "$@"
+          ;;
+        *) exec gh pr "$@" ;;
+      esac
       ;;
     issue)
-      need gh
       shift
-      issue_cmd "$@"
+      export_repo "$@"
+      case ${1:-} in
+        '' | -h | --help | help) help_topic issue ;;
+        new)
+          shift
+          issue_new "$@"
+          ;;
+        edit)
+          shift
+          issue_edit "$@"
+          ;;
+        ls)
+          shift
+          pick issue "$@"
+          ;;
+        *) exec gh issue "$@" ;;
+      esac
       ;;
     run)
-      need gh
       shift
-      run_cmd "$@"
+      export_repo "$@"
+      case ${1:-} in
+        '' | -h | --help | help) help_topic run ;;
+        ls)
+          shift
+          pick run "$@"
+          ;;
+        *) exec gh run "$@" ;;
+      esac
       ;;
     repo)
-      need gh
       shift
-      repo_cmd "$@"
+      case ${1:-} in
+        '' | -h | --help | help) help_topic repo ;;
+        new)
+          shift
+          repo_new "$@"
+          ;;
+        clone)
+          shift
+          if (($# > 0)); then exec gh repo clone "$@"; else pick repo; fi
+          ;;
+        *) exec gh repo "$@" ;;
+      esac
       ;;
     open)
-      need gh
       shift
       exec gh browse "$@"
       ;;
-    *)
-      need gh
-      exec gh "$@"
-      ;;
+    *) exec gh "$@" ;;
   esac
 }
 
