@@ -4,7 +4,7 @@ LOG="/tmp/monitor-setup.log"
 STATE="$HOME/.cache/monitor-profile"
 echo "--- $(date) ---" >>"$LOG"
 
-WP1=~/media/wallpapers/lain-code.png
+WP1=~/media/wallpapers/light-arch-linux.png
 WP2=~/media/wallpapers/birds.png
 
 profile="$1"
