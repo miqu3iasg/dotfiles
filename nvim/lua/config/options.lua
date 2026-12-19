@@ -73,7 +73,9 @@ vim.opt.shada:prepend({ "r/tmp/", "rzipfile:", "rterm:", "rhealth:" })
 vim.opt.synmaxcol = 200
 vim.opt.includeexpr = [[substitute(v:fname,'^[^\/]*/','','')]]
 
+vim.opt.foldmethod = "indent"
 vim.opt.foldlevel = 99 -- Starts with every fold open.
+vim.opt.foldenable = true
 vim.opt.foldopen:remove({ "search", "hor" }) -- Search and horizontal motions do not open folds.
 
 -- Undo is persistent, so swap and backup files are not needed.
