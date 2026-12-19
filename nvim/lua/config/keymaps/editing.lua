@@ -44,15 +44,18 @@ km("x", "J", function() move_selection(true) end, { desc = "Move selection down"
 
 km("n", "zk", "<cmd>t .-1<CR>", { desc = "Duplicate line above" })
 km("n", "zj", "<cmd>t .<CR>", { desc = "Duplicate line below" })
-km("x", "zk", "<cmd>t '<-1<CR>gv", { desc = "Duplicate selection above" })
-km("x", "zj", "<cmd>t '>+0<CR>gv", { desc = "Duplicate selection below" })
+km("x", "zk", ":t '<-1<CR>gv", { silent = true, desc = "Duplicate selection above" })
+km("x", "zj", ":t '><CR>gv", { silent = true, desc = "Duplicate selection below" })
+
+km("n", "dK", [[:<C-u>exe "k' <Bar> -" . v:count1 . ',-1d_'<CR>g``]], { silent = true, desc = "Delete line(s) above" })
+km("n", "dJ", [[:<C-u>exe "k' <Bar> +1,+" . v:count1 . 'd_'<CR>g``]], { silent = true, desc = "Delete line(s) below" })
 
 km("x", "<", "<gv", { desc = "Indent selection left" })
 km("x", ">", ">gv", { desc = "Indent selection right" })
 
 km("n", "<leader>=", function()
 	local view = vim.fn.winsaveview()
-	vim.cmd("normal! gg=G")
+	vim.cmd("keepjumps normal! gg=G")
 	vim.fn.winrestview(view)
 end, { desc = "Indent entire file" })
 
@@ -63,7 +66,13 @@ km("x", "<leader>=", function()
 	vim.cmd("normal! gv")
 end, { desc = "Indent selection" })
 
-km("n", "J", "mzJ`z", { desc = "Join lines, keep cursor position" })
+-- Keeps the [count] (`3J` joins 3 lines) and doesn't clobber mark `z`.
+km("n", "J", function()
+	local view = vim.fn.winsaveview()
+	vim.cmd.normal({ ("%dJ"):format(vim.v.count1), bang = true })
+	vim.fn.winrestview(view)
+end, { desc = "Join lines, keep cursor position" })
+
 km("n", "S", '"_cc', { desc = "Replace line without yanking" })
 km("n", "C", '"_C', { desc = "Replace to end of line without yanking" })
 km("n", "c", '"_c', { desc = "Change without overwriting yank register" })
@@ -89,9 +98,10 @@ km("x", "<leader>cp", function() substitute.project(substitute.get_visual(), fal
 
 km("n", "<leader>ds", search.delete_matches, { desc = "Delete every match of the last search" })
 
-km("i", "<C-a>", "<Home>", { desc = "Beginning of line" })
-km("i", "<C-f>", "<Right>", { desc = "Forward char" })
-km("i", "<C-b>", "<Left>", { desc = "Backward char" })
+-- <C-g>U keeps cursor movement from splitting the undo sequence.
+km("i", "<C-a>", "<C-g>U<Home>", { desc = "Beginning of line" })
+km("i", "<C-f>", "<C-g>U<Right>", { desc = "Forward char" })
+km("i", "<C-b>", "<C-g>U<Left>", { desc = "Backward char" })
 km("i", "<C-l>", "<C-o>zz", { desc = "Recenter" })
 km("i", "<C-d>", "<Del>", { desc = "Delete char forward" })
 km("i", "<C-u>", "<C-g>u<C-u>", { desc = "Delete to start of line (undoable)" })
