@@ -74,8 +74,9 @@ alias rm='rm -I'
 # Sessionizer
 alias ts='~/.local/bin/tmux-sessionizer'
 
-# Neovim
+# Neovim and Vim
 alias vim='nvim'
+alias v='vim'
 alias vi='nvim'
 alias e='nvim'
 alias im='nvim'
@@ -309,27 +310,6 @@ _open_vault() {
 
 oo()  { _open_vault "$OBSIDIAN_VAULT_PATH"; }
 notes() { _open_vault "$HOME/dev/notes"; }
-
-# Yazi
-
-# Open Yazi and cd the shell into whatever directory it exits into
-y() {
-    local tmp cwd
-
-    tmp="$(mktemp)"
-
-    yazi "$@" --cwd-file="$tmp"
-
-    if [[ -r "$tmp" ]]; then
-        cwd="$(cat -- "$tmp")"
-
-        if [[ -n "$cwd" && "$cwd" != "$PWD" && -d "$cwd" ]]; then
-            cd -- "$cwd"
-        fi
-    fi
-
-    rm -f -- "$tmp"
-}
 
 # Terminal quick reference (cheat.sh)
 cheat() {
