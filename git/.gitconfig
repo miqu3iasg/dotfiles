@@ -12,7 +12,7 @@
 	excludesfile = ~/.gitignore_global
 
 [color]
-  ui = auto
+	ui = auto
 
 [merge]
 	conflictstyle = diff3
@@ -20,10 +20,11 @@
 
 [mergetool "nvimdiff"]
 	cmd = nvim -d $LOCAL $BASE $REMOTE $MERGED -c '$wincmd w' -c 'wincmd J'
-  keepbackup = false
+	keepBackup = false
 
 [diff]
 	algorithm = histogram
+	colorMoved = default
 	wsErrorHighlight = all
 
 [pull]
@@ -40,6 +41,7 @@
 
 [rerere]
 	enabled = true
+	autoUpdate = true
 
 [help]
 	autocorrect = 10
@@ -51,8 +53,16 @@
 [branch]
 	sort = -committerdate
 
+[tag]
+	sort = version:refname
+
 [rebase]
 	autosquash = true
+	autoStash = true
+	updateRefs = true
+
+[stash]
+	showIncludeUntracked = true
 
 [interactive]
 	singlekey = true
@@ -77,5 +87,17 @@
 	amend = commit --amend --no-edit
 	undo = reset --soft HEAD~1
 	aliases = config --get-regexp ^alias\\.
+	fixup = commit --fixup
+	cae = commit --allow-empty
+	cpa = commit --patch
+	cre = commit --reedit-message
+	crn = commit --reuse-message
+	cs = commit --signoff
+	bm = branch -m
+	td = tag -d
+	ra = remote add
+	rs = remote set-url
+	ru = remote update
+
 [gpg]
 	format = ssh
