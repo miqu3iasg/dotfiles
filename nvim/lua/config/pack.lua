@@ -112,9 +112,6 @@ vim.pack.add({
 	-- Pastes images from the clipboard into files and inserts the link.
 	{ src = "https://github.com/HakonHarnes/img-clip.nvim" },
 
-	-- Label-based navigation that jumps to any visible match, with Tree-sitter selection.
-	{ src = "https://github.com/folke/flash.nvim" },
-
 	-- Fuzzy file finder and picker.
 	{ src = "https://github.com/ibhagwan/fzf-lua" },
 
