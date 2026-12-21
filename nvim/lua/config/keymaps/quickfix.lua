@@ -150,30 +150,6 @@ vim.api.nvim_create_autocmd("FileType", {
 
 		map("n", "o", "<cr><C-w>p", "Open entry and stay in the list")
 
-		map("n", "<C-s>", function()
-			local item = entry_under_cursor()
-			if not item or item.bufnr == 0 then
-				return
-			end
-			vim.cmd("wincmd p")
-			vim.cmd("split")
-			vim.cmd("buffer " .. item.bufnr)
-			vim.api.nvim_win_set_cursor(0, { math.max(item.lnum, 1), math.max(item.col - 1, 0) })
-			vim.cmd("normal! zz")
-		end, "Open entry in a horizontal split")
-
-		map("n", "<C-v>", function()
-			local item = entry_under_cursor()
-			if not item or item.bufnr == 0 then
-				return
-			end
-			vim.cmd("wincmd p")
-			vim.cmd("vsplit")
-			vim.cmd("buffer " .. item.bufnr)
-			vim.api.nvim_win_set_cursor(0, { math.max(item.lnum, 1), math.max(item.col - 1, 0) })
-			vim.cmd("normal! zz")
-		end, "Open entry in a vertical split")
-
 		map("n", "{", function() step_history("colder", "lolder") end, "Older list")
 		map("n", "}", function() step_history("cnewer", "lnewer") end, "Newer list")
 	end,
