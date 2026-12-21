@@ -37,3 +37,6 @@ source $ZDOTDIR/conf.d/syntax-highlighting.zsh
 
 # Print the startup profile (see top of file)
 [[ -n $ZSH_PROF ]] && zprof
+
+# Hermes Agent command
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
