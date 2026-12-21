@@ -1,13 +1,9 @@
 -- lua/config/keymaps/search.lua
 
--- Scrolling, search navigation, highlights, grep, matches of the last search
--- and file pickers.
---
--- `:grep` and the project finder run from the project root, not from the cwd.
---
--- Project grep and vimgrep run on ripgrep.
+-- Scrolling, search navigation, highlights, file pickers and grep.
 --
 -- $ sudo pacman -S ripgrep
+-- tpope/vim-fugitive, for :Ggrep (see lua/plugins/git.lua)
 --
 -- See: lua/config/options.lua
 -- See: lua/config/keymaps/quickfix.lua
@@ -63,84 +59,42 @@ km("n", "<leader>ff", ":find ", { desc = "Find file by name in cwd" })
 km("n", "<leader>fr", search.find_root, { desc = "Find file in project root" })
 km("n", "<leader>fb", ":b ", { desc = "Switch buffers" })
 
-local function has_rg() return vim.fn.executable("rg") == 1 end
-
--- Literal grep that runs right away. Does nothing when there is no text to search for.
-local function grep_literal(text, flags)
-	if text and text ~= "" then
-		search.grep(text, flags)
-	end
-end
-
--- Whole word: `foo` does not match `foobar`. The visual selection is literal
--- and uses only its first line, since a newline cannot go into a grep pattern.
-km("n", "<leader>fw", function() grep_literal(vim.fn.expand("<cword>"), "-F -w") end, { desc = "Grep word" })
-km("x", "<leader>fw", function()
-	local text = search.get_selection():match("^[^\n]*")
-	vim.cmd("normal! \27") -- leave visual mode
-	grep_literal(text, "-F")
-end, { desc = "Grep selection (first line)" })
-
--- Project root quoted for the shell, with `%`, `#` and `|` protected from Ex.
-local function quoted_root() return vim.fn.escape(vim.fn.shellescape(search.root()), "%#|") end
-
--- Text inside a single-quoted shell argument: `'` becomes `'\''`, and `%`, `#`
--- and `|` are protected from Ex.
-local function quote_inner(text) return vim.fn.escape((text:gsub("'", [['\'']])), "%#|") end
+km("n", "<leader>fn", function() search.find_in(paths.nvim) end, { desc = "Find file in nvim config" })
+km("n", "<leader>fs", function() search.find_in(paths.studies) end, { desc = "Find file in studies repo" })
+km("n", "<leader>fe", function() search.find_in(paths.notes) end, { desc = "Find file in notes repo" })
 
 -- Types `head .. tail` on the command line and leaves the cursor between them,
--- so the pattern can be edited before running. `<Left>` counts characters, not
--- bytes. Nothing runs until you press Enter.
+-- so the pattern is typed there.
 local function type_cmd(head, tail)
 	local keys = head .. tail .. vim.keycode("<Left>"):rep(vim.fn.strchars(tail))
 	vim.api.nvim_feedkeys(keys, "n", false)
 end
 
--- Types a full `:grep` line with the pattern between single quotes, so spaces,
--- parentheses and `$` need no escape. With ripgrep the line shows `--smart-case`
--- and the project root, so both can be edited. `cwindow` opens the quickfix only
--- when there are matches and closes it when there are none.
---   `|` in a regex: write `\|`. `%` and `#`: write `\%` and `\#`.
---   `'` in the pattern: write `'\''`.
----@param flags string Extra flags, with a trailing space, such as `-F -w `.
----@param text string Text already inside the quotes.
-local function type_grep(flags, text)
-	local rg = has_rg()
-	local head = ":silent grep! " .. (rg and "--smart-case " or "") .. flags .. "-- '" .. text
+-- Project root quoted for the shell, with `%`, `#` and `|` protected from Ex.
+local function quoted_root() return vim.fn.escape(vim.fn.shellescape(search.root()), "%#|") end
+
+-- Pattern between single quotes, so spaces, parentheses and `$` need no escape.
+-- The pattern is a ripgrep regex, smart-case. `cwindow` opens the quickfix only
+-- when there are matches.
+km("n", "<leader>fg", function()
+	local rg = vim.fn.executable("rg") == 1
+	local head = ":silent grep! " .. (rg and "--smart-case " or "") .. "-- '"
 	local tail = "'" .. (rg and " " .. quoted_root() or "") .. " | redraw! | cwindow"
 	type_cmd(head, tail)
-end
+end, { desc = "Grep project (ripgrep), type pattern" })
 
--- The pattern is a ripgrep regex (see `'grepprg'`).
-km("n", "<leader>fg", function() type_grep("", "") end, { desc = "Grep project, edit before running" })
-
--- Same line with the word under the cursor already inside, literal and whole word.
--- Delete `-F` for a regex, or `-w` for a substring.
-km("n", "<leader>fW", function() type_grep("-F -w ", quote_inner(vim.fn.expand("<cword>"))) end, { desc = "Grep word, edit before running" })
-
--- The pattern is a Vim regex. The location list opens only on a match.
-km("n", "<leader>fl", function() type_cmd(":lvimgrep /", "/j % | lopen") end, { desc = "Grep current buffer" })
-
--- The pattern is a Vim regex. It also becomes the search pattern, so every match is
--- highlighted. The file list comes from ripgrep, which honors .gitignore.
--- The pattern sits inside a Vim single-quoted string: type `''` for a literal `'`.
-km("n", "<leader>fv", function()
-	if not has_rg() then
-		vim.notify("ripgrep (rg) not found", vim.log.levels.WARN)
-		return
+-- Fugitive `:Ggrep`. The pathspecs after `--` come from `search.exclude`, plus
+-- lock files. `-P` is used when git was built with PCRE, `-E` otherwise.
+local function git_pathspecs()
+	local specs = { "':/'" }
+	for _, name in ipairs(search.exclude) do
+		if name ~= ".git" then
+			specs[#specs + 1] = ("':/!%s/'"):format(name)
+		end
 	end
-
-	local files = ("`rg --files --hidden --glob '!.git' %s`"):format(quoted_root())
-	local tail = "' | noautocmd vimgrep //gj " .. files .. " | cfirst | let v:hlsearch = 1"
-	type_cmd(":let @/ = '", tail)
-end, { desc = "Vimgrep project files, highlight, list closed" })
-
--- Types a fugitive `:Ggrep` for the word under the cursor and leaves the cursor
--- inside the quotes, so the pattern can be edited before running. The pathspecs
--- after `--` exclude paths from the search; edit the list for your projects.
--- `-P` is used when git was built with PCRE, `-E` otherwise. `mS` marks the
--- position, and `` `S `` returns to it.
-local git_grep_excludes = [[ ':/' ':/!node_modules/' ':/!dist/' ':/!target/' ':/!*.lock']]
+	specs[#specs + 1] = "':/!*.lock'"
+	return table.concat(specs, " ")
+end
 
 -- Whether git supports `-P`, found once: `git grep -P` without a pattern fails
 -- with "no pattern given" only when PCRE is built in. Outside a repository the
@@ -160,12 +114,20 @@ local function git_regex_flag()
 	return git_pcre and "-P" or "-E"
 end
 
-km("n", "<leader>fG", function()
-	vim.cmd("normal! mS")
-	local head = (":Ggrep! %s '%s"):format(git_regex_flag(), quote_inner(vim.fn.expand("<cword>")))
-	type_cmd(head, "' --" .. git_grep_excludes)
-end, { desc = "Git grep word, edit pattern before running" })
+km(
+	"n",
+	"<leader>ft",
+	function() type_cmd((":Ggrep! %s '"):format(git_regex_flag()), "' -- " .. git_pathspecs() .. " | cwindow") end,
+	{ desc = "Grep Git-tracked files in project, type pattern" }
+)
 
-km("n", "<leader>fn", function() search.find_in(paths.nvim) end, { desc = "Find file in nvim config" })
-km("n", "<leader>fs", function() search.find_in(paths.studies) end, { desc = "Find file in studies repo" })
-km("n", "<leader>fe", function() search.find_in(paths.notes) end, { desc = "Find file in notes repo" })
+-- The pattern is a Vim regex, inside a Vim single-quoted string: type `''` for a
+-- literal `'`. It also becomes the last search, so every match is highlighted
+-- and `n`, `N` and `:s//new/` work on it. The quickfix gets one entry per line.
+-- To replace in all of them: `:cdo s//new/ge | update`.
+km(
+	"n",
+	"<leader>fl",
+	function() type_cmd(":let @/ = '", "' | vimgrep //j % | cwindow | cfirst | let v:hlsearch = 1") end,
+	{ desc = "Grep current buffer, type pattern" }
+)
