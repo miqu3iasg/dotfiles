@@ -1,7 +1,6 @@
 -- lua/lib/search.lua
 
--- Project and buffer search through `:grep`, `:vimgrep` and `:lvimgrep`,
--- native file finding through 'findfunc', fuzzy file finding in predefined
+-- Native file finding through 'findfunc', fuzzy file finding in predefined
 -- directories, and actions on every match of the last search pattern. Call
 -- `setup()` once, then use the other functions from keymaps.
 --
@@ -12,7 +11,8 @@
 
 local M = {}
 
----Directory names left out of the file list, matching 'wildignore' in options.lua.
+---Directory names left out of the file list and of the git grep, matching
+---'wildignore' in options.lua.
 M.exclude = { ".git", "node_modules", "target", "dist" }
 
 ---Configure the fallback `grepprg` and `grepformat` for when ripgrep is
@@ -39,112 +39,6 @@ end
 ---Root of the git project that holds the current buffer, or the cwd outside one.
 ---@return string
 function M.root() return vim.fs.root(0, ".git") or vim.uv.cwd() end
-
----Run `fn` with the cwd set to the project root, since `:grep` and `:vimgrep`
----search from the cwd. The cwd is restored afterwards. `noautocmd` keeps
----`DirChanged` from dropping the file caches.
----@param fn fun()
-local function in_root(fn)
-	local root, prev = M.root(), vim.uv.cwd()
-	if root == prev then
-		return fn()
-	end
-
-	-- Change the directory at the scope the window already uses, so the
-	-- restore leaves no local directory behind.
-	local cd = vim.fn.haslocaldir(0) == 1 and "lcd" or (vim.fn.haslocaldir(-1) == 1 and "tcd" or "cd")
-	vim.cmd(("noautocmd %s %s"):format(cd, vim.fn.fnameescape(root)))
-	local ok, err = pcall(fn)
-	vim.cmd(("noautocmd %s %s"):format(cd, vim.fn.fnameescape(prev)))
-	if not ok then
-		error(err, 0)
-	end
-end
-
----Run a full `:grep`-style command line from the project root, emptying the
----list first because a failed command would keep the previous one.
----@param command string Command line passed to `:silent`, such as `grep! -w -- foo`.
----@param label string Pattern shown in the no-match notification.
-function M.run(command, label)
-	vim.fn.setqflist({}, " ")
-	in_root(function() vim.cmd(("silent %s"):format(command)) end)
-	vim.cmd("redraw!")
-
-	if #vim.fn.getqflist() == 0 then
-		-- An empty list does not close the window by itself, so a no-match
-		-- leaves behind a useless empty window otherwise.
-		vim.cmd("cclose")
-		vim.notify("No matches for: " .. label, vim.log.levels.WARN)
-	end
-end
-
----Run `:grep` in the project for `pattern`, which is shell-escaped, so it is
----safe to pass raw user input. It searches the project root, not the cwd.
----With ripgrep the search is smart-case, like the Vim search that highlights it.
----The pattern also becomes the last search, so it is highlighted and
----`:s//new/` can reuse it.
----@param pattern string
----@param flags? string Extra flags for the grep program, such as `-F -w`.
-function M.grep(pattern, flags)
-	if pattern == "" then
-		return
-	end
-
-	flags = flags or ""
-	local literal = flags:find("-F", 1, true) ~= nil
-	local whole = flags:find("-w", 1, true) ~= nil
-	local smart = vim.fn.executable("rg") == 1 and "--smart-case " or ""
-
-	local reg
-	if not literal then
-		reg = "\\v" .. pattern
-	elseif whole then
-		reg = "\\V\\<" .. vim.fn.escape(pattern, "\\") .. "\\>"
-	else
-		reg = "\\V" .. vim.fn.escape(pattern, "\\")
-	end
-	vim.fn.setreg("/", reg)
-	vim.v.hlsearch = 1
-
-	-- `|` would end the Ex command, even inside the shell quotes.
-	local arg = vim.fn.escape(vim.fn.shellescape(pattern, true), "|")
-	M.run(("grep! %s%s -- %s"):format(smart, flags, arg), pattern)
-end
-
----Run `:lvimgrep` on the current buffer and open the location list when there
----are results. The pattern is a Vim regex, matched as-is.
----@param pattern string
-function M.buffer_grep(pattern)
-	if pattern == "" then
-		return
-	end
-
-	-- A failed command keeps the previous list, so it is emptied first.
-	vim.fn.setloclist(0, {}, " ")
-	local ok = pcall(vim.cmd, ("lvimgrep /%s/j %%"):format(vim.fn.escape(pattern, "/")))
-	if ok and #vim.fn.getloclist(0) > 0 then
-		vim.cmd("lopen")
-	else
-		vim.cmd("lclose")
-		vim.notify("No matches for: " .. pattern, vim.log.levels.WARN)
-	end
-end
-
----Run `:vimgrep` in the project root, which works even without ripgrep installed.
----@param pattern string
-function M.vimgrep(pattern)
-	if pattern == "" then
-		return
-	end
-
-	-- A failed command keeps the previous list, so it is emptied first.
-	vim.fn.setqflist({}, " ")
-	local ok = pcall(in_root, function() vim.cmd(("silent vimgrep! /%s/j **/*"):format(vim.fn.escape(pattern, "/"))) end)
-	if not ok or #vim.fn.getqflist() == 0 then
-		vim.cmd("cclose")
-		vim.notify("No matches for: " .. pattern, vim.log.levels.WARN)
-	end
-end
 
 local FILES_TTL_MS = 30000
 local caches = {} -- [root] = { at = ms, files = string[] }
@@ -229,8 +123,7 @@ function M.complete_finder(lead)
 end
 
 ---Ask for a file with fuzzy completion in `dir` and open it, from any
----directory. The prompt shows where the search happens, such as
----`Find file (~/dev/repos/studies): `. Completion opens with `<Tab>`.
+---directory.
 ---@param dir string
 function M.find_in(dir)
 	local root = vim.fs.normalize(dir)
