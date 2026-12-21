@@ -51,10 +51,9 @@ edit_file("<leader>zt", paths.dotfiles .. "/tmux/tmux.conf", "Edit tmux.conf")
 edit_file("<leader>zk", paths.dotfiles .. "/kitty/kitty.conf", "Edit kitty.conf")
 
 open_dir("<leader>zn", paths.nvim, "Open nvim config dir")
-open_dir("<leader>zz", paths.dotfiles .. "/zsh", "Open zsh config dir")
 open_dir("<leader>zw", paths.workspace, "Open workspace dir")
 open_dir("<leader>zd", paths.dotfiles, "Open dotfiles directory")
-open_dir("<leader>zb", paths.scripts, "Open scripts directory")
+open_dir("<leader>zs", paths.scripts, "Open scripts directory")
 
 -- Explicit mappings of the native commands, so they show up with a description.
 map("n", "ZZ", "<cmd>x<cr>", "Save and quit")
