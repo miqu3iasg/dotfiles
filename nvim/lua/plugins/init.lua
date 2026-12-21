@@ -12,7 +12,7 @@ for _, mod in ipairs({
 	"language",
 	"plugins.fzf",
 	"plugins.git",
-	"plugins.unnecessary-shit",
+	"plugins.tmux",
 	"plugins.oil",
 	"plugins.lisp",
 	"plugins.markdown",
