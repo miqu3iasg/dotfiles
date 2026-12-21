@@ -37,18 +37,17 @@ local function move_selection(down)
 	vim.cmd("normal! gv=gv")
 end
 
-km("n", "ZK", function() move_line(false) end, { desc = "Move line up" })
-km("n", "ZJ", function() move_line(true) end, { desc = "Move line down" })
 km("x", "K", function() move_selection(false) end, { desc = "Move selection up" })
 km("x", "J", function() move_selection(true) end, { desc = "Move selection down" })
+
+km("n", "vae", "ggVG", { desc = "Select the whole file." })
+km("n", "yae", "ggVGy", { desc = "Yank the whole file." })
+km("n", "dae", "ggVGd", { desc = "Delete the whole file." })
 
 km("n", "zk", "<cmd>t .-1<CR>", { desc = "Duplicate line above" })
 km("n", "zj", "<cmd>t .<CR>", { desc = "Duplicate line below" })
 km("x", "zk", ":t '<-1<CR>gv", { silent = true, desc = "Duplicate selection above" })
 km("x", "zj", ":t '><CR>gv", { silent = true, desc = "Duplicate selection below" })
-
-km("n", "dK", [[:<C-u>exe "k' <Bar> -" . v:count1 . ',-1d_'<CR>g``]], { silent = true, desc = "Delete line(s) above" })
-km("n", "dJ", [[:<C-u>exe "k' <Bar> +1,+" . v:count1 . 'd_'<CR>g``]], { silent = true, desc = "Delete line(s) below" })
 
 km("x", "<", "<gv", { desc = "Indent selection left" })
 km("x", ">", ">gv", { desc = "Indent selection right" })
