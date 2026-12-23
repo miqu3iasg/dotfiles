@@ -1,8 +1,7 @@
 -- lua/lib/search.lua
 
 -- Native file finding through 'findfunc', fuzzy file finding in predefined
--- directories, and actions on every match of the last search pattern. Call
--- `setup()` once, then use the other functions from keymaps.
+-- directories, and actions on every match of the last search pattern.
 --
 -- See: lua/config/keymaps/search.lua
 -- See: lua/config/autocmds.lua
@@ -26,14 +25,6 @@ function M.setup()
 	if vim.fn.exists("&findfunc") == 1 then
 		vim.o.findfunc = "v:lua.require'lib.search'.findfunc"
 	end
-end
-
----Get the text of the current visual selection. Must be called while still in
----visual mode, since it reads the mode and the `v` mark.
----@return string
-function M.get_selection()
-	local region = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."), { type = vim.fn.mode() })
-	return table.concat(region, "\n")
 end
 
 ---Root of the git project that holds the current buffer, or the cwd outside one.
@@ -157,58 +148,6 @@ end
 ---`find_in()` on the project root, whatever the cwd is.
 function M.find_root() M.find_in(vim.fn.fnamemodify(M.root(), ":~")) end
 
----How many recent files `open_recent()` can pick by number.
-M.recent_limit = 10
-
----Recently opened files that still exist, relative to the cwd, most recent first.
----@return string[]
-local function existing_recent()
-	local seen, list = {}, {}
-	for _, f in ipairs(vim.v.oldfiles) do
-		local rel = vim.fn.fnamemodify(f, ":.")
-		if not seen[rel] and vim.uv.fs_stat(f) then
-			seen[rel] = true
-			list[#list + 1] = rel
-		end
-	end
-	return list
-end
-
----Complete recently opened files that still exist, fuzzy-matched against `lead`.
----Covers all recent files, not only the first `M.recent_limit`.
----@param lead string
----@return string[]
-function M.recent_files(lead)
-	local list = existing_recent()
-	return lead == "" and list or vim.fn.matchfuzzy(list, lead)
-end
-
----Open a recent file given its number in the recent list or its path.
----@param arg string
-function M.open_recent(arg)
-	local n = tonumber(arg)
-	if n then
-		local list = vim.list_slice(existing_recent(), 1, M.recent_limit)
-		if not list[n] then
-			vim.notify("No recent file #" .. n, vim.log.levels.WARN)
-			return
-		end
-		arg = list[n]
-	end
-	vim.cmd.edit(vim.fn.fnameescape(arg))
-end
-
----Return the last search pattern, notifying when there is none
----@return string|nil pattern
-local function last_pattern()
-	local pat = vim.fn.getreg("/")
-	if pat == "" then
-		vim.notify("No previous search pattern", vim.log.levels.WARN)
-		return nil
-	end
-	return pat
-end
-
 ---Prefix a pattern with a case flag, so `matchbufline()` follows 'smartcase'
 ---the way a search does, since the function itself ignores it
 ---@param pat string
@@ -223,23 +162,6 @@ local function with_case(pat)
 		return "\\c" .. pat
 	end
 	return "\\C" .. pat
-end
-
----Delete every match of the last search pattern in the buffer, keeping the
----cursor, the jumplist and the search pattern untouched
-function M.delete_matches()
-	if not last_pattern() then
-		return
-	end
-
-	local view = vim.fn.winsaveview()
-	-- An empty pattern in `:s` means the last search pattern.
-	local ok, err = pcall(vim.cmd, "keeppatterns keepjumps %s///ge")
-	vim.fn.winrestview(view)
-
-	if not ok then
-		vim.notify(tostring(err), vim.log.levels.ERROR)
-	end
 end
 
 return M
