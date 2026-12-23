@@ -3,12 +3,10 @@
 -- Editing keymaps.
 --
 -- See: lua/lib/substitute.lua
--- See: lua/lib/search.lua
 -- See: :help map.txt
 
 local km = vim.keymap.set
 local substitute = require("lib.substitute")
-local search = require("lib.search")
 
 ---Clamp a destination line to the buffer range.
 ---@param dest integer
@@ -94,8 +92,6 @@ km("n", "<leader>cw", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]], { 
 km("x", "<leader>cw", function() substitute.selection(substitute.get_visual()) end, { desc = "Substitute selection at once" })
 km("n", "<leader>cp", function() substitute.project(vim.fn.expand("<cword>"), true) end, { desc = "Substitute word in project" })
 km("x", "<leader>cp", function() substitute.project(substitute.get_visual(), false) end, { desc = "Substitute selection in project" })
-
-km("n", "<leader>ds", search.delete_matches, { desc = "Delete every match of the last search" })
 
 -- <C-g>U keeps cursor movement from splitting the undo sequence.
 km("i", "<C-a>", "<C-g>U<Home>", { desc = "Beginning of line" })
