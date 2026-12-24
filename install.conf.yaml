@@ -19,7 +19,7 @@
     ~/.gitconfig: git/.gitconfig
     ~/.gitignore_global: git/.gitignore_global
     ~/.vimrc: vim/.vimrc
-    ~/.vim/: ~/vim
+    ~/.vim/: vim
     ~/.clang-format: clang/.clang-format
     ~/.obsidian.vimrc: obsidian/.obsidian.vimrc
     ~/.config/nvim: nvim
@@ -36,3 +36,4 @@
     ~/.config/vifm: vifm
     ~/.config/autorandr: autorandr
     ~/.config/kanata/kanata.kbd: kanata/kanata.kbd
+    ~/.config/kanata/capsword.kbd: kanata/capsword.kbd
