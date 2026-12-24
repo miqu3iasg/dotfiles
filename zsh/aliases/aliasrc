@@ -76,10 +76,9 @@ alias ts='~/.local/bin/tmux-sessionizer'
 
 # Neovim and Vim
 alias vim='nvim'
-alias v='vim'
+alias v='\vim'
 alias vi='nvim'
 alias e='nvim'
-alias im='nvim'
 
 # Open the Neovim config directory in Neovim
 alias nvc='cd ~/.config/nvim && nvim .'
