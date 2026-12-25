@@ -68,6 +68,7 @@ vim.opt.sidescrolloff = 5
 vim.opt.signcolumn = "no"
 
 vim.opt.shortmess:append("aIWsc")
+vim.opt.shortmess:remove("F")
 
 vim.opt.shada:prepend({ "r/tmp/", "rzipfile:", "rterm:", "rhealth:" })
 vim.opt.synmaxcol = 200
