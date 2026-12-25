@@ -32,21 +32,9 @@ vim.api.nvim_create_user_command("FormatDisable", function() require("lib.autofo
 vim.api.nvim_create_user_command("FormatEnable", function() require("lib.autoformat").enable() end, { desc = "Enable autoformat on save" })
 vim.api.nvim_create_user_command("FormatToggleBuffer", function() require("lib.autoformat").toggle_buffer() end, { desc = "Toggle autoformat in buffer" })
 
-local search = require("lib.search")
-
-vim.api.nvim_create_user_command("Recent", function(opts) search.open_recent(opts.args) end, {
-	nargs = 1,
-	complete = search.recent_files,
-	desc = "Open a recent file by number or path",
-})
-
 vim.api.nvim_create_user_command("DiffOrig", function()
 	local ft = vim.bo.filetype
 	vim.cmd("leftabove vnew | set bt=nofile | r ++edit # | 0d_ | diffthis")
 	vim.bo.syntax = ft
 	vim.cmd("wincmd p | diffthis")
 end, { desc = "Diff the buffer against the file on disk" })
-
--- User commands must start with an uppercase letter, so `:recent` is an
--- abbreviation that only expands when it is the first word of the command line.
-vim.cmd([[cnoreabbrev <expr> recent (getcmdtype() == ':' && getcmdline() ==# 'recent') ? 'Recent' : 'recent']])
