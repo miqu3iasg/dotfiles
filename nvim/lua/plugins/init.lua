@@ -3,19 +3,15 @@
 -- Loads every plugin configuration module. The order matters, since some
 -- modules depend on others.
 --
--- See: lua/plugins/fzf.lua
-
 for _, mod in ipairs({
 	"plugins.treesitter",
 	"plugins.formatting",
 	"plugins.completions",
 	"language",
-	"plugins.fzf",
 	"plugins.git",
 	"plugins.tmux",
 	"plugins.oil",
 	"plugins.lisp",
-	"plugins.markdown",
 	"plugins.undotree",
 	"plugins.cfilter",
 }) do
