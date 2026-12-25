@@ -11,6 +11,8 @@ hi clear
 if exists("syntax_on") | syntax reset | endif
 let g:colors_name = "plain"
 if !has("gui_running") | set notermguicolors | endif
+hi Normal ctermfg=NONE ctermbg=NONE guifg=NONE guibg=NONE
+hi Normal ctermfg=NONE ctermbg=NONE guifg=NONE guibg=NONE
 hi SpecialKey ctermfg=4 guifg=Blue
 hi NonText term=bold ctermfg=12 gui=bold guifg=Blue
 hi Directory term=bold ctermfg=4 guifg=Blue
@@ -123,6 +125,18 @@ hi! link SpecialChar Special
 hi! link Delimiter Special
 hi! link SpecialComment Comment
 hi! link Debug Special
+
+" Remove o negrito de todos os grupos
+lua << EOF
+for name, hl in pairs(vim.api.nvim_get_hl(0, {})) do
+  if not hl.link and (hl.bold or (hl.cterm and hl.cterm.bold)) then
+    hl.bold = nil
+    if hl.cterm then hl.cterm.bold = nil end
+    hl.default = nil
+    vim.api.nvim_set_hl(0, name, hl)
+  end
+end
+EOF
 
 " Highlight the whole marker, colon included: "TODO:", "FIXME:", etc.
 function! s:MatchTodo() abort
