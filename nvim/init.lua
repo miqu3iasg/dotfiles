@@ -16,5 +16,6 @@ require("config.pack")
 require("plugins")
 require("modules.compile").setup()
 require("modules.sessions").setup()
+require("modules.notes").setup()
 
-vim.cmd.colorscheme("off")
+vim.cmd.colorscheme("plain")
