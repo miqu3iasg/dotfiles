@@ -24,9 +24,7 @@ end
 -- becomes `<lt>`, and control characters are quoted with `<C-v>`.
 local function to_keys(s)
 	s = s:gsub("<", "<lt>")
-	return (s:gsub("%c", function(c)
-		return "<C-v>" .. c
-	end))
+	return (s:gsub("%c", function(c) return "<C-v>" .. c end))
 end
 
 ---Open the command line with `head .. tail`, cursor between the leading slashes
@@ -35,20 +33,19 @@ end
 ---@param tail string
 local function feed_cmdline(head, tail)
 	local keys = ":" .. to_keys(head .. tail) .. string.rep("<Left>", #tail - 1)
-	vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), "n", false)
+	vim.api.nvim_feedkeys(vim.keycode(keys), "n", false)
 end
 
 ---Substitute `text` in the given scope, confirming each match.
----@param scope string `%` for the buffer or `s` for the line.
+---@param range string `%` for the buffer or `""` for the line.
 ---@param text string
 ---@param whole_word? boolean
-function M.prompt(scope, text, whole_word)
+function M.prompt(range, text, whole_word)
 	if text == "" then
 		return
 	end
-	feed_cmdline(("keeppatterns %s/%s"):format(scope, M.escape_pattern(text, whole_word)), "//gc")
+	feed_cmdline(("keeppatterns %ss/%s"):format(range, M.escape_pattern(text, whole_word)), "//gc")
 end
-
 ---Substitute `text` across the whole project, which multi-line text and `|` do
 ---not support.
 ---@param text string
@@ -66,10 +63,7 @@ function M.project(text, whole_word)
 		return
 	end
 
-	local grep = ("silent grep! --fixed-strings --case-sensitive %s-- %s"):format(
-		whole_word and "--word-regexp " or "",
-		vim.fn.shellescape(text, true)
-	)
+	local grep = ("silent grep! --fixed-strings --case-sensitive %s-- %s"):format(whole_word and "--word-regexp " or "", vim.fn.shellescape(text, true))
 	-- The `\C` keeps `:s` case-sensitive, matching the ripgrep flag.
 	local head = grep .. " | cfdo keeppatterns %s/\\C" .. M.escape_pattern(text, whole_word)
 	feed_cmdline(head, "//gce | update")
