@@ -13,16 +13,6 @@ local substitute = require("lib.substitute")
 ---@return integer
 local function clamp_dest(dest) return math.max(0, math.min(dest, vim.fn.line("$"))) end
 
----Move the current line by `[count]` lines, which is 1 by default.
----@param down boolean
-local function move_line(down)
-	local lnum, n = vim.fn.line("."), vim.v.count1
-	local dest = down and (lnum + n) or (lnum - n - 1)
-	if pcall(vim.cmd, ("move %d"):format(clamp_dest(dest))) then
-		vim.cmd("normal! ==")
-	end
-end
-
 ---Move the visual selection by `[count]` lines, which is 1 by default.
 ---@param down boolean
 local function move_selection(down)
@@ -50,18 +40,8 @@ km("x", "zj", ":t '><CR>gv", { silent = true, desc = "Duplicate selection below"
 km("x", "<", "<gv", { desc = "Indent selection left" })
 km("x", ">", ">gv", { desc = "Indent selection right" })
 
-km("n", "<leader>=", function()
-	local view = vim.fn.winsaveview()
-	vim.cmd("keepjumps normal! gg=G")
-	vim.fn.winrestview(view)
-end, { desc = "Indent entire file" })
-
-km("x", "<leader>=", function()
-	local view = vim.fn.winsaveview()
-	vim.cmd("normal! =")
-	vim.fn.winrestview(view)
-	vim.cmd("normal! gv")
-end, { desc = "Indent selection" })
+km("n", "<leader>=", "mzgg=G`z", { desc = "Indent entire file" })
+km("x", "<leader>=", "=gv", { desc = "Indent selection" })
 
 -- Keeps the [count] (`3J` joins 3 lines) and doesn't clobber mark `z`.
 km("n", "J", function()
@@ -77,29 +57,16 @@ km("x", "c", '"_c', { desc = "Change selection without yanking" })
 km("n", "x", '"_x', { desc = "Delete char without yanking" })
 km("n", "X", '"_X', { desc = "Delete char before cursor without yanking" })
 km("x", "x", '"_x', { desc = "Delete selection without yanking" })
+km("x", "p", "P", { desc = "Paste over selection without yanking" })
 
 km("x", ".", ":normal .<CR>", { desc = "Repeat last change on each selected line" })
-km("n", "gV", "`[v`]", { desc = "Select last changed/yanked/put text" })
-
-km("x", "p", "P", { desc = "Paste over selection without yanking" })
 
 km("n", "U", "<C-r>", { desc = "Redo" })
 
 km("n", "cu", function() substitute.prompt("%", vim.fn.expand("<cword>"), true) end, { desc = "Substitute word in buffer" })
-km("n", "cd", function() substitute.prompt("s", vim.fn.expand("<cword>"), true) end, { desc = "Substitute word in line" })
+km("n", "cd", function() substitute.prompt("", vim.fn.expand("<cword>"), true) end, { desc = "Substitute word in line" })
 
 km("n", "<leader>cw", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]], { desc = "Substitute word under cursor at once" })
 km("x", "<leader>cw", function() substitute.selection(substitute.get_visual()) end, { desc = "Substitute selection at once" })
 km("n", "<leader>cp", function() substitute.project(vim.fn.expand("<cword>"), true) end, { desc = "Substitute word in project" })
 km("x", "<leader>cp", function() substitute.project(substitute.get_visual(), false) end, { desc = "Substitute selection in project" })
-
--- <C-g>U keeps cursor movement from splitting the undo sequence.
-km("i", "<C-a>", "<C-g>U<Home>", { desc = "Beginning of line" })
-km("i", "<C-f>", "<C-g>U<Right>", { desc = "Forward char" })
-km("i", "<C-b>", "<C-g>U<Left>", { desc = "Backward char" })
-km("i", "<C-l>", "<C-o>zz", { desc = "Recenter" })
-km("i", "<C-d>", "<Del>", { desc = "Delete char forward" })
-km("i", "<C-u>", "<C-g>u<C-u>", { desc = "Delete to start of line (undoable)" })
-km("i", "<C-w>", "<C-g>u<C-w>", { desc = "Delete word backward (undoable)" })
-km("i", "<C-e>", function() return vim.fn.pumvisible() == 1 and "<C-e>" or "<End>" end, { expr = true, desc = "End of line (or cancel completion)" })
-km("i", "<C-k>", function() return vim.fn.col(".") > #vim.fn.getline(".") and "<Del>" or "<C-g>u<C-o>D" end, { expr = true, desc = "Kill to end of line" })
