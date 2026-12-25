@@ -6,14 +6,8 @@
 -- The vault is `$NOTES_DIR`, or `~/dev/notes` when unset. Only `.md`
 -- files directly in its root are notes.
 --
--- The search (`:NotesFiles`, `:NotesGrep`) runs on fzf-lua, which needs fzf,
--- ripgrep and fd.
---
--- $ sudo pacman -S fzf ripgrep fd
---
 -- See: doc/modules.md
 -- See: lua/plugins/markdown.lua
--- See: lua/plugins/fzf.lua
 -- See: lua/config/keymaps/files.lua
 -- See: ~/dev/notes/README.md
 
@@ -573,58 +567,7 @@ function M.template()
 	end
 end
 
----Load fzf-lua on first use and return it.
----@return table? fzf
-local function require_picker()
-	-- fzf-lua is lazy-loaded; force the load so the search commands
-	-- work from any buffer.
-	-- See: lua/plugins/fzf.lua
-	pcall(function() require("lib.lazy").load("fzf-lua") end)
-	local ok, fzf = pcall(require, "fzf-lua")
-	if not ok then
-		notify("fzf-lua is required for searching", ERROR)
-		return nil
-	end
-	return fzf
-end
 
----Search notes by file name
----Only the `.md` files in the vault root are listed, so `README.md`,
----`_templates/` and `attachments/` are left out
-function M.find_files()
-	local dir = require_vault()
-	local fzf = dir and require_picker()
-	if not (dir and fzf) then
-		return
-	end
-	fzf.files({
-		cwd = dir,
-		cmd = "fd --type f --max-depth 1 --extension md --exclude README.md --color=never",
-		prompt = "Find notes> ",
-	})
-end
-
----Search the content of the notes with live ripgrep
----Only the `.md` files in the vault root are searched, `README.md` excluded
-function M.grep()
-	local dir = require_vault()
-	local fzf = dir and require_picker()
-	if not (dir and fzf) then
-		return
-	end
-	fzf.live_grep({
-		cwd = dir,
-		-- Same as the fzf-lua default, plus the vault filters. It must end
-		-- with `-e`, since the query is appended right after it.
-		rg_opts = table.concat({
-			"--column --line-number --no-heading --color=always --smart-case",
-			"--max-columns=4096",
-			"--max-depth 1 --glob '*.md' --glob '!README.md'",
-			"-e",
-		}, " "),
-		prompt = "Grep notes: ",
-	})
-end
 
 ---Reopen the most recently used note other than the current one
 ---Look at the listed buffers first, then at `v:oldfiles`
@@ -658,8 +601,6 @@ function M.setup()
 	local cmd = vim.api.nvim_create_user_command
 
 	cmd("NotesNew", function() M.new_note() end, { desc = "Notes: new note, asks for the type (draft by default) and an optional title" })
-	cmd("NotesFiles", M.find_files, { desc = "Notes: find notes by name" })
-	cmd("NotesGrep", M.grep, { desc = "Notes: search note contents" })
 	cmd("NotesLast", M.last, { desc = "Notes: reopen the last note" })
 	cmd("NotesOpen", M.open_vault, { desc = "Notes: open the vault folder" })
 	cmd("NotesTemplate", function() M.template() end, { desc = "Notes: insert a template into the note" })
@@ -672,8 +613,6 @@ function M.setup()
 	map("n", "<leader>on", M.new_note, "New note (pick type and title)")
 	map("n", "<leader>od", M.daily, "Open today's daily note")
 	map("n", "<leader>ot", M.template, "Insert template")
-	map("n", "<leader>of", M.find_files, "Find note by name")
-	map("n", "<leader>og", M.grep, "Search note contents")
 	map("n", "<leader>ol", M.last, "Reopen the last note")
 	map("n", "<leader>ov", M.open_vault, "Open the vault folder")
 	map("n", "<leader>ow", function() open(vault_dir() .. "/TODO.md") end, "Open TODO file")
