@@ -5,16 +5,17 @@
 )
 
 (defsrc
-  rsft
+  lsft rsft
 )
 
 (defalias
   cw  (caps-word-custom 2000
         (a b c d e f g h i j k l m n o p q r s t u v w x y z ; -)
         (0 1 2 3 4 5 6 7 8 9 bspc del lsft rsft))
-  rcw (tap-hold-press 200 200 @cw rsft)
+  lcw (fork lsft @cw (rsft))
+  rcw (fork rsft @cw (lsft))
 )
 
 (deflayer base
-  @rcw
+  @lcw @rcw
 )
