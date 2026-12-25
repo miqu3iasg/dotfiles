@@ -339,7 +339,7 @@ end
 function M.setup()
 	_G.StlLine = M
 
-	vim.opt.laststatus = 2
+	vim.opt.laststatus = 0
 	vim.opt.showmode = true
 	vim.opt.shortmess:append("S")
 	vim.opt.statusline = "%!v:lua.StlLine.render()"
