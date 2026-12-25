@@ -17,12 +17,7 @@
 
 local autoformat = require("lib.autoformat")
 
-vim.keymap.set(
-	"n",
-	"<leader>k",
-	function() require("conform").format({ async = true, lsp_format = "fallback" }) end,
-	{ desc = "Format buffer" }
-)
+vim.keymap.set("n", "<leader>k", function() require("conform").format({ async = true, lsp_format = "fallback" }) end, { desc = "Format buffer" })
 
 vim.keymap.set("n", "<leader>uf", autoformat.toggle, { desc = "Toggle autoformat" })
 
@@ -59,7 +54,7 @@ require("conform").setup({
 	},
 	formatters = {
 		["google-java-format"] = {
-			prepend_args = { "--aosp", "--skip-javadoc-formatting" },
+			-- prepend_args = { "--aosp", "--skip-javadoc-formatting" },
 		},
 
 		astyle = {
