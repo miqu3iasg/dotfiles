@@ -97,11 +97,6 @@ km("n", "<leader>q", toggle_qflist, { desc = "Toggle quickfix list" })
 
 km("n", "]q", "<cmd>cnext<cr>zz", { desc = "Next quickfix item" })
 km("n", "[q", "<cmd>cprev<cr>zz", { desc = "Previous quickfix item" })
-km("n", "]Q", "<cmd>clast<cr>zz", { desc = "Last quickfix item" })
-km("n", "[Q", "<cmd>cfirst<cr>zz", { desc = "First quickfix item" })
-
-km("n", "<leader>s[", "<cmd>colder<cr>", { desc = "Older quickfix list" })
-km("n", "<leader>s]", "<cmd>cnewer<cr>", { desc = "Newer quickfix list" })
 
 -- Location list
 
@@ -109,11 +104,6 @@ km("n", "<leader>l", toggle_loclist, { desc = "Toggle location list" })
 
 km("n", "]l", "<cmd>lnext<cr>zz", { desc = "Next location list item" })
 km("n", "[l", "<cmd>lprev<cr>zz", { desc = "Previous location list item" })
-km("n", "]L", "<cmd>llast<cr>zz", { desc = "Last location list item" })
-km("n", "[L", "<cmd>lfirst<cr>zz", { desc = "First location list item" })
-
-km("n", "<leader>l[", "<cmd>lolder<cr>", { desc = "Older location list" })
-km("n", "<leader>l]", "<cmd>lnewer<cr>", { desc = "Newer location list" })
 
 -- Opens `:cdo s/|/gce | update` with the cursor at the bar. `:cdo` substitutes only
 -- on the lines of the list, and the `c` flag asks before each change (y/n/a/q, and
