@@ -58,12 +58,6 @@ vim.pack.add({
 		version = "main",
 	},
 
-	-- Syntax-aware text objects and motions, such as functions, classes and parameters.
-	{
-		src = "https://github.com/nvim-treesitter/nvim-treesitter-textobjects",
-		version = "main",
-	},
-
 	-- Snippet engine written in Lua, with support for dynamic and LSP-style snippets.
 	{
 		src = "https://github.com/L3MON4D3/LuaSnip",
@@ -72,9 +66,6 @@ vim.pack.add({
 
 	-- Formatter runner for external formatters such as stylua and prettier.
 	{ src = "https://github.com/stevearc/conform.nvim" },
-
-	-- Asynchronous linter runner for external linters such as ruff.
-	{ src = "https://github.com/mfussenegger/nvim-lint" },
 
 	-- Git wrapper for staging, committing, diffing and blaming.
 	{ src = "https://github.com/tpope/vim-fugitive" },
@@ -97,9 +88,6 @@ vim.pack.add({
 	-- Default configurations for Neovim's built-in LSP client, used for the frontend servers.
 	{ src = "https://github.com/neovim/nvim-lspconfig" },
 
-	-- Small independent modules, such as align and treesitter textobjects for mini.ai.
-	{ src = "https://github.com/nvim-mini/mini.nvim" },
-
 	-- Navigation between Neovim splits and tmux panes with the same keybindings.
 	{ src = "https://github.com/christoomey/vim-tmux-navigator" },
 
@@ -108,14 +96,4 @@ vim.pack.add({
 
 	-- Detects tabs or spaces and the indentation width of each file.
 	{ src = "https://github.com/tpope/vim-sleuth" },
-
-	-- Pastes images from the clipboard into files and inserts the link.
-	{ src = "https://github.com/HakonHarnes/img-clip.nvim" },
-
-	-- Fuzzy file finder and picker.
-	{ src = "https://github.com/ibhagwan/fzf-lua" },
-
-	-- Extra colorschemes.
-	{ src = "https://github.com/kryptamine/gruber-darker-renaissance" },
-	{ src = "https://github.com/y9san9/y9nika.nvim" },
 })
