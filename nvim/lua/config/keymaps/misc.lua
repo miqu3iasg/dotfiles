@@ -43,22 +43,11 @@ map("n", "<leader>vn", function()
 	vim.wo.relativenumber = vim.wo.number
 end, "Toggle line numbers")
 
-map("n", "<leader>vg", function() vim.wo.signcolumn = vim.wo.signcolumn == "no" and "yes" or "no" end, "Toggle sign column")
 map("n", "<leader>vt", function() vim.o.laststatus = vim.o.laststatus == 0 and 2 or 0 end, "Toggle status line")
-
-edit_file("<leader>zi", paths.dotfiles .. "/i3/config", "Edit i3 config")
-edit_file("<leader>zt", paths.dotfiles .. "/tmux/tmux.conf", "Edit tmux.conf")
-edit_file("<leader>zk", paths.dotfiles .. "/kitty/kitty.conf", "Edit kitty.conf")
 
 open_dir("<leader>zn", paths.nvim, "Open nvim config dir")
 open_dir("<leader>zw", paths.workspace, "Open workspace dir")
 open_dir("<leader>zd", paths.dotfiles, "Open dotfiles directory")
-open_dir("<leader>zs", paths.scripts, "Open scripts directory")
-
--- Explicit mappings of the native commands, so they show up with a description.
-map("n", "ZZ", "<cmd>x<cr>", "Save and quit")
-map("n", "ZQ", "<cmd>q!<cr>", "Quit without saving")
-map("n", "ZX", "<cmd>w<cr>", "Save file")
 
 -- Reload, restart and run
 map("n", "<leader>re", "<cmd>wa | restart<cr>", "Save all changes and restart Neovim")
