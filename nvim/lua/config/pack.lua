@@ -96,4 +96,7 @@ vim.pack.add({
 
 	-- Detects tabs or spaces and the indentation width of each file.
 	{ src = "https://github.com/tpope/vim-sleuth" },
+
+	-- Readline-style editing in insert and command-line mode.
+	{ src = "https://github.com/tpope/vim-rsi" },
 })
