@@ -18,14 +18,6 @@ opt.formatoptions:remove("t")
 opt.formatoptions:append({ "r", "o" })
 opt.suffixesadd:append(".java")
 
-map("n", "<leader>jd", function()
-	local row = vim.fn.line(".")
-	local indent = vim.fn.getline(row):match("^%s*")
-	vim.api.nvim_buf_set_lines(0, row - 1, row - 1, false, { indent .. "/**", indent .. " * ", indent .. " */" })
-	vim.api.nvim_win_set_cursor(0, { row + 1, #indent + 3 })
-	vim.cmd("startinsert!")
-end, "Java: insert Javadoc above")
-
 map("n", "<leader>;", "mzA;<Esc>`z", "Java: append semicolon")
 
 local function toggle_test()
@@ -43,23 +35,9 @@ local function toggle_test()
 	end
 end
 
-map("n", "<leader>jT", toggle_test, "Java: toggle source/test file")
-
-map("n", "<leader>jr", function()
-	jdtls.build("run")
-end, "Java: run application")
-
-map("n", "<leader>jt", function()
-	jdtls.build("test")
-end, "Java: run tests")
-
-map("n", "<leader>jb", function()
-	jdtls.build("build")
-end, "Java: build project")
-
 map("n", "<leader>jo", require("jdtls").organize_imports, "Java: organize imports")
 map("n", "<leader>ju", jdtls.update_project, "Java: reload Maven/Gradle project")
-map("n", "<leader>jL", jdtls.stop, "Java: stop LSP")
+map("n", "<leader>jl", jdtls.stop, "Java: stop LSP")
 map("n", "<leader>jW", jdtls.wipe_workspace, "Java: wipe workspace and restart LSP")
 
 jdtls.start(0)
