@@ -5,9 +5,8 @@
 -- Mason know about it.
 --
 -- $ sudo pacman -S nodejs npm jdk-openjdk
--- :MasonInstall clangd css-lsp emmet-language-server eslint-lsp html-lsp lua-language-server marksman pyright tailwindcss-language-server vtsls jdtls
+-- :MasonInstall clangd css-lsp emmet-language-server html-lsp lua-language-server marksman pyright tailwindcss-language-server vtsls jdtls
 --
--- See: lua/language/lint.lua
 -- See: :help lsp
 
 local M = {}
@@ -19,7 +18,6 @@ local modules = {
 	"clangd",
 	"cssls",
 	"emmet_language_server",
-	"eslint",
 	"html",
 	"lua_ls",
 	"marksman",
@@ -61,12 +59,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
 		km("n", "gd", vim.lsp.buf.definition, "Go to definition")
 		km("n", "[e", function() vim.diagnostic.jump({ count = -1, float = true }) end, "Previous diagnostic")
 		km("n", "]e", function() vim.diagnostic.jump({ count = 1, float = true }) end, "Next diagnostic")
-		km(
-			"n",
-			"gro",
-			function() vim.lsp.buf.code_action({ context = { only = { "source.organizeImports" } }, apply = true }) end,
-			"Organize imports"
-		)
+		km("n", "gro", function() vim.lsp.buf.code_action({ context = { only = { "source.organizeImports" } }, apply = true }) end, "Organize imports")
 
 		local client = vim.lsp.get_client_by_id(ev.data.client_id)
 		local mod = client and servers[client.name]
@@ -97,10 +90,6 @@ vim.diagnostic.enable(false)
 vim.keymap.set("n", "<leader>ud", function()
 	local on = not vim.diagnostic.is_enabled()
 	vim.diagnostic.enable(on)
-	-- Re-enabling every namespace would revive a lint the lint toggle turned off.
-	if on then
-		require("language.lint").resync()
-	end
 	vim.notify("Diagnostics " .. (on and "enabled" or "disabled"))
 end, { desc = "Toggle diagnostics" })
 
@@ -140,7 +129,5 @@ vim.keymap.set("n", "<leader>ul", function()
 
 	vim.notify("LSP " .. (lsp_enabled and "enabled" or "disabled"))
 end, { desc = "Toggle LSP" })
-
-require("language.lint")
 
 return M
