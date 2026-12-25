@@ -6,7 +6,6 @@
 -- A missing core tool is an error, a missing per-language tool is a warning.
 --
 -- See: README.md
--- See: lua/plugins/fzf.lua
 -- See: :help checkhealth
 
 local M = {}
@@ -32,8 +31,6 @@ local function check_base()
 	check_tool("git", "statusline branch, fugitive and gitsigns")
 	check_tool("tmux", "split navigation through vim-tmux-navigator", true)
 	check_tool("rg", "'grepprg', :Grep and lib/substitute.lua")
-	check_tool("fzf", "fzf-lua")
-	check_tool("fd", "fzf-lua file pickers")
 	check_tool("node", "language servers installed through Mason")
 	check_tool("npm", "language servers installed through Mason")
 
