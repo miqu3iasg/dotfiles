@@ -30,7 +30,7 @@ The startup sequence is exact and worth knowing when something behaves different
 10. `modules.sessions.setup()`.
 11. The active colorscheme is selected last, through `vim.cmd.colorscheme`, so it can override highlights set by plugins.
 
-Two features are wired outside this list. `modules.notes.setup()` is called by `lua/plugins/markdown.lua`, because the notes workflow lives with the Markdown setup. `modules.pandoc.setup()` is called by `after/ftplugin/markdown.lua`, because its commands are buffer-local. `modules.close_view.setup()` is called by `lua/plugins/git.lua`.
+Two features are wired outside this list. `modules.notes.setup()` is called by `lua/plugins/markdown.lua`, because the notes workflow lives with the Markdown setup. `modules.pandoc.setup()` is called by `after/ftplugin/markdown.lua`, because its commands are buffer-local.
 
 ## Options
 
@@ -80,7 +80,6 @@ The file also sets `vim.g.loaded_netrw = 1`, because the explorer is canola.nvim
 | `CmdlineEnter` (`/`, `?`)      | `cg/search_highlight`      | Turns `'hlsearch'` on for every search.                                                                                  |
 | `QuickFixCmdPost` (except `l`) | `cg/quickfix_open`         | Opens the quickfix window when the list has entries.                                                                     |
 | `FileType`                     | `no_auto_comment`          | Removes the `c`, `r` and `o` continuation flags, except for Java, whose ftplugin adds them back.                         |
-| `FileType`                     | `cg/bigfile`               | Turns off Tree-sitter, completion, diagnostics, folds, spell, cursorline and relative numbers on a big buffer.           |
 | `VimEnter`                     | `StartupBehavior`          | With no file argument, or a single directory argument, restores the directory session (tmux only) or opens the explorer. |
 | `VimLeavePre`                  | `SessionSave`              | Saves the session of the working directory, inside tmux, never blocking the quit on failure.                             |
 | `BufWritePre`                  | `CreateDirs`               | Creates missing parent directories on save, skipping virtual buffers such as `oil://`.                                   |
