@@ -14,20 +14,6 @@ vim.api.nvim_create_user_command(
 	{ desc = "Change the working directory to the current file's directory" }
 )
 
--- Runs the grep program directly, so flags such as `-w` and `-i` can be typed,
--- and shares the result handling with the search keymaps.
--- See: lua/lib/search.lua
--- See: lua/config/autocmds.lua
-vim.api.nvim_create_user_command("Grep", function(opts)
-	if not opts.args:match("%S") then
-		return
-	end
-	require("lib.search").run(("grep! %s"):format(opts.args), opts.args)
-end, {
-	nargs = "+",
-	desc = "Grep the project for the arguments and open the quickfix (:Grep -w word)",
-})
-
 vim.api.nvim_create_user_command("FormatDisable", function() require("lib.autoformat").disable() end, { desc = "Disable autoformat on save" })
 vim.api.nvim_create_user_command("FormatEnable", function() require("lib.autoformat").enable() end, { desc = "Enable autoformat on save" })
 vim.api.nvim_create_user_command("FormatToggleBuffer", function() require("lib.autoformat").toggle_buffer() end, { desc = "Toggle autoformat in buffer" })
