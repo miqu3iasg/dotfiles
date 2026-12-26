@@ -12,7 +12,7 @@ The native LSP stack: server modules, attach behavior, diagnostics and linting
 
 ## Description
 
-The config uses Neovim's native LSP client, not a wrapper distribution. Servers are declared as data, one file per server, and started through `vim.lsp.enable`. Mason installs the executables; `mason-lspconfig.nvim` is used only as an installer list, with `automatic_enable` off so this config keeps control of the enable order.
+The config uses Neovim's native LSP client, not a wrapper distribution. Servers are declared as data, one file per server, and started through `vim.lsp.enable`. Mason installs the executables; `vim.lsp.enable` and `vim.lsp.config` handle enabling and configuring them.
 
 The layer slots into the plugin load list between completion and the fuzzy finder (`lua/plugins/init.lua`), because completion needs the client API and the Markdown setup needs marksman.
 
@@ -21,16 +21,15 @@ The layer slots into the plugin load list between completion and the fuzzy finde
 `lua/language/init.lua` does the following:
 
 1. `require("mason").setup()` immediately.
-2. Schedules `mason-lspconfig.setup` after startup with `automatic_enable = false` and `ensure_installed` set to every server in `modules` plus `install_only`. Installation requests therefore never delay the first screen.
-3. Defines the global configuration with `vim.lsp.config("*", ...)`:
+2. Defines the global configuration with `vim.lsp.config("*", ...)`:
     - the default client capabilities;
     - dynamic `workspace/didChangeWatchedFiles` registration disabled, because large projects made servers register thousands of watchers;
     - inlay hints and semantic tokens enabled.
-4. Loads each module in `modules`, validates it with `types.validate`, and passes its `config` to `vim.lsp.config(name, config)`.
-5. Registers one `LspAttach` autocmd for the buffer-local keymaps and the module hook.
-6. Configures diagnostics display and disables it globally.
-7. Calls `vim.lsp.enable(modules)`.
-8. Loads `language.lint`, so linting exists before the first Python buffer.
+3. Loads each module in `modules`, validates it with `types.validate`, and passes its `config` to `vim.lsp.config(name, config)`.
+4. Registers one `LspAttach` autocmd for the buffer-local keymaps and the module hook.
+5. Configures diagnostics display and disables it globally.
+6. Calls `vim.lsp.enable(modules)`.
+7. Loads `language.lint`, so linting exists before the first Python buffer.
 
 The modules list is `clangd`, `cssls`, `emmet_language_server`, `eslint`, `html`, `lua_ls`, `marksman`, `pyright`, `tailwindcss` and `vtsls`. `jdtls` is in `install_only` because nvim-jdtls starts it per buffer; it is never part of `vim.lsp.enable`.
 
