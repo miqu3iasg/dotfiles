@@ -9,9 +9,12 @@
 --
 -- See: https://github.com/tailwindlabs/tailwindcss-intellisense
 
+local mason_bin = vim.fn.stdpath("data") .. "/mason/bin"
+
 ---@type UserLspServerModule
 return {
 	config = {
+		cmd = { mason_bin .. "/tailwindcss-language-server", "--stdio" },
 		filetypes = { "templ", "html", "css", "scss", "javascript", "javascriptreact", "typescript", "typescriptreact" },
 		settings = {
 			tailwindCSS = {
