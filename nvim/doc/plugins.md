@@ -149,7 +149,7 @@ The plugin needs `fzf`, `grep`, `ripgrep` and `fd`. `lib/substitute.lua` also ca
 
 vim-fugitive handles repository operations in tabs and splits; gitsigns adds hunk-level markers and actions. Destructive remote operations are left to the terminal.
 
-The adapter adds history helpers for the current file, the selected range and the enclosing function. The function range comes from Tree-sitter when a parser exists, falling back to git's own function detection (`-L :name:file`). `modules/close_view.lua` is set up here so Fugitive views close without quitting Neovim. gitsigns installs buffer-local hunk keymaps only in attached buffers, so native diff motions still work elsewhere.
+The adapter adds history helpers for the current file, the selected range and the enclosing function. The function range comes from Tree-sitter when a parser exists, falling back to git's own function detection (`-L :name:file`). gitsigns installs buffer-local hunk keymaps only in attached buffers, so native diff motions still work elsewhere.
 
 ### Markdown and notes
 
