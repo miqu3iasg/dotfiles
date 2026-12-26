@@ -21,5 +21,6 @@ return {
 			"--completion-style=detailed",
 			"--function-arg-placeholders=1",
 		},
+		filetypes = { "c", "cpp", "objc", "objcpp", "cuda" },
 	},
 }
