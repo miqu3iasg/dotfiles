@@ -74,25 +74,6 @@ vim.api.nvim_create_autocmd("FileType", {
 	end,
 })
 
--- A buffer is big based on file size and line length.
--- See: lua/lib/bigfile.lua
-vim.api.nvim_create_autocmd("FileType", {
-	group = vim.api.nvim_create_augroup("cg/bigfile", { clear = true }),
-	desc = "Disable heavy features on big files",
-	callback = function(ev)
-		if not require("lib.bigfile").is_big(ev.buf) then
-			return
-		end
-		pcall(vim.treesitter.stop, ev.buf)
-		vim.b[ev.buf].completion = false
-		vim.diagnostic.enable(false, { bufnr = ev.buf })
-		vim.opt_local.foldmethod = "manual"
-		vim.opt_local.spell = false
-		vim.opt_local.cursorline = false
-		vim.opt_local.relativenumber = false
-	end,
-})
-
 -- `nested` so the restored session fires its own autocmds, and scheduled so
 -- it runs after startup has finished.
 -- See: lua/modules/sessions.lua
@@ -189,7 +170,6 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 
 -- Utility buffers share the close behavior and the clean UI below.
 -- See: lua/modules/compile.lua
--- See: lua/modules/close_view.lua
 ---@type string[]
 local utility_filetypes = {
 	"checkhealth",
