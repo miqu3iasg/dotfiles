@@ -1,5 +1,3 @@
--- lua/language/servers/lua_ls.lua
-
 -- Lua through lua-language-server, kept mainly to type the config itself, with
 -- lazydev adding the Neovim runtime types; formatting stays with conform.
 --
@@ -17,9 +15,14 @@ require("lazydev").setup({
 	},
 })
 
+local mason_bin = vim.fn.stdpath("data") .. "/mason/bin"
+
 ---@type UserLspServerModule
 return {
 	config = {
+		cmd = { mason_bin .. "/lua-language-server", "--stdio" },
+		filetypes = { "lua" },
+		root_markers = { ".luarc.json", ".luarc.jsonc", ".stylua.toml", "stylua.toml", ".git" },
 		settings = {
 			Lua = {
 				runtime = { version = "LuaJIT" },
