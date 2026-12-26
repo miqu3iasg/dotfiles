@@ -9,9 +9,12 @@
 --
 -- See: https://github.com/microsoft/vscode-html-languageservice
 
+local mason_bin = vim.fn.stdpath("data") .. "/mason/bin"
+
 ---@type UserLspServerModule
 return {
 	config = {
+		cmd = { mason_bin .. "/vscode-html-language-server", "--stdio" },
 		init_options = { provideFormatter = false },
 		filetypes = { "templ", "html", "php" },
 	},
