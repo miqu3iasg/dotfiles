@@ -5,703 +5,267 @@
 -- Copyright (c) Maxence Weynans <neutaaaaan@gmail.com>
 -- Copyright (c) Miquéias Alves Medeiros <https://github.com/miqu3iasg>
 --
--- See: lua/lib/colors.lua
 -- See: `:help license`
 --
 -- SPDX-License-Identifier: Vim
 
+vim.o.termguicolors = true
+vim.o.background = "dark"
 vim.cmd("runtime colors/vim.lua")
 vim.g.colors_name = "hollow"
 
-local colors = require("lib.colors")
-
 -- Palette
-local p = {
-	-- Neutrals
-	black = "#000000",
-	white = "#ffffff",
-	fg = "#d0d0d0", -- all code
-	dim = "#8a8a8a", -- comments, delimiters: everything that is noise
-	faint = "#666666", -- line numbers, ghost text, NonText
-	whitespace = "#2a2a2a", -- listchars, end of buffer
+local black, white, fg = "#000000", "#ffffff", "#d0d0d0"
+local dim, faint, blank = "#8a8a8a", "#666666", "#2a2a2a"
+local menu, line, surface, border = "#0b0b0b", "#121212", "#1f1f1f", "#4a4a4a"
+local red, orange, green, blue = "#d06b6b", "#d19a5c", "#79ae7d", "#7a9fe0"
+local yellow, pink = "#e6c84a", "#c2269b"
 
-	-- Surfaces (three steps, spaced enough to be told apart on most LCDs)
-	menu = "#0b0b0b", -- completion menu (between black and cursorline)
-	line = "#121212", -- cursorline, code spans
-	surface = "#1f1f1f", -- colorcolumn, references
-	border = "#4a4a4a",
-	split = "#8c8c8c", -- line between splits
-
-	-- Statusline (both gray, the inactive one a step darker)
-	statusline_fg = "#000000",
-	statusline_bg = "#bdbdbd",
-	statusline_nc_fg = "#000000",
-	statusline_nc_bg = "#8a8a8a",
-
-	-- Status
-	error = "#d06b6b",
-	warn = "#d19a5c",
-	ok = "#79ae7d",
-	blue = "#7a9fe0", -- "changed" in signs and oil
-
-	-- Diagnostic backgrounds (faint tint of each severity color)
-	error_bg = "#1f0d0d",
-	warn_bg = "#1f1508",
-	info_bg = "#141414",
-	hint_bg = "#141414",
-	ok_bg = "#0d1f12",
-
-	-- Search: amber blocks for every match, magenta for the current one.
-	search = "#e6c84a", -- every match (solid block, black text)
-	cursearch = "#c2269b", -- match under the cursor, jump labels (white text)
-
-	-- Selection: saturated blue background, the text keeps its color
-	visual = "#233a7c",
-	visual_nos = "#192a5a", -- selection in a window without focus
-
-	-- Matching bracket (neutral, so it never reads as search or selection)
-	match_bg = "#5c5c5c",
-
-	-- Documentation comments: one gray rung per role, each backed by a style cue.
-	docs = {
-		tag = "#ececec", -- @param, @return, @author, @version, @since, @see, @throws
-		name = "#d6d6d6", -- parameter and member names
-		code = "#c8c8c8", -- `code`, {@code ...}, literals, referenced members
-		type = "#b4b4b4", -- types
-		link = "#b4b4b4", -- urls and {@link ...} targets
-		text = "#a0a0a0", -- prose of the doc comment, above a regular comment
-		punct = "#6e6e6e", -- { } [ ] | , :
-	},
-
-	-- Diff
-	diff = {
-		add_bg = "#0f1f13", -- added line
-		change_bg = "#101a2c", -- changed line
-		delete_bg = "#241214", -- deleted line
-		text_bg = "#1f3a70", -- changed text inside a line
-		add_text_bg = "#1f4a2a", -- added text inside a line
-		delete_text_bg = "#5a2024", -- deleted text inside a line
-	},
-}
-
--- Highlight groups
+local function hi(names, spec)
+	for name in names:gmatch("%S+") do
+		vim.api.nvim_set_hl(0, name, spec)
+	end
+end
+local function link(target, names) hi(names, { link = target }) end
 
 -- Editor UI
-local editor = {
-	-- Base
-	Normal = { fg = p.fg, bg = p.black },
-	Cursor = { fg = p.black, bg = p.white },
-	CursorLine = { bg = p.line },
-	CursorColumn = { bg = p.surface },
-	CursorLineNr = { fg = p.fg, bg = p.line, bold = true },
-	ColorColumn = { bg = p.surface },
-	Conceal = {},
-	LineNr = { fg = p.faint },
-	SignColumn = { fg = p.fg, bg = p.black },
-	FoldColumn = { fg = p.dim, bg = p.black },
-	Folded = { fg = p.dim, bg = p.black },
-	EndOfBuffer = { fg = p.dim },
-	NonText = { fg = p.faint }, -- also ghost text (blink.cmp, copilot, ...)
-	Whitespace = { fg = p.whitespace },
-	SpecialKey = { fg = p.whitespace },
-	Directory = { fg = p.fg },
-	MatchParen = { fg = p.white, bg = p.match_bg, bold = true, underline = true },
-	QuickFixLine = { bg = p.line, bold = true },
+hi("Normal SignColumn MoreMsg MsgArea Question TabLineFill TitleBar NormalFloat", { fg = fg, bg = black })
+hi("ModeMsg TabLineSel WinBar ToolbarButton FloatTitle", { fg = fg, bg = black, bold = true })
+hi("FoldColumn Folded TabLine WinBarNC TitleBarNC FloatFooter", { fg = dim, bg = black })
+hi("Cursor", { fg = black, bg = white })
+hi("CursorLine", { bg = line })
+hi("CursorColumn ColorColumn LspReferenceText LspReferenceRead", { bg = surface })
+hi("LspReferenceWrite", { bg = surface, underline = true })
+hi("CursorLineNr", { fg = fg, bg = line, bold = true })
+hi("Conceal @lsp.typemod.function.declaration @lsp.typemod.method.declaration", {})
+hi("LineNr NonText FlashBackdrop LeapBackdrop HopUnmatched", { fg = faint })
+hi("EndOfBuffer", { fg = dim })
+hi("Whitespace SpecialKey", { fg = blank })
+hi("MatchParen", { fg = white, bg = "#5c5c5c", bold = true, underline = true })
+hi("QuickFixLine", { bg = line, bold = true })
+hi("VertSplit WinSeparator", { fg = "#8c8c8c", bg = black })
+hi("Visual", { bg = "#233a7c" })
+hi("VisualNOS", { bg = "#192a5a" })
+hi("Search", { fg = black, bg = yellow })
+hi("IncSearch CurSearch Substitute FlashLabel LeapLabel HopNextKey HopNextKey1", { fg = white, bg = pink, bold = true })
+hi("HopNextKey2", { fg = yellow, bold = true })
+hi("WarningMsg", { fg = orange, bg = black })
+hi("ErrorMsg", { fg = red, bg = black, bold = true })
+hi("Error", { fg = red, bg = black, bold = true, reverse = true })
+hi("StatusLine MsgSeparator", { fg = black, bg = "#bdbdbd", bold = true })
+hi("StatusLineNC", { fg = black, bg = dim, bold = true })
+hi("ToolbarLine", { bg = black })
+hi("SpellBad", { sp = red, undercurl = true })
+hi("SpellCap", { sp = orange, undercurl = true })
+hi("SpellLocal SpellRare", { sp = dim, undercurl = true })
 
-	-- Split separators
-	VertSplit = { fg = p.split, bg = p.black },
-	WinSeparator = { fg = p.split, bg = p.black },
+-- Popups
+hi("FloatBorder", { fg = border, bg = black })
+hi("Pmenu", { fg = fg, bg = menu })
+hi("PmenuExtra PmenuKind", { fg = dim, bg = menu })
+hi("PmenuSel PmenuExtraSel PmenuKindSel WildMenu", { fg = fg, bg = surface })
+hi("PmenuMatch", { fg = yellow, bg = menu, bold = true })
+hi("PmenuMatchSel", { fg = yellow, bg = surface, bold = true })
+hi("PmenuSbar", { bg = menu })
+hi("PmenuThumb", { bg = border })
 
-	-- Selection and search
-	Visual = { bg = p.visual },
-	VisualNOS = { bg = p.visual_nos },
-	Search = { fg = p.black, bg = p.search },
-	IncSearch = { fg = p.white, bg = p.cursearch, bold = true },
-	CurSearch = { fg = p.white, bg = p.cursearch, bold = true },
-	Substitute = { fg = p.white, bg = p.cursearch, bold = true }, -- :s preview
+-- Syntax and Treesitter: everything is `fg`, only comments and delimiters recede
+hi("Constant Number String Identifier Function Statement Type PreProc Special Ignore Operator Directory", { fg = fg })
+hi(
+	"@module @function @function.method @function.call @function.method.call @lsp.type.function @lsp.type.method @lsp.type.operator @lsp.type.property @variable.member @property @type.builtin @boolean",
+	{ fg = fg }
+)
+hi(
+	"@string.escape @string.special @punctuation.bracket @punctuation.special @operator @keyword.operator @tag @markup.raw @string.regexp @character.special @operator.regex @keyword.operator.regex @variable.builtin.regex",
+	{ fg = fg }
+)
+hi("@attribute @attribute.builtin @lsp.type.annotation @lsp.type.decorator", { fg = fg })
+hi("@lsp.typemod.annotation.declaration", {})
+hi("@function.builtin @lsp.type.parameter @variable.parameter @variable.builtin @constant.builtin @tag.attribute @property.regex @comment.note", { fg = fg })
+hi("Comment Delimiter @punctuation @punctuation.delimiter @tag.delimiter @punctuation.bracket.regex @punctuation.delimiter.regex", { fg = dim })
+hi("Underlined @string.special.url @markup.link", { fg = fg, underline = true })
+hi("Title Todo @comment.todo @markup.heading", { fg = fg, bold = true })
+hi("@comment.error", { fg = red, bold = true })
+hi("@comment.warning", { fg = orange, bold = true })
+hi("@comment.documentation", { fg = "#a0a0a0" })
+hi("@markup.strong", { bold = true })
+hi("@markup.italic", {})
 
-	-- Messages
-	ModeMsg = { fg = p.fg, bg = p.black, bold = true },
-	MoreMsg = { fg = p.fg, bg = p.black },
-	MsgArea = { fg = p.fg, bg = p.black },
-	MsgSeparator = { fg = p.statusline_fg, bg = p.statusline_bg, bold = true }, -- bar above scrolled messages (:ls, :messages, ...)
-	Question = { fg = p.fg, bg = p.black },
-	WarningMsg = { fg = p.warn, bg = p.black },
-	ErrorMsg = { fg = p.error, bg = p.black, bold = true },
-	Error = { fg = p.error, bg = p.black, bold = true, reverse = true },
-	Todo = { fg = p.fg, bold = true },
-
-	-- Statusline, tabline, winbar, titlebar, toolbar
-	StatusLine = { fg = p.statusline_fg, bg = p.statusline_bg, bold = true },
-	StatusLineNC = { fg = p.statusline_nc_fg, bg = p.statusline_nc_bg, bold = true },
-	TabLine = { fg = p.dim, bg = p.black },
-	TabLineFill = { fg = p.fg, bg = p.black },
-	TabLineSel = { fg = p.fg, bg = p.black, bold = true },
-	WinBar = { fg = p.fg, bg = p.black, bold = true },
-	WinBarNC = { fg = p.dim, bg = p.black },
-	TitleBar = { fg = p.fg, bg = p.black },
-	TitleBarNC = { fg = p.dim, bg = p.black },
-	ToolbarButton = { fg = p.fg, bg = p.black, bold = true },
-	ToolbarLine = { bg = p.black },
-
-	-- Spell (only the curl, the text keeps its color)
-	SpellBad = { sp = p.error, undercurl = true },
-	SpellCap = { sp = p.warn, undercurl = true },
-	SpellLocal = { sp = p.dim, undercurl = true },
-	SpellRare = { sp = p.dim, undercurl = true },
-}
-
--- Jump plugins use the search language; labels are the loudest thing on screen.
-local jump = {
-	FlashLabel = { fg = p.white, bg = p.cursearch, bold = true },
-	FlashBackdrop = { fg = p.faint },
-	LeapLabel = { fg = p.white, bg = p.cursearch, bold = true },
-	LeapBackdrop = { fg = p.faint },
-	HopNextKey = { fg = p.white, bg = p.cursearch, bold = true },
-	HopNextKey1 = { fg = p.white, bg = p.cursearch, bold = true },
-	HopNextKey2 = { fg = p.search, bold = true },
-	HopUnmatched = { fg = p.faint },
-}
-
--- Popups and floating windows
-local popup = {
-	-- Hover, documentation, diagnostics and other floats: pure black
-	NormalFloat = { fg = p.fg, bg = p.black },
-	FloatBorder = { fg = p.border, bg = p.black },
-	FloatTitle = { fg = p.fg, bg = p.black, bold = true },
-	FloatFooter = { fg = p.dim, bg = p.black },
-
-	-- Completion menu: almost black, with the selected row as the only lighter tone.
-	Pmenu = { fg = p.fg, bg = p.menu },
-	PmenuSel = { fg = p.fg, bg = p.surface },
-	PmenuExtra = { fg = p.dim, bg = p.menu },
-	PmenuExtraSel = { fg = p.fg, bg = p.surface },
-	PmenuKind = { fg = p.dim, bg = p.menu },
-	PmenuKindSel = { fg = p.fg, bg = p.surface },
-	PmenuMatch = { fg = p.search, bg = p.menu, bold = true },
-	PmenuMatchSel = { fg = p.search, bg = p.surface, bold = true },
-	PmenuSbar = { bg = p.menu },
-	PmenuThumb = { bg = p.border },
-	WildMenu = { fg = p.fg, bg = p.surface },
-}
-
--- Vim syntax groups
--- Everything is `fg`; only delimiters recede.
-local syntax = {
-	Comment = { fg = p.dim },
-	Constant = { fg = p.fg },
-	Number = { fg = p.fg },
-	String = { fg = p.fg },
-	Identifier = { fg = p.fg },
-	Function = { fg = p.fg },
-	Statement = { fg = p.fg },
-	Type = { fg = p.fg },
-	PreProc = { fg = p.fg },
-	Special = { fg = p.fg },
-	Ignore = { fg = p.fg },
-	Underlined = { fg = p.fg, underline = true },
-	Title = { fg = p.fg, bold = true },
-
-	Delimiter = { fg = p.dim },
-	Operator = { fg = p.fg },
-}
-
--- Treesitter and LSP semantic tokens
-local treesitter = {
-	-- Comments
-	["@comment.documentation"] = { fg = p.docs.text },
-	["@comment.error"] = { fg = p.error, bold = true },
-	["@comment.warning"] = { fg = p.warn, bold = true },
-	["@comment.todo"] = { fg = p.fg, bold = true },
-	["@comment.note"] = { fg = p.fg, italic = true },
-
-	-- Structure
-	["@module"] = { fg = p.fg },
-
-	-- Annotations / decorators (@Override, @SpringBootApplication, ...): never italic
-	["@attribute"] = { fg = p.fg, italic = false },
-	["@attribute.builtin"] = { fg = p.fg, italic = false },
-	["@lsp.type.annotation"] = { fg = p.fg, italic = false },
-	["@lsp.type.decorator"] = { fg = p.fg, italic = false },
-	["@lsp.typemod.annotation.declaration"] = { italic = false },
-
-	-- Functions (never bold); builtins are italic
-	["@function"] = { fg = p.fg },
-	["@function.method"] = { fg = p.fg },
-	["@function.call"] = { fg = p.fg },
-	["@function.method.call"] = { fg = p.fg },
-	["@function.builtin"] = { fg = p.fg, italic = true },
-
-	-- LSP semantic tokens
-	["@lsp.type.function"] = { fg = p.fg },
-	["@lsp.type.method"] = { fg = p.fg },
-	["@lsp.typemod.function.declaration"] = {},
-	["@lsp.typemod.method.declaration"] = {},
-	["@lsp.type.operator"] = { fg = p.fg },
-	["@lsp.type.property"] = { fg = p.fg },
-	["@lsp.type.parameter"] = { fg = p.fg, italic = true },
-
-	-- Variables
-	["@variable.parameter"] = { fg = p.fg, italic = true },
-	["@variable.builtin"] = { fg = p.fg, italic = true },
-	["@variable.member"] = { fg = p.fg },
-	["@property"] = { fg = p.fg },
-
-	-- Types and literals
-	["@type.builtin"] = { fg = p.fg }, -- int, long, string: part of the language, not external
-	["@boolean"] = { fg = p.fg },
-	["@constant.builtin"] = { fg = p.fg, italic = true },
-	["@string.escape"] = { fg = p.fg },
-	["@string.special"] = { fg = p.fg },
-	["@string.special.url"] = { fg = p.fg, underline = true }, -- URIs (incl. the `comment` parser injection)
-
-	-- Punctuation and operators: delimiters recede, brackets and operators don't
-	["@punctuation"] = { fg = p.dim },
-	["@punctuation.bracket"] = { fg = p.fg },
-	["@punctuation.delimiter"] = { fg = p.dim },
-	["@punctuation.special"] = { fg = p.fg }, -- ${ } in template strings
-	["@operator"] = { fg = p.fg },
-	["@keyword.operator"] = { fg = p.fg }, -- and, or, not, in, instanceof
-
-	-- Tags
-	["@tag"] = { fg = p.fg },
-	["@tag.delimiter"] = { fg = p.dim },
-	["@tag.attribute"] = { fg = p.fg, italic = true },
-
-	-- Generic markup
-	["@markup.heading"] = { fg = p.fg, bold = true },
-	["@markup.strong"] = { bold = true },
-	["@markup.italic"] = { italic = true },
-	["@markup.link"] = { fg = p.fg, underline = true },
-	["@markup.raw"] = { fg = p.fg },
-
-	-- Regex
-	["@string.regexp"] = { fg = p.fg },
-	["@character.special"] = { fg = p.fg },
-	["@operator.regex"] = { fg = p.fg },
-	["@keyword.operator.regex"] = { fg = p.fg },
-	["@punctuation.bracket.regex"] = { fg = p.dim },
-	["@punctuation.delimiter.regex"] = { fg = p.dim },
-	["@property.regex"] = { fg = p.fg, italic = true },
-	["@variable.builtin.regex"] = { fg = p.fg },
-}
-
--- Documentation comments: grays step up one rung per role, each with a style cue.
---
---   tag    bold        @param @return @author @version @since @see @throws
---   name   italic      parameter and member names (same cue as in code)
---   code   background  `code`, {@code ...}, literals, referenced members
---   type   plain       types
---   link   underline   urls and {@link ...} targets
---   text   plain       the prose itself, one step above a regular comment
---   punct  plain       { } [ ] | , :
---
--- Injected doc parsers emit suffixed captures; list every one, since a missing
--- group falls back to the bright global capture.
-local docs = {}
-do
-	local d = p.docs
-
-	local base = {
-		-- Tags (@param, @return, @author, @version, @since, @throws, @see, ...)
-		["@keyword"] = { fg = d.tag, bold = true },
-		["@keyword.modifier"] = { fg = d.tag, bold = true },
-		["@keyword.directive"] = { fg = d.tag, bold = true },
-		["@keyword.import"] = { fg = d.tag, bold = true },
-		["@keyword.type"] = { fg = d.tag, bold = true },
-		["@keyword.function"] = { fg = d.tag, bold = true },
-		["@keyword.return"] = { fg = d.tag, bold = true },
-		["@keyword.exception"] = { fg = d.tag, bold = true },
-		["@keyword.conditional"] = { fg = d.tag, bold = true },
-		["@keyword.repeat"] = { fg = d.tag, bold = true },
-		["@attribute"] = { fg = d.tag, bold = true, italic = false },
-		["@attribute.builtin"] = { fg = d.tag, bold = true, italic = false },
-		["@label"] = { fg = d.tag, bold = true },
-		["@function.macro"] = { fg = d.tag, bold = true },
-		["@markup.heading"] = { fg = d.tag, bold = true },
-
-		-- Markup tags (<p>, <code>, ...) are structure, not documentation tags
-		["@tag"] = { fg = d.type },
-		["@tag.attribute"] = { fg = d.name, italic = true },
-		["@tag.delimiter"] = { fg = d.punct },
-
-		-- Parameters and member names
-		["@variable"] = { fg = d.name },
-		["@variable.parameter"] = { fg = d.name, italic = true },
-		["@variable.member"] = { fg = d.name, italic = true },
-		["@variable.builtin"] = { fg = d.name, italic = true },
-		["@property"] = { fg = d.name, italic = true },
-
-		-- Types
-		["@type"] = { fg = d.type },
-		["@type.builtin"] = { fg = d.type },
-		["@type.definition"] = { fg = d.type },
-		["@type.qualifier"] = { fg = d.type },
-		["@constructor"] = { fg = d.type },
-		["@module"] = { fg = d.type },
-
-		-- Code, strings and literals (referenced members included)
-		["@markup.raw"] = { fg = d.code, bg = p.line },
-		["@markup.raw.block"] = { fg = d.code, bg = p.line },
-		["@function"] = { fg = d.code },
-		["@function.method"] = { fg = d.code },
-		["@function.call"] = { fg = d.code },
-		["@function.method.call"] = { fg = d.code },
-		["@function.builtin"] = { fg = d.code },
-		["@string"] = { fg = d.code },
-		["@string.escape"] = { fg = d.code },
-		["@string.regexp"] = { fg = d.code },
-		["@character"] = { fg = d.code },
-		["@constant"] = { fg = d.code },
-		["@constant.builtin"] = { fg = d.code },
-		["@number"] = { fg = d.code },
-		["@number.float"] = { fg = d.code },
-		["@boolean"] = { fg = d.code },
-
-		-- Links
-		["@markup.link"] = { fg = d.link, underline = true },
-		["@markup.link.url"] = { fg = d.link, underline = true },
-		["@markup.link.label"] = { fg = d.link, underline = true },
-		["@string.special"] = { fg = d.link },
-		["@string.special.url"] = { fg = d.link, underline = true },
-
-		-- Emphasis
-		["@markup.strong"] = { fg = d.text, bold = true },
-		["@markup.italic"] = { fg = d.text, italic = true },
-		["@markup.strikethrough"] = { fg = d.punct, strikethrough = true },
-		["@markup.quote"] = { fg = d.text, italic = true },
-
-		-- Punctuation
-		["@punctuation"] = { fg = d.punct },
-		["@punctuation.bracket"] = { fg = d.punct },
-		["@punctuation.delimiter"] = { fg = d.punct },
-		["@punctuation.special"] = { fg = d.punct },
-		["@operator"] = { fg = d.punct },
-		["@keyword.operator"] = { fg = d.punct },
-		["@markup.list"] = { fg = d.punct },
-
-		-- Plain text inside the doc comment
-		["@comment"] = { fg = d.text },
-		["@spell"] = { fg = d.text },
-		["@none"] = { fg = d.text },
-		["@conceal"] = { fg = d.punct },
-	}
-
-	for _, lang in ipairs({ "javadoc", "luadoc", "jsdoc", "phpdoc", "doxygen" }) do
-		for group, spec in pairs(base) do
-			docs[group .. "." .. lang] = vim.deepcopy(spec)
+-- Documentation comments: one gray per role. Every suffixed capture must be
+-- listed, or it falls back to the brighter global one.
+local d_tag, d_name, d_code, d_type, d_text, d_punct = "#ececec", "#d6d6d6", "#c8c8c8", "#b4b4b4", "#a0a0a0", "#6e6e6e"
+local function doc(names, spec)
+	for name in names:gmatch("%S+") do
+		for _, lang in ipairs({ "javadoc", "luadoc", "jsdoc", "phpdoc", "doxygen" }) do
+			hi(name .. "." .. lang, spec)
 		end
 	end
-
-	-- Legacy :syntax groups, for buffers without a treesitter parser
-	docs.javaCommentTitle = { fg = d.text }
-	docs.javaDocTags = { fg = d.tag, bold = true }
-	docs.javaDocParam = { fg = d.name, italic = true }
-	docs.javaDocSeeTag = { fg = d.link, underline = true }
-	docs.jsDocTags = { fg = d.tag, bold = true }
-	docs.jsDocParam = { fg = d.name, italic = true }
-	docs.jsDocSeeTag = { fg = d.link, underline = true }
 end
+doc(
+	"@keyword @keyword.modifier @keyword.directive @keyword.import @keyword.type @keyword.function @keyword.return @keyword.exception @keyword.conditional @keyword.repeat @label @function.macro @markup.heading",
+	{ fg = d_tag, bold = true }
+)
+doc("@attribute @attribute.builtin", { fg = d_tag, bold = true })
+doc("@variable", { fg = d_name })
+doc("@tag.attribute @variable.parameter @variable.member @variable.builtin @property", { fg = d_name })
+doc("@tag @type @type.builtin @type.definition @type.qualifier @constructor @module", { fg = d_type })
+doc("@markup.raw @markup.raw.block", { fg = d_code, bg = line })
+doc(
+	"@function @function.method @function.call @function.method.call @function.builtin @string @string.escape @string.regexp @character @constant @constant.builtin @number @number.float @boolean",
+	{ fg = d_code }
+)
+doc("@markup.link @markup.link.url @markup.link.label @string.special.url", { fg = d_type, underline = true })
+doc("@string.special", { fg = d_type })
+doc("@markup.strong", { fg = d_text, bold = true })
+doc("@markup.italic @markup.quote", { fg = d_text })
+doc("@markup.strikethrough", { fg = d_punct, strikethrough = true })
+doc(
+	"@tag.delimiter @punctuation @punctuation.bracket @punctuation.delimiter @punctuation.special @operator @keyword.operator @markup.list @conceal",
+	{ fg = d_punct }
+)
+doc("@comment @spell @none", { fg = d_text })
+hi("javaCommentTitle", { fg = d_text })
+hi("javaDocTags jsDocTags", { fg = d_tag, bold = true })
+hi("javaDocParam jsDocParam", { fg = d_name })
+hi("javaDocSeeTag jsDocSeeTag", { fg = d_type, underline = true })
 
 -- Diagnostics and LSP
-local diagnostics = {
-	DiagnosticError = { fg = p.error },
-	DiagnosticWarn = { fg = p.warn },
-	DiagnosticInfo = { fg = p.fg },
-	DiagnosticHint = { fg = p.dim },
-	DiagnosticOk = { fg = p.ok },
-	DiagnosticUnnecessary = { fg = p.dim },
-
-	-- Virtual text: same color as the sign, with a faint background
-	DiagnosticVirtualTextError = { fg = p.error, bg = p.error_bg },
-	DiagnosticVirtualTextWarn = { fg = p.warn, bg = p.warn_bg },
-	DiagnosticVirtualTextInfo = { fg = p.fg, bg = p.info_bg },
-	DiagnosticVirtualTextHint = { fg = p.dim, bg = p.hint_bg },
-	DiagnosticVirtualTextOk = { fg = p.ok, bg = p.ok_bg },
-
-	-- Full-line background (used by `signs.linehl` in vim.diagnostic.config)
-	DiagnosticLineError = { bg = p.error_bg },
-	DiagnosticLineWarn = { bg = p.warn_bg },
-	DiagnosticLineInfo = { bg = p.info_bg },
-	DiagnosticLineHint = { bg = p.hint_bg },
-
-	-- Straight underline instead of curls
-	DiagnosticUnderlineError = { sp = p.error, underline = true },
-	DiagnosticUnderlineWarn = { sp = p.warn, underline = true },
-	DiagnosticUnderlineInfo = { sp = p.fg, underline = true },
-	DiagnosticUnderlineHint = { sp = p.dim, underline = true },
-	DiagnosticUnderlineOk = { sp = p.ok, underline = true },
-
-	-- Inlay hints are "names from elsewhere": italic, like parameters
-	LspInlayHint = { fg = p.dim, bg = p.line, italic = true },
-	LspReferenceText = { bg = p.surface },
-	LspReferenceRead = { bg = p.surface },
-	LspReferenceWrite = { bg = p.surface, underline = true },
-}
+for level, c in pairs({ Error = red, Warn = orange, Info = fg, Hint = dim, Ok = green }) do
+	hi("Diagnostic" .. level, { fg = c })
+	hi("DiagnosticUnderline" .. level, { sp = c, underline = true })
+end
+for level, c in pairs({ Error = { red, "#1f0d0d" }, Warn = { orange, "#1f1508" }, Info = { fg, "#141414" }, Hint = { dim, "#141414" } }) do
+	hi("DiagnosticVirtualText" .. level, { fg = c[1], bg = c[2] })
+	hi("DiagnosticLine" .. level, { bg = c[2] })
+end
+hi("DiagnosticVirtualTextOk", { fg = green, bg = "#0d1f12" })
+hi("DiagnosticUnnecessary", { fg = dim })
+hi("LspInlayHint", { fg = dim, bg = line })
 
 -- Diff
-local diff = {
-	-- Lines
-	DiffAdd = { fg = p.fg, bg = p.diff.add_bg },
-	DiffChange = { fg = p.fg, bg = p.diff.change_bg },
-	DiffDelete = { fg = p.error, bg = p.diff.delete_bg },
+hi("DiffAdd", { fg = fg, bg = "#0f1f13" })
+hi("DiffChange", { fg = fg, bg = "#101a2c" })
+hi("DiffDelete", { fg = red, bg = "#241214" })
+hi("DiffText", { fg = white, bg = "#1f3a70", bold = true })
+hi("DiffAddText", { fg = white, bg = "#1f4a2a", bold = true })
+hi("DiffDeleteText", { fg = white, bg = "#5a2024", bold = true })
+hi("Added", { fg = green })
+hi("Changed diffLine", { fg = blue })
+hi("Removed", { fg = red })
+hi("diffFile", { fg = fg, bold = true })
 
-	-- Text inside a line
-	DiffText = { fg = p.white, bg = p.diff.text_bg, bold = true },
-	DiffAddText = { fg = p.white, bg = p.diff.add_text_bg, bold = true },
-	DiffDeleteText = { fg = p.white, bg = p.diff.delete_text_bg, bold = true },
-
-	-- Signs and diff syntax
-	Added = { fg = p.ok },
-	Changed = { fg = p.blue },
-	Removed = { fg = p.error },
-	diffFile = { fg = p.fg, bold = true },
-	diffLine = { fg = p.blue },
-}
-
--- Oil entries are told apart by style; color only marks pending actions.
-local oil = {
-	-- Entries
-	OilDir = { fg = p.fg, bold = true },
-	OilDirHidden = { fg = p.faint, bold = true },
-	OilDirIcon = { fg = p.fg },
-	OilFile = { fg = p.fg },
-	OilFileHidden = { fg = p.faint },
-	OilExecutable = { fg = p.ok, bold = true },
-	OilExecutableHidden = { fg = p.ok, bold = true },
-	OilLink = { fg = p.fg, underline = true },
-	OilLinkHidden = { fg = p.faint, underline = true },
-	OilLinkTarget = { fg = p.dim },
-	OilLinkTargetHidden = { fg = p.faint },
-	OilOrphanLink = { fg = p.error },
-	OilOrphanLinkHidden = { fg = p.error },
-	OilOrphanLinkTarget = { fg = p.error, bold = true },
-	OilOrphanLinkTargetHidden = { fg = p.error },
-	OilSocket = { fg = p.fg, italic = true },
-	OilSocketHidden = { fg = p.faint, italic = true },
-	OilHidden = { fg = p.faint },
-	OilEmpty = { fg = p.faint },
-
-	-- Pending actions
-	OilCreate = { fg = p.ok, bold = true },
-	OilCopy = { fg = p.ok, bold = true },
-	OilMove = { fg = p.warn, bold = true },
-	OilChange = { fg = p.blue, bold = true },
-	OilDelete = { fg = p.error, bold = true },
-	OilPurge = { fg = p.error, bold = true },
-	OilRestore = { fg = p.ok, bold = true },
-	OilTrash = { fg = p.warn },
-	OilTrashSourcePath = { fg = p.dim },
-
-	-- Columns: size, mtime, permissions
-	OilSize = { fg = p.dim },
-	OilMtime = { fg = p.dim },
-	OilPermissionNone = { fg = p.faint },
-	OilPermissionRead = { fg = p.dim },
-	OilPermissionWrite = { fg = p.fg },
-	OilPermissionExecute = { fg = p.fg, bold = true },
-	OilPermissionSetuid = { fg = p.fg, italic = true },
-	OilPermissionSetgid = { fg = p.fg, italic = true },
-	OilPermissionSticky = { fg = p.fg, italic = true },
-	OilTypeDir = { fg = p.fg, bold = true },
-	OilTypeFile = { fg = p.fg },
-	OilTypeLink = { fg = p.fg, underline = true },
-	OilTypeSocket = { fg = p.fg, italic = true },
-	OilTypeFifo = { fg = p.fg, italic = true },
-}
+-- Oil: entries are told apart by style, color marks pending actions
+hi("OilDir OilTypeDir OilPermissionExecute", { fg = fg, bold = true })
+hi("OilDirHidden", { fg = faint, bold = true })
+hi("OilDirIcon OilFile OilTypeFile OilPermissionWrite", { fg = fg })
+hi("OilFileHidden OilHidden OilEmpty OilPermissionNone OilLinkTargetHidden", { fg = faint })
+hi("OilLink OilTypeLink", { fg = fg, underline = true })
+hi("OilLinkHidden", { fg = faint, underline = true })
+hi("OilSocket OilTypeSocket OilTypeFifo OilPermissionSetuid OilPermissionSetgid OilPermissionSticky", { fg = fg })
+hi("OilSocketHidden", { fg = faint })
+hi("OilLinkTarget OilTrashSourcePath OilSize OilMtime OilPermissionRead", { fg = dim })
+hi("OilOrphanLink OilOrphanLinkHidden OilOrphanLinkTargetHidden", { fg = red })
+hi("OilOrphanLinkTarget OilDelete OilPurge", { fg = red, bold = true })
+hi("OilExecutable OilExecutableHidden OilCreate OilCopy OilRestore", { fg = green, bold = true })
+hi("OilMove", { fg = orange, bold = true })
+hi("OilChange", { fg = blue, bold = true })
+hi("OilTrash", { fg = orange })
 
 -- Markdown
-
-local markdown = {
-	-- Frontmatter fences (---)
-	["@keyword.directive.markdown"] = { fg = p.dim },
-
-	-- Structural punctuation
-	["@punctuation.special.markdown"] = { fg = p.fg },
-	["@punctuation.delimiter.markdown"] = { fg = p.fg },
-
-	-- Lists and task items
-	["@markup.list.markdown"] = { fg = p.dim, bold = true },
-	["@markup.list.checked.markdown"] = { fg = p.dim },
-	["@markup.list.unchecked.markdown"] = { fg = p.fg, bold = true },
-
-	-- Blockquote
-	["@markup.quote.markdown"] = { fg = p.fg, italic = true },
-
-	-- Code blocks
-	["@markup.raw.block.markdown"] = { fg = p.fg },
-	["@markup.raw.delimiter.markdown"] = { fg = p.dim },
-	["@label.markdown"] = { fg = p.dim, italic = true }, -- fence language
-
-	-- Inline emphasis
-	["@markup.strong.markdown_inline"] = { fg = p.fg, bold = true },
-	["@markup.italic.markdown_inline"] = { fg = p.fg, italic = true },
-	["@markup.strikethrough.markdown_inline"] = { fg = p.dim, strikethrough = true },
-
-	-- Inline code and math
-	["@markup.raw.markdown_inline"] = { fg = p.fg, bg = p.line },
-	["@markup.math.markdown_inline"] = { fg = p.fg },
-	["@markup.math.markdown"] = { fg = p.fg },
-	["@markup.math.latex"] = { fg = p.fg }, -- injected latex inside math (also affects .tex)
-	["@punctuation.special.markdown_inline"] = { fg = p.dim }, -- $ delimiters
-
-	-- Inline links: the label and the url are navigable, the brackets recede
-	["@markup.link.markdown_inline"] = { fg = p.dim },
-	["@markup.link.label.markdown_inline"] = { fg = p.fg, underline = true },
-	["@markup.link.url.markdown_inline"] = { fg = p.dim, underline = true },
-
-	-- Inline escapes and conceal
-	["@string.escape.markdown_inline"] = { fg = p.dim },
-	["@conceal.markdown_inline"] = { fg = p.dim },
-}
-
--- Headings share one color: bold for the top levels, italic for the rest.
-do
-	local levels = {
-		{ bold = true },
-		{ bold = true },
-		{ bold = true, italic = true },
-		{ italic = true },
-		{ italic = true },
-		{},
-	}
-
-	markdown["@markup.heading.markdown"] = vim.tbl_extend("force", { fg = p.fg }, levels[1])
-	markdown["@markup.heading.marker.markdown"] = { fg = p.fg }
-
-	for i, style in ipairs(levels) do
-		markdown[("@markup.heading.%d.markdown"):format(i)] = vim.tbl_extend("force", { fg = p.fg }, style)
-		markdown[("@markup.heading.%d.marker.markdown"):format(i)] = { fg = p.fg }
-	end
+hi(
+	"@keyword.directive.markdown @markup.raw.delimiter.markdown @punctuation.special.markdown_inline @markup.link.markdown_inline @string.escape.markdown_inline @conceal.markdown_inline @markup.list.checked.markdown",
+	{ fg = dim }
+)
+hi(
+	"@punctuation.special.markdown @punctuation.delimiter.markdown @markup.raw.block.markdown @markup.math.markdown_inline @markup.math.markdown @markup.math.latex @markup.heading.marker.markdown",
+	{ fg = fg }
+)
+hi("@markup.list.markdown", { fg = dim, bold = true })
+hi("@markup.list.unchecked.markdown @markup.strong.markdown_inline", { fg = fg, bold = true })
+hi("@markup.quote.markdown @markup.italic.markdown_inline", { fg = fg })
+hi("@label.markdown", { fg = dim })
+hi("@markup.strikethrough.markdown_inline", { fg = dim, strikethrough = true })
+hi("@markup.raw.markdown_inline", { fg = fg, bg = line })
+hi("@markup.link.label.markdown_inline", { fg = fg, underline = true })
+hi("@markup.link.url.markdown_inline", { fg = dim, underline = true })
+hi("@markup.heading.markdown @markup.heading.1.markdown @markup.heading.2.markdown", { fg = fg, bold = true })
+hi("@markup.heading.3.markdown", { fg = fg, bold = true })
+hi("@markup.heading.4.markdown @markup.heading.5.markdown", { fg = fg })
+hi("@markup.heading.6.markdown", { fg = fg })
+for i = 1, 6 do
+	hi("@markup.heading." .. i .. ".marker.markdown", { fg = fg })
 end
 
--- Frontmatter (YAML injected into markdown), applied through its own namespace
-local frontmatter = {
-	["@property.yaml"] = { fg = p.fg }, -- keys
-	["@string.yaml"] = { fg = p.fg }, -- string values
-	["@number.yaml"] = { fg = p.fg },
-	["@number.float.yaml"] = { fg = p.fg },
-	["@boolean.yaml"] = { fg = p.fg },
-	["@constant.builtin.yaml"] = { fg = p.fg, italic = true }, -- null
-	["@label.yaml"] = { fg = p.fg }, -- anchors / aliases
-	["@type.yaml"] = { fg = p.fg }, -- tags
-	["@punctuation.delimiter.yaml"] = { fg = p.dim }, -- : - ,
-	["@punctuation.bracket.yaml"] = { fg = p.dim }, -- [ ] { }
-}
+-- Links
+link("Number", "Boolean Float")
+link("Constant", "Character")
+link("Statement", "Conditional Exception Keyword Label Repeat")
+link("Special", "Debug SpecialChar SpecialComment Tag")
+link("PreProc", "Define Include Macro PreCondit")
+link("Type", "StorageClass Structure Typedef")
+link("Pmenu", "MessageWindow")
+link("Todo", "PopupNotification")
+link("StatusLine", "StatusLineTerm")
+link("StatusLineNC", "StatusLineTermNC")
+link("Cursor", "TermCursor lCursor")
+link("ModeMsg", "debugBreakpoint")
+link("CursorLine", "debugPC")
+link("Search", "FlashMatch LeapMatch")
+link("CurSearch", "FlashCurrent")
+link("LeapLabel", "LeapLabelPrimary")
+link("Comment", "diffIndexLine diffSubname diffComment")
+link("Added", "diffAdded diffNewFile @diff.plus GitSignsAdd GitSignsAddNr")
+link("Removed", "diffRemoved diffOldFile @diff.minus GitSignsDelete GitSignsDeleteNr")
+link("Changed", "diffChanged @diff.delta GitSignsChange GitSignsChangeNr")
+link("DiffAdd", "GitSignsAddLn GitSignsAddPreview")
+link("DiffChange", "GitSignsChangeLn")
+link("DiffText", "GitSignsChangeInline")
+link("DiffAddText", "GitSignsAddInline")
+link("DiffDelete", "GitSignsDeletePreview GitSignsDeleteVirtLn")
+link("DiffDeleteText", "GitSignsDeleteInline GitSignsDeleteVirtLnInLine")
+for i = 1, 6 do
+	link("@markup.heading." .. i .. ".markdown", "markdownH" .. i)
+end
+link("@markup.heading.marker.markdown", "markdownHeadingDelimiter markdownHeadingRule")
+link("@markup.raw.markdown_inline", "markdownCode")
+link("@markup.raw.block.markdown", "markdownCodeBlock")
+link("@markup.raw.delimiter.markdown", "markdownCodeDelimiter")
+link("@markup.quote.markdown", "markdownBlockquote")
+link("@markup.list.markdown", "markdownListMarker markdownOrderedListMarker")
+link("@punctuation.special.markdown", "markdownRule")
+link("@markup.strong.markdown_inline", "markdownBold markdownBoldItalic")
+link("@markup.italic.markdown_inline", "markdownItalic")
+link("@markup.strikethrough.markdown_inline", "markdownStrike")
+link("@markup.link.label.markdown_inline", "markdownLinkText")
+link("@markup.link.url.markdown_inline", "markdownUrl markdownAutomaticLink")
+link("@markup.link.markdown_inline", "markdownLinkDelimiter markdownIdDelimiter")
+link("@string.escape.markdown_inline", "markdownEscape")
 
--- Links (hi! link)
-local links = {
-	-- Vim syntax
-	Boolean = "Number",
-	Character = "Constant",
-	Conditional = "Statement",
-	Debug = "Special",
-	Define = "PreProc",
-	Exception = "Statement",
-	Float = "Number",
-	Include = "PreProc",
-	Keyword = "Statement",
-	Label = "Statement",
-	Macro = "PreProc",
-	PreCondit = "PreProc",
-	Repeat = "Statement",
-	SpecialChar = "Special",
-	SpecialComment = "Special",
-	StorageClass = "Type",
-	Structure = "Type",
-	Tag = "Special",
-	Typedef = "Type",
+-- Frontmatter colors live in their own namespace, so plain YAML is not affected.
+local name = "hollow_markdown"
+local ns = vim.api.nvim_create_namespace(name)
+local function yaml(groups, spec)
+	for group in groups:gmatch("%S+") do
+		vim.api.nvim_set_hl(ns, "@" .. group .. ".yaml", spec)
+	end
+end
+yaml("property string number number.float boolean label type", { fg = fg })
+yaml("constant.builtin", { fg = fg })
+yaml("punctuation.delimiter punctuation.bracket", { fg = dim })
 
-	-- Editor
-	MessageWindow = "Pmenu",
-	PopupNotification = "Todo",
-	StatusLineTerm = "StatusLine",
-	StatusLineTermNC = "StatusLineNC",
-	TermCursor = "Cursor",
-	lCursor = "Cursor",
-	debugBreakpoint = "ModeMsg",
-	debugPC = "CursorLine",
-
-	-- Jump plugins: matches look like search, the current one like CurSearch
-	FlashMatch = "Search",
-	FlashCurrent = "CurSearch",
-	LeapMatch = "Search",
-	LeapLabelPrimary = "LeapLabel",
-
-	-- Diff
-	diffAdded = "Added",
-	diffRemoved = "Removed",
-	diffChanged = "Changed",
-	diffNewFile = "Added",
-	diffOldFile = "Removed",
-	diffIndexLine = "Comment",
-	diffSubname = "Comment",
-	diffComment = "Comment",
-	["@diff.plus"] = "Added",
-	["@diff.minus"] = "Removed",
-	["@diff.delta"] = "Changed",
-
-	-- gitsigns.nvim
-	GitSignsAdd = "Added",
-	GitSignsChange = "Changed",
-	GitSignsDelete = "Removed",
-	GitSignsAddNr = "Added",
-	GitSignsChangeNr = "Changed",
-	GitSignsDeleteNr = "Removed",
-	GitSignsAddLn = "DiffAdd",
-	GitSignsChangeLn = "DiffChange",
-	GitSignsAddInline = "DiffAddText",
-	GitSignsChangeInline = "DiffText",
-	GitSignsDeleteInline = "DiffDeleteText",
-	GitSignsAddPreview = "DiffAdd",
-	GitSignsDeletePreview = "DiffDelete",
-	GitSignsDeleteVirtLn = "DiffDelete",
-	GitSignsDeleteVirtLnInLine = "DiffDeleteText",
-
-	-- Markdown legacy :syntax groups (regex highlighter)
-	markdownH1 = "@markup.heading.1.markdown",
-	markdownH2 = "@markup.heading.2.markdown",
-	markdownH3 = "@markup.heading.3.markdown",
-	markdownH4 = "@markup.heading.4.markdown",
-	markdownH5 = "@markup.heading.5.markdown",
-	markdownH6 = "@markup.heading.6.markdown",
-	markdownHeadingDelimiter = "@markup.heading.marker.markdown",
-	markdownHeadingRule = "@markup.heading.marker.markdown",
-	markdownCode = "@markup.raw.markdown_inline",
-	markdownCodeBlock = "@markup.raw.block.markdown",
-	markdownCodeDelimiter = "@markup.raw.delimiter.markdown",
-	markdownBlockquote = "@markup.quote.markdown",
-	markdownListMarker = "@markup.list.markdown",
-	markdownOrderedListMarker = "@markup.list.markdown",
-	markdownRule = "@punctuation.special.markdown",
-	markdownBold = "@markup.strong.markdown_inline",
-	markdownItalic = "@markup.italic.markdown_inline",
-	markdownBoldItalic = "@markup.strong.markdown_inline",
-	markdownStrike = "@markup.strikethrough.markdown_inline",
-	markdownLinkText = "@markup.link.label.markdown_inline",
-	markdownUrl = "@markup.link.url.markdown_inline",
-	markdownLinkDelimiter = "@markup.link.markdown_inline",
-	markdownIdDelimiter = "@markup.link.markdown_inline",
-	markdownAutomaticLink = "@markup.link.url.markdown_inline",
-	markdownEscape = "@string.escape.markdown_inline",
-}
-
--- Apply
-
-colors.apply(links)
-colors.apply(editor)
-colors.apply(jump)
-colors.apply(syntax)
-colors.apply(popup)
-colors.apply(treesitter)
-colors.apply(docs)
-colors.apply(diagnostics)
-colors.apply(diff)
-colors.apply(oil)
-colors.apply(markdown)
-
--- Autocommands
-
-colors.frontmatter("hollow_markdown", frontmatter)
-
-vim.o.background = "dark"
+local function sync()
+	for _, win in ipairs(vim.api.nvim_list_wins()) do
+		if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "markdown" then
+			vim.api.nvim_win_set_hl_ns(win, ns)
+			vim.w[win][name] = true
+		elseif vim.w[win][name] then
+			vim.api.nvim_win_set_hl_ns(win, 0)
+			vim.w[win][name] = nil
+		end
+	end
+end
+vim.api.nvim_create_autocmd({ "FileType", "BufWinEnter", "BufEnter", "WinEnter" }, {
+	group = vim.api.nvim_create_augroup(name, { clear = true }),
+	callback = sync,
+})
+sync()
