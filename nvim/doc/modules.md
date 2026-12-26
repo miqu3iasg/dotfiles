@@ -31,7 +31,6 @@ The binary criterion still applies: a file that registers a command, an autocmd 
 | `sessions`       | `init.lua`                    | Its manual commands are global; the automatic save/load is wired by `config/autocmds.lua`. |
 | `notes`          | `lua/plugins/markdown.lua`    | The note workflow belongs with the Markdown stack.                                         |
 | `pandoc`         | `after/ftplugin/markdown.lua` | Its commands are buffer-local to Markdown.                                                 |
-| `close_view`     | `lua/plugins/git.lua`         | It exists for Fugitive views.                                                              |
 
 The split matters when removing a feature: a module with a `setup()` needs its call site removed too; the stateless ones vanish when their last caller does.
 
@@ -93,14 +92,6 @@ Names follow `TYPE-YYYYMMDD-HHmmss[-SLUG].md`; daily notes are `daily-YYYYMMDD.m
 API: `M.vault`, `M.is_note_path`, `M.slugify`, `M.parse_name`, `M.notes`, `M.create`, `M.daily`, `M.new_draft`, `M.new_note`, `M.template`, `M.find_files`, `M.grep`, `M.last`, `M.open_vault`, `M.setup`.
 
 Commands: `:NotesDraft`, `:NotesNew`, `:NotesDaily`, `:NotesTemplate`, `:NotesFiles`, `:NotesGrep`, `:NotesLast`, `:NotesOpen`.
-
-### `close_view.lua`
-
-Closes Fugitive views (index, status, blame and commit buffers) without ever quitting Neovim. Closing a `gitcommit` buffer discards it and aborts the commit. The mappings are buffer-local and installed by autocmds, scheduled so they override the mappings Fugitive installs after setting the filetype.
-
-In diff mode, `M.close_diff` keeps the working-copy window, closes the other diff windows and turns diff off. `M.close_view` dispatches to it, feeds Fugitive's own `gq` when the buffer is a Fugitive view with that mapping, and otherwise closes the window or replaces the buffer with the alternate one. A `gitcommit` buffer uses the bang form, which aborts the commit.
-
-API: `M.close_diff`, `M.close_view`, `M.map_close`, `M.setup`.
 
 ## Writing a new module
 
