@@ -11,15 +11,12 @@
 --
 -- See: lua/config/pack.lua (diffs.nvim)
 -- See: lua/lib/git_log.lua
--- See: lua/modules/close_view.lua
 -- See: https://github.com/tpope/vim-fugitive
 -- See: https://github.com/lewis6991/gitsigns.nvim
 
 local keys = require("lib.keys")
 local log = require("lib.git_log")
 local git_signs = require("gitsigns")
-
-require("modules.close_view").setup()
 
 vim.api.nvim_create_autocmd("FileType", {
 	group = vim.api.nvim_create_augroup("GitFugitiveBlame", { clear = true }),
@@ -75,6 +72,7 @@ local fugitive = {
 	{ "n", "<leader>gd", "<cmd>silent Gvdiffsplit<cr>", "Diff against index" },
 	{ "n", "<leader>gh", "<cmd>silent Gvdiffsplit HEAD<cr>", "Diff against HEAD" },
 	{ "n", "<leader>gx", "<cmd>Gvdiffsplit!<cr>", "Resolve conflicts (3-way diff)" },
+	{ "n", "<leader>gq", "<cmd>call fugitive#DiffClose()<cr>", "Close diff" },
 	{ { "n", "x" }, "gt", "<cmd>diffget //2<cr>", "Conflict: take ours (target)" },
 	{ { "n", "x" }, "gh", "<cmd>diffget //3<cr>", "Conflict: take theirs (merge)" },
 }
