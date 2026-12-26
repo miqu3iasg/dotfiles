@@ -50,9 +50,7 @@ These are declared in `lua/config/pack.lua` and load at startup:
 | vim-fugitive                | Staging, committing, diffing and blaming.                                                 | `plugins/git.lua`                        |
 | gitsigns.nvim               | Hunk markers, staging, preview and blame in the buffer.                                   | `plugins/git.lua`                        |
 | mason.nvim                  | Installs language servers, formatters, linters and debuggers.                             | `language/init.lua`                      |
-| mason-lspconfig.nvim        | Installer list for the LSP stack, with `automatic_enable` off.                            | `language/init.lua`                      |
 | lazydev.nvim                | Adds Neovim API types and annotations to `lua_ls`.                                        | `language/servers/lua_ls.lua`            |
-| nvim-lspconfig              | Default configurations for the frontend servers used by `vim.lsp.config`.                 | `language/init.lua`, `language/servers/` |
 | mini.nvim                   | Only `mini.ai` and `mini.align` are used.                                                 | `plugins/unnecessary-shit.lua`           |
 | vim-tmux-navigator          | One navigation for Neovim splits and tmux panes.                                          | `plugins/unnecessary-shit.lua`           |
 | nvim-jdtls                  | Java client used by the per-buffer jdtls module.                                          | `language/servers/jdtls.lua`             |
