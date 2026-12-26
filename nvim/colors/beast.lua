@@ -28,15 +28,15 @@ local function link(target, names) hi(names, { link = target }) end
 -- Editor UI and syntax
 hi("Added MoreMsg OkMsg Question String healthSuccess", { fg = leaf })
 hi("Boolean Character Constant Float Number htmlArg", { fg = iris })
-hi("Changed htmlTagName mkdCode mkdCodeEnd mkdCodeStart mkdFootnotes", { fg = foam })
+hi("Changed htmlTagName", { fg = foam })
 hi("ColorColumn CursorColumn CursorLine CursorLineSign TabLineFill", { bg = overlay })
-hi("Comment Debug SpecialComment htmlEndTag htmlTag markdownDelimiter mkdRule", { fg = subtle })
+hi("Comment Debug SpecialComment htmlEndTag htmlTag markdownDelimiter", { fg = subtle })
 hi("Conceal Ignore SpecialChar", { fg = soft })
 hi(
 	[[
 	Conditional Define Delimiter Directory Exception Function Identifier Include Keyword Label Macro
 	MsgArea Operator PreCondit PreProc Repeat Special Statement StorageClass Structure Tag Type Typedef
-	htmlTagN mkdListItemLine
+	htmlTagN
 ]],
 	{ fg = text }
 )
@@ -87,8 +87,6 @@ hi("Whitespace", { fg = med })
 hi("WildMenu", { fg = text, bg = high })
 hi("WinBarNC", { fg = subtle, bg = black })
 hi("htmlBold htmlItalic", {})
-hi("mkdCodeDelimiter", { fg = rose })
-hi("mkdID", { fg = foam, underline = true })
 link("@markup.heading", "markdownHeadingDelimiter")
 link("@markup.heading.1", "markdownH1")
 link("@markup.heading.2", "markdownH2")
@@ -120,7 +118,7 @@ link("markdownH3", "htmlH3 markdownH3Delimiter")
 link("markdownH4", "htmlH4 markdownH4Delimiter")
 link("markdownH5", "htmlH5 markdownH5Delimiter")
 link("markdownH6", "markdownH6Delimiter")
-link("markdownUrl", "htmlLink mkdInlineURL mkdLink mkdLinkDef mkdURL")
+link("markdownUrl", "htmlLink")
 
 -- Treesitter and LSP
 hi(
@@ -254,220 +252,59 @@ link("markdownH6", "@markup.heading.6.markdown")
 link("markdownH6Delimiter", "@markup.heading.6.marker.markdown")
 
 -- Plugins
-hi(
-	[[
-	AlphaButtons AvanteReversedSubtitle BlinkCmpKindCodeium BlinkCmpKindConstructor BlinkCmpKindCopilot
-	BlinkCmpKindEnum BlinkCmpKindEnumMember BlinkCmpKindEvent BlinkCmpKindFile BlinkCmpKindFolder
-	BlinkCmpKindFunction BlinkCmpKindMethod BlinkCmpKindModule BlinkCmpKindOperator BlinkCmpKindProperty
-	BlinkCmpKindStruct BlinkCmpKindSupermaven BlinkCmpKindTabNine BufferInactiveMod BufferVisibleMod
-	DapUIBreakpointsPath DapUIModifiedValue DiffviewFilePanelRootPath DiffviewFilePanelTitle
-	DiffviewFolderName DiffviewReference DiffviewSecondary DiffviewStatusModified
-	DiffviewStatusTypeChange DiffviewStatusUnmerged GitSignsChange GitSignsChangeNr
-	GrugFarHelpWinActionPrefix GrugFarInputLabel GrugFarResultsActionMessage
-	GrugFarResultsChangeIndicator GrugFarResultsPath IblScope LspSagaCodeActionContent
-	LspSagaDiagnosticHeader MiniDiffSignChange MiniIconsAzure MiniIconsCyan MiniPickMatchRanges
-	MiniTestPass NavicIconsClass NavicIconsEnumMember NavicIconsField NavicIconsInterface
-	NavicIconsProperty NavicIconsStruct NavicIconsTypeParameter NeoTreeGitModified
-	NeogitChangeBothModified NeogitChangeModified NeogitChangeUpdated NeogitFilePath NeorgMarkerTitle
-	NeotestDir NotifyINFOTitle NvimTreeFileDirty NvimTreeFileNew NvimTreeFolderName NvimTreeGitDirty
-	NvimTreeRootFolder RainbowDelimiterCyan RenderMarkdownChecked SnacksIndentScope TelescopeTitle
-	WhichKeyGroup WhichKeyIconCyan
-]],
-	{ fg = foam }
-)
-hi(
-	[[
-	AlphaFooter BlinkCmpKindClass BlinkCmpKindConstant BlinkCmpKindInterface BufferInactiveTarget
-	BufferVisibleTarget DapUIBreakpointsCurrentLine DapUIThread DashboardCenter
-	DiffviewFilePanelSelected GrugFarHelpHeaderKey GrugFarHelpWinActionKey LspSagaCodeActionTitle
-	LspSagaFinderSelection MiniIconsYellow MiniIndentscopeSymbolOff NavicIconsArray NavicIconsConstant
-	NavicIconsConstructor NavicIconsEnum NavicIconsEvent NavicIconsNumber NavicIconsObject
-	NavicIconsString NeotestNamespace NeotestRunning NeotestTest NotifyWARNTitle OilTrash
-	RainbowDelimiterYellow WhichKeyDesc WhichKeyIconYellow
-]],
-	{ fg = gold }
-)
-hi(
-	[[
-	AlphaHeader BlinkCmpKindField BlinkCmpKindText BlinkCmpKindUnit DashboardHeader DiffviewPrimary
-	DiffviewStatusRenamed GrugFarHelpHeader GrugFarHelpWinActionText GrugFarResultsHeader MiniIconsBlue
-	NavicIconsFunction NavicIconsKeyword NeoTreeGitRenamed NeogitChangeRenamed NeotestPassed
-	NvimTreeFileRenamed NvimTreeGitRenamed RainbowDelimiterBlue WhichKeyIcon WhichKeyIconAzure
-	WhichKeyIconBlue
-]],
-	{ fg = pine }
-)
-hi(
-	[[
-	AlphaShortcut AvanteReversedTitle BlinkCmpKindSnippet BlinkCmpKindVariable DefinitionCount
-	DefinitionIcon DefinitionPreviewTitle DiffviewFilePanelCounter DiffviewHash DiffviewReflogSelector
-	FzfLuaHeaderBind MiniIconsOrange MiniStarterSection NavicIconsBoolean NavicIconsModule NeotestMarked
-	RainbowDelimiterOrange ReferencesCount ReferencesIcon RenderMarkdownBullet SnacksPickerMatch
-	TelescopeMatching WhichKeyIconOrange WhichKeyValue
-]],
-	{ fg = rose }
-)
-hi("AvantePromptInput DiffviewNormal DiffviewWinSeparator MiniTablineVisible TroubleNormal", { fg = text, bg = surface })
-hi(
-	[[
-	AvantePromptInputBorder BlinkCmpGhostText BlinkCmpLabel BufferInactiveSign BufferVisibleSign
-	CopilotSuggestion DapUIBreakpointsDisabledLine DiffviewStatusIgnored HopUnmatched
-	MiniIndentscopeSymbol NavicIconsFile NavicIconsNamespace NavicIconsPackage NeoTreeGitIgnored
-	NeotestWinSelect NotifyDEBUGTitle NvimTreeEmptyFolderName NvimTreeGitIgnored RenderMarkdownDash
-]],
-	{ fg = muted }
-)
-hi(
-	[[
-	AvanteReversedThirdTitle BlinkCmpKindKeyword BlinkCmpKindTypeParameter DapUISource DapUIType
-	DashboardFooter DiffviewFilePanelConflicts GrugFarResultsLineNo GrugFarResultsStats MiniIconsPurple
-	NavicIconsKey NavicIconsMethod NeoTreeGitConflict NeotestAdapterName NeotestWatching
-	NotifyTRACETitle NvimTreeFileMerge NvimTreeGitMerge RainbowDelimiterViolet TargetWord VimwikiList
-	WhichKey WhichKeyIconPurple
-]],
-	{ fg = iris }
-)
-hi("AvanteSubtitle", { fg = med, bg = foam })
-hi("AvanteThirdTitle", { fg = med, bg = iris })
-hi("AvanteTitle", { fg = high, bg = rose })
 hi("BeastModeInsert", { fg = leaf, bg = black, bold = true })
 hi("BeastModeNormal", { fg = text, bg = black, bold = true })
 hi("BeastModeReplace", { fg = love, bg = black, bold = true })
 hi("BeastModeVisual", { fg = iris, bg = black, bold = true })
-hi("BlinkCmpDefault NeotestBorder NeotestExpandMarker NeotestIndent", { fg = med })
-hi("BlinkCmpDoc BlinkCmpDocSeparator", { bg = low })
-hi("BlinkCmpDocBorder", { fg = high })
+hi("DiffviewFilePanelConflicts", { fg = iris })
+hi("DiffviewFilePanelCounter DiffviewHash DiffviewReflogSelector", { fg = rose })
 hi(
 	[[
-	BlinkCmpKindColor BlinkCmpKindReference BlinkCmpKindValue DapUIWatchesEmpty DashboardShortcut
 	DiffviewFilePanelDeletions DiffviewStatusBroken DiffviewStatusDeleted DiffviewStatusUnknown
-	FzfLuaHeaderText GitSignsDelete GitSignsDeleteNr GrugFarResultsRemoveIndicator
-	LspSagaRenamePromptPrefix MiniDepsChangeRemoved MiniDiffSignDelete MiniIconsRed MiniTestFail
-	NavicIconsNull NeoTreeGitDeleted NeogitChangeDeleted NeotestFailed NeotestTarget NotifyERRORTitle
-	NvimTreeFileDeleted NvimTreeGitDeleted OilOrphanLink OilOrphanLinkHidden OilOrphanLinkTargetHidden
-	RainbowDelimiterRed VimwikiNoExistsLink WhichKeyIconRed
+	GitSignsDelete GitSignsDeleteNr OilOrphanLink OilOrphanLinkHidden OilOrphanLinkTargetHidden
 ]],
 	{ fg = love }
 )
-hi("BlinkCmpLabelDeprecated", { fg = muted, strikethrough = true })
 hi(
 	[[
-	BlinkCmpLabelMatch CmpItemAbbr CmpItemAbbrMatchFuzzy DapUIFrameName DapUIValue DapUIVariable
-	DiffviewFilePanelFileName FzfLuaFilePart MiniFilesFile NavicIconsVariable NeotestFile
-	NvimTreeImageFile OilDirIcon OilFile OilPermissionSetgid OilPermissionSetuid OilPermissionSticky
-	OilPermissionWrite OilSocket OilTypeFifo OilTypeFile OilTypeSocket
+	DiffviewFilePanelFileName OilDirIcon OilFile OilPermissionSetgid OilPermissionSetuid
+	OilPermissionSticky OilPermissionWrite OilSocket OilTypeFifo OilTypeFile OilTypeSocket
 ]],
 	{ fg = text }
 )
+hi("DiffviewFilePanelInsertions DiffviewStatusAdded GitSignsAdd GitSignsAddNr", { fg = leaf })
 hi(
 	[[
-	BufferCurrent BufferCurrentIndex FzfLuaCursorLine MiniTablineCurrent NeoTreeTabActive
-	NvimTreeOpenedFile RenderMarkdownCodeInline TelescopeSelection
+	DiffviewFilePanelRootPath DiffviewFilePanelTitle DiffviewFolderName DiffviewReference
+	DiffviewSecondary DiffviewStatusModified DiffviewStatusTypeChange DiffviewStatusUnmerged
+	GitSignsChange GitSignsChangeNr
 ]],
-	{ fg = text, bg = overlay }
+	{ fg = foam }
 )
-hi("BufferCurrentMod", { fg = foam, bg = overlay })
-hi("BufferCurrentSign MiniStatuslineDevinfo", { fg = subtle, bg = overlay })
-hi("BufferCurrentTarget", { fg = gold, bg = overlay })
+hi("DiffviewFilePanelSelected OilTrash", { fg = gold })
 hi(
 	[[
-	BufferInactive BufferInactiveIndex BufferVisible BufferVisibleIndex DiffviewFolderSign
-	DiffviewStatusCopied DiffviewStatusUntracked FzfLuaBufFlagAlt FzfLuaBufFlagCur
-	GitSignsCurrentLineBlame LspSagaAutoPreview MiniIconsGrey MiniJump2dDim MiniStarterFooter
-	NavicIconsOperator NavicSeparator NavicText NeoTreeGitUntracked NeoTreeTabInactive
-	NeogitChangeCopied NeotestSkipped NeotestUnknown NvimTreeFolderIcon OilEmpty OilFileHidden OilHidden
-	OilLinkTarget OilLinkTargetHidden OilMtime OilPermissionNone OilPermissionRead OilSize
-	OilSocketHidden OilTrashSourcePath RenderMarkdownQuote RenderMarkdownTableHead
-	RenderMarkdownTableRow RenderMarkdownUnchecked TelescopePromptPrefix TroubleText VimwikiHR
-	VimwikiHeaderChar WhichKeyIconGrey WhichKeySeparator
+	DiffviewFolderSign DiffviewStatusCopied DiffviewStatusUntracked GitSignsCurrentLineBlame OilEmpty
+	OilFileHidden OilHidden OilLinkTarget OilLinkTargetHidden OilMtime OilPermissionNone
+	OilPermissionRead OilSize OilSocketHidden OilTrashSourcePath
 ]],
 	{ fg = subtle }
 )
-hi("BufferTabpageFill", { fg = none, bg = none })
-hi("CmpItemAbbrDeprecated", { fg = subtle, strikethrough = true })
-hi("CmpItemAbbrMatch OilDir OilPermissionExecute OilTypeDir", { fg = text, bold = true })
-hi("CmpItemKind CmpItemMenu", { fg = soft })
-hi(
-	[[
-	DapUIFloatBorder FzfLuaBorder LspFloatWinBorder LspSagaDefPreviewBorder MiniStatuslineFilename
-	NotifyDEBUGBorder TelescopeBorder WhichKeyBorder
-]],
-	{ fg = muted, bg = surface }
-)
-hi(
-	[[
-	DiffviewFilePanelInsertions DiffviewStatusAdded GitSignsAdd GitSignsAddNr GrugFarResultsAddIndicator
-	MiniDepsChangeAdded MiniDiffSignAdd MiniIconsGreen NeoTreeGitAdded NeogitChangeAdded
-	NeogitChangeNewFile NvimTreeFileStaged NvimTreeGitNew NvimTreeGitStaged RainbowDelimiterGreen
-	WhichKeyIconGreen
-]],
-	{ fg = leaf }
-)
-hi("FlashLabel MiniHipatternsFixme MiniStatuslineModeCommand Sneak", { fg = black, bg = love })
+hi("DiffviewNormal DiffviewWinSeparator", { fg = text, bg = surface })
+hi("DiffviewPrimary DiffviewStatusRenamed", { fg = pine })
+hi("DiffviewStatusIgnored", { fg = muted })
 hi("GitSignsAddLn", { bg = "#1e2f19" })
 hi("GitSignsChangeLn", { bg = "#192b2e" })
 hi("GitSignsDeleteLn", { bg = "#2d1819" })
-hi("HopNextKey MiniDiffOverDelete PounceAccept", { fg = love, bg = "#2b1819" })
-hi("HopNextKey1 MiniDiffOverChange", { fg = foam, bg = "#122224" })
-hi("HopNextKey2", { fg = pine, bg = "#191f28" })
-hi("IblIndent IblWhitespace SnacksIndent SnacksIndentBlank SnacksIndentChunk", { fg = overlay })
-hi(
-	[[
-	LspFloatWinNormal MiniClueTitle MiniDiffOverContext MiniPickBorderText MiniPickPrompt
-	NeogitDiffContextHighlight NeogitHunkHeader NeogitHunkHeaderHighlight WhichKeyFloat
-]],
-	{ bg = surface }
-)
-hi("LspSagaCodeActionBorder MiniFilesTitleFocused", { fg = rose, bg = surface })
-hi("LspSagaDiagnosticBorder NotifyWARNBorder", { fg = gold, bg = surface })
-hi("LspSagaRenameBorder", { fg = pine, bg = surface })
-hi("LspSagaSignatureHelpBorder NotifyINFOBorder", { fg = foam, bg = surface })
-hi("MiniAnimateCursor", { reverse = true, nocombine = true })
-hi("MiniCompletionActiveParameter MiniCursorword MiniCursorwordCurrent", { underline = true })
-hi("MiniDiffOverAdd", { fg = leaf, bg = "#1c2018" })
-hi("MiniHipatternsHack", { fg = black, bg = gold })
-hi("MiniHipatternsNote MiniStatuslineModeInsert", { fg = black, bg = foam })
-hi("MiniHipatternsTodo", { fg = black, bg = leaf })
-hi("MiniJump", { sp = gold, undercurl = true })
-hi("MiniJump2dSpot", { fg = gold, nocombine = true })
-hi("MiniJump2dSpotAhead", { fg = foam, bg = surface, nocombine = true })
-hi("MiniJump2dSpotUnique", { fg = rose, nocombine = true })
-hi("MiniStarterCurrent", { nocombine = true })
-hi("MiniStatuslineModeNormal MiniStatuslineModeOther", { fg = black, bg = rose })
-hi("MiniStatuslineModeReplace", { fg = black, bg = pine })
-hi("MiniStatuslineModeVisual", { fg = black, bg = iris })
-hi("MiniTablineHidden", { fg = subtle, bg = surface })
-hi("MiniTablineModifiedCurrent", { fg = overlay, bg = text })
-hi("MiniTablineModifiedHidden", { fg = surface, bg = subtle })
-hi("MiniTablineModifiedVisible", { fg = surface, bg = text })
-hi("MiniTestEmphasis", {})
-hi("MiniTrailspace ModesDelete", { bg = love })
-hi("ModesCopy", { bg = gold })
-hi("ModesFormat", { bg = rose })
-hi("ModesInsert", { bg = foam })
-hi("ModesReplace", { bg = pine })
-hi("ModesVisual", { bg = iris })
-hi("NeotestFocused", { fg = gold, bg = med })
-hi("NoiceCursor", { fg = high, bg = text })
-hi("NotifyERRORBorder", { fg = love, bg = surface })
-hi("NotifyTRACEBorder TroubleCount", { fg = iris, bg = surface })
 hi("OilChange", { fg = foam, bold = true })
 hi("OilCopy OilCreate OilRestore", { fg = leaf, bold = true })
 hi("OilDelete OilOrphanLinkTarget OilPurge", { fg = love, bold = true })
+hi("OilDir OilPermissionExecute OilTypeDir", { fg = text, bold = true })
 hi("OilDirHidden", { fg = subtle, bold = true })
 hi("OilExecutable OilExecutableHidden", { fg = green, bold = true })
 hi("OilLink OilTypeLink", { fg = text, underline = true })
 hi("OilLinkHidden", { fg = subtle, underline = true })
 hi("OilMove", { fg = gold, bold = true })
-hi("PounceAcceptBest", { fg = gold, bg = "#282110" })
-hi("RenderMarkdownCode SagaShadow TreesitterContext", { bg = overlay })
-hi(
-	[[
-	RenderMarkdownH1Bg RenderMarkdownH2Bg RenderMarkdownH3Bg RenderMarkdownH4Bg RenderMarkdownH5Bg
-	RenderMarkdownH6Bg
-]],
-	{ bg = "#333333" }
-)
 hi("SignAdd", { fg = leaf, bg = none })
 hi("SignChange", { fg = foam, bg = none })
 hi("SignDelete", { fg = love, bg = none })
@@ -475,117 +312,16 @@ hi("StatusLineBold", { fg = black, bg = text, bold = true })
 hi("StatusLineDim", { fg = "#4a4a4a", bg = text })
 hi("StatusLineError", { fg = "#8c2a2e", bg = text, bold = true })
 hi("StatusLineWarn", { fg = "#664600", bg = text, bold = true })
-hi("TelescopeSelectionCaret TreesitterContextLineNumber", { fg = rose, bg = overlay })
-link(
-	"CmpItemKind",
-	[[
-	CmpItemKindClass CmpItemKindFunction CmpItemKindInterface CmpItemKindMethod CmpItemKindSnippet
-	CmpItemKindVariable
-]]
-)
-link("Comment", "DiffviewFilePanelPath GrugFarInputPlaceholder MiniDepsPlaceholder MiniStarterInactive")
-link("Conceal", "RenderMarkdownTableFill")
-link("CurSearch", "GrugFarResultsMatch")
-link("CursorLine", "MiniFilesCursorLine MiniPickMatchCurrent MiniPickPreviewLine")
-link("DapUIBreakpointsPath", "DapUIBreakpointsLine DapUIDecoration DapUILineNumber DapUIScope DapUIStoppedThread")
-link("DapUIThread", "DapUIBreakpointsInfo DapUIWatchesValue")
-link("DapUIWatchesEmpty", "DapUIWatchesError")
-link("Delimiter", "MiniMapSymbolView MiniStarterItemBullet")
-link("DiagnosticFloatingError", "MiniClueNextKeyWithPostkeys")
-link("DiagnosticFloatingHint", "MiniClueNextKey MiniPickHeader")
-link("DiagnosticFloatingInfo", "MiniClueSeparator")
-link("DiagnosticFloatingWarn", "MiniClueDescGroup MiniFilesBorderModified MiniPickBorderBusy")
-link("DiagnosticHint", "MiniDepsHint")
-link("DiagnosticInfo", "MiniDepsInfo")
-link("DiagnosticWarn", "MiniDepsMsgBreaking")
-link("DiffAdd", "MiniDepsTitleUpdate NeogitDiffAddHighlight")
-link("DiffDelete", "MiniDepsTitleError NeogitDiffDeleteHighlight")
-link("DiffText", "MiniDepsTitleSame")
-link("Directory", "MiniFilesDirectory MiniPickIconDirectory")
-link("FloatBorder", "MiniClueBorder MiniFilesBorder MiniNotifyBorder MiniPickBorder")
-link("FloatTitle", "FzfLuaTitle GrugFarHelpWinHeader MiniFilesTitle MiniNotifyTitle WhichKeyTitle")
-link("GrugFarResultsLineNo", "GrugFarResultsLineColumn")
-link("IncSearch", "LeapLabelPrimary MiniOperatorsExchangeFrom MiniPickPreviewRegion MiniSurround SneakScope")
-link("LspFloatWinBorder", "LspSagaHoverBorder LspSagaLspFinderBorder")
-link("LspReferenceRead", "IlluminatedWordRead")
-link("LspReferenceText", "IlluminatedWordText")
-link("LspReferenceWrite", "IlluminatedWordWrite")
-link("LspSagaCodeActionBorder", "LspSagaCodeActionTruncateLine")
-link("LspSagaDiagnosticBorder", "LspSagaDiagnosticTruncateLine")
-link("LspSagaHoverBorder", "LspSagaDocTruncateLine")
-link("LspSagaSignatureHelpBorder", "LspSagaShTruncateLine")
-link("MatchParen", "LeapMatch")
-link("MiniPickNormal", "MiniPickIconFile")
-link("MiniStatuslineDevinfo", "MiniStatuslineFileinfo")
-link("MiniStatuslineFilename", "MiniStatuslineInactive")
-link("MoreMsg", "MiniStarterQuery")
-link("Normal", "MiniStarterItem NvimTreeNormal")
-link(
-	"NormalFloat",
-	[[
-	FzfLuaNormal MiniAnimateNormalFloat MiniClueDescSingle MiniFilesNormal MiniMapNormal
-	MiniNotifyNormal MiniPickNormal NotifyBackground NotifyDEBUGBody NotifyERRORBody NotifyINFOBody
-	NotifyTRACEBody NotifyWARNBody TelescopeNormal WhichKeyNormal
-]]
-)
-link("NotifyDEBUGTitle", "NotifyDEBUGIcon")
-link("NotifyERRORTitle", "NotifyERRORIcon")
-link("NotifyINFOTitle", "NotifyINFOIcon")
-link("NotifyTRACETitle", "NotifyTRACEIcon")
-link("NotifyWARNTitle", "NotifyWARNIcon")
-link("NvimTreeFolderName", "NvimTreeOpenedFolderName")
-link("NvimTreeNormal", "NvimTreeSpecialFile")
-link("Search", "MiniTablineTabpagesection PounceGap PounceMatch")
-link("Special", "MiniMapSymbolCount")
-link("StatusLineTerm", "LeapLabelSecondary NeoTreeTitleBar NvimTreeWindowPicker SneakCurrent")
-link("TabLineFill", "MiniTablineFill")
-link("TelescopeNormal", "TelescopePromptNormal")
-link("Title", "MiniDepsTitle MiniMapSymbolLine MiniStarterHeader")
-link("Visual", "MiniPickMatchMarked")
-link("WarningMsg", "MiniStarterItemPrefix")
-link("WinSeparator", "NeoTreeTabSeparatorActive NeoTreeTabSeparatorInactive")
-link("markdownH1", "NeorgHeading1Title VimwikiHeader1")
-link("markdownH1Delimiter", "NeorgHeading1Prefix")
-link("markdownH2", "NeorgHeading2Title VimwikiHeader2")
-link("markdownH2Delimiter", "NeorgHeading2Prefix")
-link("markdownH3", "NeorgHeading3Title VimwikiHeader3")
-link("markdownH3Delimiter", "NeorgHeading3Prefix")
-link("markdownH4", "NeorgHeading4Title VimwikiHeader4")
-link("markdownH4Delimiter", "NeorgHeading4Prefix")
-link("markdownH5", "NeorgHeading5Title VimwikiHeader5")
-link("markdownH5Delimiter", "NeorgHeading5Prefix")
-link("markdownH6", "NeorgHeading6Title VimwikiHeader6")
-link("markdownH6Delimiter", "NeorgHeading6Prefix")
-link("markdownUrl", "VimwikiLink")
+link("Comment", "DiffviewFilePanelPath")
 
 if vim.g.beast_transparent == true then
-	hi(
-		[[
-		DapUIFloatBorder FloatBorder FoldColumn FzfLuaBorder LspFloatWinBorder LspSagaDefPreviewBorder
-		NotifyDEBUGBorder TelescopeBorder WhichKeyBorder
-	]],
-		{ fg = muted, bg = none }
-	)
+	hi("FloatBorder FoldColumn", { fg = muted, bg = none })
 	hi("FloatFooter PmenuExtra PmenuKind", { fg = soft, bg = none })
 	hi("FloatTitle PmenuMatch TabLineSel", { fg = text, bg = none, bold = true })
-	hi("Folded TelescopeNormal WinBarNC", { fg = subtle, bg = none })
-	hi("IblIndent IblWhitespace", { fg = overlay, bg = none })
-	hi("IblScope LspSagaSignatureHelpBorder NotifyINFOBorder", { fg = foam, bg = none })
+	hi("Folded WinBarNC", { fg = subtle, bg = none })
 	hi("LineNr", { fg = "#957352", bg = none })
-	hi("LspSagaCodeActionBorder MiniFilesTitleFocused TreesitterContextLineNumber", { fg = rose, bg = none })
-	hi("LspSagaDiagnosticBorder NotifyWARNBorder", { fg = gold, bg = none })
-	hi("LspSagaRenameBorder", { fg = pine, bg = none })
-	hi(
-		[[
-		MiniPickBorderText MiniPickPrompt PmenuSbar PmenuThumb SignColumn TreesitterContext TroubleNormal
-		WhichKeyFloat WhichKeyNormal
-	]],
-		{ bg = none }
-	)
-	hi("Normal NormalFloat NormalNC Pmenu TelescopePromptNormal TelescopeSelection WinBar", { fg = text, bg = none })
-	hi("NotifyERRORBorder", { fg = love, bg = none })
-	hi("NotifyTRACEBorder", { fg = iris, bg = none })
-	hi("TelescopeSelectionCaret", { fg = rose })
+	hi("Normal NormalFloat NormalNC Pmenu WinBar", { fg = text, bg = none })
+	hi("PmenuSbar PmenuThumb SignColumn", { bg = none })
 end
 
 if vim.g.beast_bold_definitions == true then
