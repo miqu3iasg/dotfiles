@@ -78,7 +78,7 @@ require("luasnip.loaders.from_lua").lazy_load({
 ---Disabled per buffer with `vim.b.completion = false`, and on big files.
 ---@param buf integer
 ---@return boolean
-local function completion_allowed(buf) return vim.b[buf].completion ~= false and not require("lib.bigfile").is_big(buf) end
+local function completion_allowed(buf) return vim.b[buf].completion ~= false end
 
 -- Registers the client as a completion source, only on request. `autotrigger`
 -- stays off so nothing pops up while typing.
