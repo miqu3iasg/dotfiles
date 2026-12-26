@@ -5,7 +5,6 @@
 --
 -- Formatting runs only when neither `g:disable_autoformat` nor
 -- `b:disable_autoformat` is set.
---
 
 local M = {}
 
@@ -18,9 +17,7 @@ function M.enabled(bufnr)
 end
 
 ---Disable autoformat globally.
-function M.disable()
-	vim.g.disable_autoformat = true
-end
+function M.disable() vim.g.disable_autoformat = true end
 
 ---Enable autoformat globally and clear the override of the current buffer.
 function M.enable()
