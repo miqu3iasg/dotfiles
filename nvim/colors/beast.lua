@@ -3,8 +3,8 @@
 -- Dark-only colorscheme where code is plain text and only strings, numbers and
 -- comments carry a hue.
 --
--- Opt-in settings (set before loading): vim.g.beast_transparent,
--- vim.g.beast_bold_definitions, vim.g.beast_dim_punctuation
+-- The main background is transparent, so the terminal color shows through.
+-- Opt-in settings (set before loading): vim.g.beast_bold_definitions, vim.g.beast_dim_punctuation
 --
 -- Copyright (c) Miquéias Alves Medeiros <https://github.com/miqu3iasg>
 -- SPDX-License-Identifier: MIT
@@ -51,26 +51,23 @@ hi("DiffText", { bg = high, bold = true })
 hi("EndOfBuffer NonText SpecialKey WinSeparator", { fg = muted })
 hi("Error", { fg = love, bg = "#2a1314" })
 hi("ErrorMsg Removed healthError", { fg = love })
-hi("FloatBorder", { fg = muted, bg = surface })
-hi("FloatFooter PmenuExtra PmenuKind", { fg = soft, bg = surface })
-hi("FloatTitle PmenuMatch", { fg = text, bg = surface, bold = true })
-hi("FoldColumn", { fg = muted, bg = black })
-hi("Folded TabLine", { fg = subtle, bg = overlay })
+hi("FloatBorder FoldColumn", { fg = muted, bg = none })
+hi("FloatFooter PmenuExtra PmenuKind", { fg = soft, bg = none })
+hi("FloatTitle PmenuMatch TabLineSel", { fg = text, bg = none, bold = true })
+hi("Folded WinBarNC", { fg = subtle, bg = none })
 hi("IncSearch", { fg = "#ffe7b2", bg = "#7c5e1d", bold = true })
-hi("LineNr", { fg = "#957352", bg = black })
+hi("LineNr", { fg = "#957352", bg = none })
 hi("MatchParen", { fg = white, bg = med, bold = true, underline = true })
 hi("ModeMsg Title", { fg = text, bold = true })
-hi("Normal NormalNC WinBar", { fg = text, bg = black })
-hi("NormalFloat Pmenu", { fg = text, bg = surface })
+hi("Normal NormalFloat NormalNC Pmenu WinBar", { fg = text, bg = none })
 hi("PmenuExtraSel PmenuKindSel", { fg = soft, bg = high })
 hi("PmenuMatchSel PmenuSel", { fg = text, bg = high, bold = true })
-hi("PmenuSbar PmenuThumb", { bg = surface })
+hi("PmenuSbar PmenuThumb SignColumn", { bg = none })
 hi("QuickFixLine SnippetTabstopActive Visual VisualNOS", { bg = high })
 hi("RedrawDebugClear", { fg = black, bg = gold })
 hi("RedrawDebugComposed", { fg = black, bg = pine })
 hi("RedrawDebugRecompose", { fg = black, bg = love })
 hi("Search", { fg = "#78aae2", bg = "#213450" })
-hi("SignColumn", { bg = black })
 hi("SnippetTabstop", { bg = med })
 hi("SpellBad", { sp = love, undercurl = true })
 hi("SpellCap", { sp = text, undercurl = true })
@@ -79,13 +76,12 @@ hi("SpellRare", { sp = iris, undercurl = true })
 hi("StatusLine", { fg = black, bg = text, bold = true, nocombine = true })
 hi("StatusLineNC", { fg = black, bg = "#8a8a8a", bold = true, nocombine = true })
 hi("Substitute", { fg = white, bg = "#556c37", bold = true })
-hi("TabLineSel", { fg = text, bg = black, bold = true })
+hi("TabLine", { fg = subtle, bg = overlay })
 hi("Todo", { fg = soft, bold = true })
 hi("Underlined", { underline = true })
 hi("WarningMsg healthWarning", { fg = gold })
 hi("Whitespace", { fg = med })
 hi("WildMenu", { fg = text, bg = high })
-hi("WinBarNC", { fg = subtle, bg = black })
 hi("htmlBold htmlItalic", {})
 link("@markup.heading", "markdownHeadingDelimiter")
 link("@markup.heading.1", "markdownH1")
@@ -290,7 +286,7 @@ hi(
 ]],
 	{ fg = subtle }
 )
-hi("DiffviewNormal DiffviewWinSeparator", { fg = text, bg = surface })
+hi("DiffviewNormal DiffviewWinSeparator", { fg = text, bg = none })
 hi("DiffviewPrimary DiffviewStatusRenamed", { fg = pine })
 hi("DiffviewStatusIgnored", { fg = muted })
 hi("GitSignsAddLn", { bg = "#1e2f19" })
@@ -313,16 +309,6 @@ hi("StatusLineDim", { fg = "#4a4a4a", bg = text })
 hi("StatusLineError", { fg = "#8c2a2e", bg = text, bold = true })
 hi("StatusLineWarn", { fg = "#664600", bg = text, bold = true })
 link("Comment", "DiffviewFilePanelPath")
-
-if vim.g.beast_transparent == true then
-	hi("FloatBorder FoldColumn", { fg = muted, bg = none })
-	hi("FloatFooter PmenuExtra PmenuKind", { fg = soft, bg = none })
-	hi("FloatTitle PmenuMatch TabLineSel", { fg = text, bg = none, bold = true })
-	hi("Folded WinBarNC", { fg = subtle, bg = none })
-	hi("LineNr", { fg = "#957352", bg = none })
-	hi("Normal NormalFloat NormalNC Pmenu WinBar", { fg = text, bg = none })
-	hi("PmenuSbar PmenuThumb SignColumn", { bg = none })
-end
 
 if vim.g.beast_bold_definitions == true then
 	hi(
