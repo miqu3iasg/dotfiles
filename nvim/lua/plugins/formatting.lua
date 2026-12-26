@@ -90,6 +90,6 @@ require("conform").setup({
 		if not autoformat.enabled(bufnr) then
 			return
 		end
-		return { timeout_ms = 2000, lsp_format = "fallback" }
+		return { timeout_ms = 2000 }
 	end,
 })
