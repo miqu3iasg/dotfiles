@@ -79,12 +79,8 @@ vim.pack.add({
 	-- Package manager for language servers, formatters, linters and debuggers.
 	{ src = "https://github.com/mason-org/mason.nvim" },
 
-
-
 	-- Gives lua_ls the types and annotations of the Neovim API and plugins.
 	{ src = "https://github.com/folke/lazydev.nvim" },
-
-
 
 	-- Navigation between Neovim splits and tmux panes with the same keybindings.
 	{ src = "https://github.com/christoomey/vim-tmux-navigator" },
