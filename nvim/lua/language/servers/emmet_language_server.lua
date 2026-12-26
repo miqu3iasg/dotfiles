@@ -11,9 +11,12 @@
 --
 -- See: https://github.com/olegtsaplin/emmet_language_server
 
+local mason_bin = vim.fn.stdpath("data") .. "/mason/bin"
+
 ---@type UserLspServerModule
 return {
 	config = {
+		cmd = { mason_bin .. "/emmet-language-server", "--stdio" },
 		filetypes = { "templ", "html", "css", "scss", "php", "javascriptreact", "typescriptreact" },
 	},
 }
