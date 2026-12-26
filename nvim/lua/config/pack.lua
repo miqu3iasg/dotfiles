@@ -79,14 +79,12 @@ vim.pack.add({
 	-- Package manager for language servers, formatters, linters and debuggers.
 	{ src = "https://github.com/mason-org/mason.nvim" },
 
-	-- Bridges mason.nvim and nvim-lspconfig and installs language servers.
-	{ src = "https://github.com/mason-org/mason-lspconfig.nvim" },
+
 
 	-- Gives lua_ls the types and annotations of the Neovim API and plugins.
 	{ src = "https://github.com/folke/lazydev.nvim" },
 
-	-- Default configurations for Neovim's built-in LSP client, used for the frontend servers.
-	{ src = "https://github.com/neovim/nvim-lspconfig" },
+
 
 	-- Navigation between Neovim splits and tmux panes with the same keybindings.
 	{ src = "https://github.com/christoomey/vim-tmux-navigator" },
