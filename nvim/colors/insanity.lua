@@ -5,7 +5,6 @@
 -- Copyright (c) Robertus Chris <diawan@pm.me>
 -- Copyright (c) Miquéias Medeiros <contatomiqueiasalvesdev@gmail.com>
 --
--- See: lua/lib/colors.lua
 -- See: https://github.com/bruhtus/dotfiles/blob/master/.vim/colors/insanity.vim
 --
 -- SPDX-License-Identifier: MIT
@@ -15,516 +14,219 @@ if vim.fn.exists("syntax_on") == 1 then
 	vim.cmd("syntax reset")
 end
 vim.o.termguicolors = true
-vim.g.colors_name = "insanity"
 vim.o.background = "dark"
+vim.g.colors_name = "insanity"
 
-local lib = require("lib.colors")
+local none, black = "NONE", "#000000"
+local surface, popup = "#111111", "#0d0d0d"
+local faint, gray, fg = "#3b3b3b", "#808080", "#d8d8d8"
+local guide, comment, split = "#2e2e2e", "#636262", "#5a5a5a"
+local red, green, yellow, blue = "#d75f5f", "#7a9c7a", "#7d7d70", "#5f87ff"
+local magenta, cyan = "#d787af", "#80bdbd"
+local br_red, br_yellow, br_cyan = "#ff5f5f", "#ffd751", "#c9d6d6"
 
-local colors = {
-	-- single background; the only other "surface" tone is `cursorline`
-	bg = "#000000",
-	cursorline = "#111111", -- state tone: cursorline, statusline, selected menu item, matchparen, references
-	popup_bg = "#0d0d0d", -- completion menu and docs popup
-	popup_sel = "#1c1c1c", -- selected item inside the popup
+local function hi(names, spec)
+	for name in names:gmatch("%S+") do
+		vim.api.nvim_set_hl(0, name, spec)
+	end
+end
+local function link(target, names) hi(names, { link = target }) end
 
-	fg_0 = "#3b3b3b",
-	fg_1 = "#808080",
-	fg_2 = "#d8d8d8",
-	fg_3 = "#d8d8d8",
+-- Editor UI
+hi("Normal", { fg = fg, bg = none, nocombine = true })
+hi("NormalFloat", { bg = none })
+hi("WildMenu", { fg = fg, bg = none })
+hi("Pmenu", { fg = fg, bg = none, nocombine = true })
+hi("PmenuSbar TabLineFill", { bg = none, nocombine = true })
+hi("SignColumn @lsp.type.comment", {})
+hi("FloatBorder", { fg = "#2a2a2a", bg = none })
+hi("VertSplit WinSeparator", { fg = split, bg = none })
+hi("ColorColumn CursorLine LspReferenceText LspReferenceRead", { bg = surface })
+hi("LspReferenceWrite", { bg = surface, underline = true })
+hi("Conceal", { fg = faint, nocombine = true })
+hi("Cursor", { fg = black, bg = fg })
+hi("TermCursorNC", { fg = black, bg = gray })
+hi("CursorLineNr", { fg = comment, bold = true })
+hi("LineNr LineNrAbove", { fg = comment })
+hi("Whitespace IblIndent", { fg = guide })
+hi("IblScope @markup.raw.delimiter @markup.list.checked", { fg = faint })
+hi("Directory", { fg = blue })
+hi("MatchParen", { fg = br_cyan, bg = surface, bold = true })
+hi("NonText", { fg = gray, nocombine = true })
+hi("Search", { fg = fg, bg = "#d75fd7" })
+hi("Visual", { bg = "#2d2d2d" })
+hi("ErrorMsg", { fg = br_red, nocombine = true })
+hi("WarningMsg", { fg = fg, nocombine = true })
+hi("QuickFixLine healthSuccess", { fg = green })
+hi("Folded DiagnosticUnnecessary", { fg = gray })
+hi("PmenuSel", { fg = fg, bg = surface })
+hi("PmenuThumb", { bg = faint })
+hi("PmenuMatch", { fg = fg, bold = true })
+hi("StatusLine", { fg = fg, bg = surface, nocombine = true })
+hi("StatusLineNC", { fg = "#878769", bg = popup, nocombine = true })
+hi("TabLine", { fg = yellow, bg = none, nocombine = true })
+hi("TabLineSel", { fg = gray, bg = none, nocombine = true })
+hi("SpellBad", { undercurl = true, sp = red })
+hi("SpellCap", { undercurl = true, sp = blue })
 
-	linenr = "#3a3a3a",
-	linenr_cur = "#585858",
-	linenr_above = "#2e2e2e",
+-- Diff and git
+hi("DiffAdd", { fg = green, bg = "#0c130c" })
+hi("DiffChange", { fg = br_yellow, bg = "#13120c" })
+hi("DiffDelete", { fg = red, bg = "#130c0c" })
+hi("DiffText", { fg = fg, bg = "#2a1414" })
+hi("Added GitSignsAdd", { fg = green })
+hi("Changed GitSignsChange", { fg = yellow })
+hi("Removed GitSignsDelete", { fg = red })
 
-	border = "#2a2a2a",
-	split = "#5a5a5a",
-	statusline_nc = "#878769",
+-- Oil (OilExecutable needs view_options.highlight_filename in the oil setup)
+hi("OilDir OilDirIcon", { fg = fg, bold = true })
+hi("OilExecutable", { fg = green })
 
-	comment = "#636262",
-	comment_doc = "#636262",
+-- Syntax
+hi("Title Special FunctionBuiltin @variable @function @function.method @markup.raw.block @markup.list.unchecked @markup.heading.4", { fg = fg })
+hi(
+	"Operator Delimiter @variable.member @variable.builtin @variable.parameter @variable.parameter.builtin @property @module.builtin @string.special.symbol @operator @keyword.operator @keyword.conditional.ternary @punctuation.bracket @punctuation.delimiter @punctuation.special @markup.raw @lsp.typemod.variable.readonly",
+	{ fg = fg }
+)
+hi("Comment LspInlayHint @comment.documentation", { fg = comment })
+hi("String", { fg = green, nocombine = true })
+hi("@string.documentation", { fg = green })
+hi("@string.regexp", { fg = magenta })
+hi("SpecialChar Todo @string.escape @string.special @character.special @markup.math", { fg = br_cyan })
+hi("Link @markup.link @markup.link.label", { fg = cyan })
+hi("@string.special.url", { fg = cyan, underline = true })
+hi("@constant.builtin @boolean @markup.heading.1 @markup.heading.2 @markup.heading.3", { fg = fg, bold = true })
+hi("@tag.attribute", { fg = fg, italic = true })
 
-	red = "#d75f5f",
-	green = "#7a9c7a",
-	yellow = "#7d7d70",
-	blue = "#5f87ff",
-	magenta = "#d787af",
-	cyan = "#80bdbd",
+-- Markup
+hi("@markup.strong", { bold = true })
+hi("@markup.italic", { fg = comment, italic = true })
+hi("@markup.strikethrough", { fg = gray, strikethrough = true })
+hi("@markup.underline", { underline = true })
+hi("@markup.heading.5 @markup.link.url @markup.list", { fg = gray })
+hi("@markup.heading.6 @markup.quote", { fg = gray, italic = true })
 
-	br_red = "#ff5f5f",
-	br_green = "#93b093",
-	br_yellow = "#ffd751",
-	br_blue = "#5fafff",
-	br_magenta = "#d75fd7",
-	br_cyan = "#c9d6d6",
+-- Diagnostics
+hi("DiagnosticError", { fg = br_red })
+hi("DiagnosticWarn DiagnosticVirtualTextWarn", { fg = yellow })
+hi("DiagnosticInfo DiagnosticVirtualTextHint", { fg = cyan })
+hi("DiagnosticHint", { fg = "#5fafff" })
+hi("DiagnosticOk DiagnosticVirtualTextOk", { fg = green })
+hi("DiagnosticVirtualTextError", { fg = red })
+hi("DiagnosticVirtualTextInfo", { fg = blue })
+hi("DiagnosticUnderlineError", { undercurl = true, sp = br_red })
+hi("DiagnosticUnderlineWarn", { undercurl = true, sp = br_yellow })
+hi("DiagnosticUnderlineInfo", { undercurl = true, sp = blue })
+hi("DiagnosticUnderlineHint", { undercurl = true, sp = cyan })
+hi("DiagnosticUnderlineOk", { undercurl = true, sp = green })
+hi("DiagnosticDeprecated", { fg = gray, strikethrough = true })
+hi("@lsp.mod.deprecated", { strikethrough = true })
+for _, level in ipairs({ "Error", "Warn", "Info", "Hint", "Ok" }) do
+	link("Diagnostic" .. level, "DiagnosticFloating" .. level .. " DiagnosticSign" .. level)
+end
 
-	diff_add_bg = "#0c130c",
-	diff_change_bg = "#13120c",
-	diff_delete_bg = "#130c0c",
-	diff_text_bg = "#2a1414",
-}
+-- Links
+link("Normal", "NormalNC MsgArea ModeMsg Terminal SpellLocal SpellRare TypeBuiltin Character Text Constant Underlined")
+link("Normal", "diffBDiffer diffCommon diffDiffer diffIdentical diffIndexLine diffIsA diffNewFile diffNoEOL diffOldFile diffOnly diffSubname")
+link("Title", "FloatTitle @markup.heading helpHeadline diffLine")
+link("Comment", "FloatFooter Ignore LspCodeLens LspCodeLensSeparator @comment helpSectionDelim helpBar diffComment")
+link("Search", "IncSearch CurSearch Substitute")
+link("NonText", "SpecialKey EndOfBuffer")
+link("StatusLine", "MsgSeparator WinBar StatuslineTerm")
+link("StatusLineNC", "WinBarNC StatuslineTermNC")
+link("ErrorMsg", "healthError Error @comment.error helpDeprecated")
+link("WarningMsg", "healthWarning MoreMsg PopupNotification Question Debug Exception @keyword.debug @comment.warning helpWarning")
+link("Cursor", "lCursor CursorIM TermCursor")
+link("ColorColumn", "CursorColumn CursorLineFold")
+link("CursorLineNr", "CursorLineSign")
+link("LineNrAbove", "LineNrBelow")
+link("Conceal", "FoldColumn")
+link("Visual", "VisualNOS")
+link("Pmenu", "PmenuKind PmenuExtra")
+link("PmenuSel", "PmenuKindSel PmenuExtraSel MessageWindow")
+link("PmenuMatch", "PmenuMatchSel")
+link("TabLine", "ToolbarLine")
+link("TabLineSel", "ToolbarButton")
+link("MatchParen", "LspSignatureActiveParameter")
+link("Link", "Statement @label helpHyperTextJump helpHyperTextEntry helpURL gitcommitSelectedFile gitcommitDiscardedFile gitcommitUntrackedFile")
+link(
+	"Statement",
+	"Keyword Conditional Repeat Label Tag @type.qualifier @keyword @keyword.coroutine @keyword.function @keyword.import @keyword.type @keyword.modifier @keyword.repeat @keyword.return @keyword.conditional @tag"
+)
+link("Special", "SpecialComment Function Identifier IdentifierBuiltin PreProc Type @module @constructor @comment.note")
+link("Constant", "Number Float @constant @number @number.float")
+link("PreProc", "Include Define Macro PreCondit @constant.macro @attribute @attribute.builtin @function.macro @keyword.directive @keyword.directive.define")
+link("Type", "StorageClass Structure Typedef @type @type.definition")
+link("String", "@string helpExample helpVim helpCommand helpHeader gitcommitSummary")
+link("Function", "@function.call @function.method.call")
+link("FunctionBuiltin", "@function.builtin")
+link("TypeBuiltin", "@type.builtin")
+link("Character", "@character")
+link("Exception", "@keyword.exception")
+link("Todo", "@comment.todo helpNote")
+link("Delimiter", "@tag.delimiter")
+link("DiffAdd", "@diff.plus diffAdded")
+link("DiffChange", "@diff.delta diffChanged diffFile")
+link("DiffDelete", "@diff.minus diffRemoved")
 
--- Tints derived from the palette
-colors.visual_bg = lib.blend(colors.fg_1, colors.bg, 0.35) -- neutral gray, no hue
-
--- Colors used for Markdown
-local MD_SAT = 0.8
-local md = {
-	title = "#ffffff", -- headings and bold: brighter than body text
-	blue = lib.desaturate("#5f87ff", MD_SAT),
-	violet = lib.desaturate("#af87d7", MD_SAT),
-	br_violet = lib.desaturate("#af87ff", MD_SAT),
-	prop = "#738296", -- frontmatter keys (same as hollow)
-}
-
--- Terminal colors
-
-lib.terminal_colors({
-	colors.bg,
-	colors.red,
-	colors.green,
-	colors.yellow,
-	colors.blue,
-	colors.magenta,
-	colors.cyan,
-	colors.fg_2,
-	colors.fg_1,
-	colors.br_red,
-	colors.br_green,
-	colors.br_yellow,
-	colors.br_blue,
-	colors.br_magenta,
-	colors.br_cyan,
-	colors.fg_3,
-})
-
--- Highlight groups
-
-local groups = {
-	-- Editor UI
-	ColorColumn = { bg = colors.cursorline },
-	Conceal = { fg = colors.fg_0, nocombine = true },
-	Cursor = { bg = colors.fg_2, fg = colors.bg },
-	CursorLineNr = { fg = colors.linenr_cur, bold = true },
-	Directory = { fg = colors.blue },
-
-	DiffAdd = { bg = colors.diff_add_bg, fg = colors.green },
-	DiffChange = { bg = colors.diff_change_bg, fg = colors.br_yellow },
-	DiffDelete = { bg = colors.diff_delete_bg, fg = colors.red },
-	DiffText = { bg = colors.diff_text_bg, fg = colors.fg_3 },
-
-	ErrorMsg = { fg = colors.br_red, nocombine = true },
-	LineNr = { fg = colors.linenr },
-	LineNrAbove = { fg = colors.linenr_above },
-	LineNrBelow = { link = "LineNrAbove" },
-	MatchParen = { fg = colors.br_cyan, bg = colors.cursorline, bold = true },
-	NonText = { fg = colors.fg_1, nocombine = true },
-
-	Normal = { bg = colors.bg, fg = colors.fg_2, nocombine = true },
-	NormalNC = { link = "Normal" },
-	NormalFloat = { bg = colors.bg },
-	FloatTitle = { link = "Title" },
-	FloatFooter = { link = "Comment" },
-	FloatBorder = { fg = colors.border, bg = colors.bg },
-
-	SignColumn = {},
-
-	Search = { bg = colors.br_magenta, fg = colors.fg_3 },
-	IncSearch = { link = "Search" },
-	CurSearch = { link = "Search" },
-	Substitute = { link = "Search" },
-
-	Title = { fg = colors.fg_2 },
-	QuickFixLine = { fg = colors.green },
-	WarningMsg = { fg = colors.fg_2, nocombine = true },
-	WildMenu = { bg = colors.bg, fg = colors.fg_2 },
-	Whitespace = { fg = colors.linenr_above },
-	SpecialKey = { link = "NonText" },
-	MsgArea = { link = "Normal" },
-	MsgSeparator = { link = "StatusLine" },
-
-	healthError = { link = "ErrorMsg" },
-	healthWarning = { link = "WarningMsg" },
-	healthSuccess = { fg = colors.green },
-
-	lCursor = { link = "Cursor" },
-	CursorIM = { link = "Cursor" },
-	TermCursor = { link = "Cursor" },
-	TermCursorNC = { fg = colors.bg, bg = colors.fg_1 },
-
-	CursorColumn = { link = "ColorColumn" },
-	CursorLine = { bg = colors.cursorline },
-	CursorLineFold = { link = "ColorColumn" },
-	CursorLineSign = { link = "CursorLineNr" },
-	EndOfBuffer = { link = "NonText" },
-
-	VertSplit = { fg = colors.split, bg = colors.bg },
-	WinSeparator = { fg = colors.split, bg = colors.bg },
-	WinBar = { link = "StatusLine" },
-	WinBarNC = { link = "StatusLineNC" },
-
-	Folded = { fg = colors.fg_1 },
-	FoldColumn = { link = "Conceal" },
-
-	MoreMsg = { link = "WarningMsg" },
-	PopupNotification = { link = "WarningMsg" },
-	Question = { link = "WarningMsg" },
-	ModeMsg = { link = "Normal" },
-	Terminal = { link = "Normal" },
-
-	-- Completion menu
-	Pmenu = { bg = colors.bg, fg = colors.fg_2, nocombine = true },
-	PmenuSbar = { bg = colors.bg, nocombine = true },
-	PmenuSel = { bg = colors.cursorline, fg = colors.fg_3 },
-	PmenuThumb = { bg = colors.fg_0 },
-	PmenuKind = { link = "Pmenu" },
-	PmenuKindSel = { link = "PmenuSel" },
-	PmenuExtra = { link = "Pmenu" },
-	PmenuExtraSel = { link = "PmenuSel" },
-	PmenuMatch = { fg = colors.fg_3, bold = true },
-	PmenuMatchSel = { link = "PmenuMatch" },
-	MessageWindow = { link = "PmenuSel" },
-
-	SpellBad = { undercurl = true, sp = colors.red },
-	SpellCap = { undercurl = true, sp = colors.blue },
-	SpellLocal = { link = "Normal" },
-	SpellRare = { link = "Normal" },
-
-	-- Status line
-	StatusLine = { bg = colors.cursorline, fg = colors.fg_2, nocombine = true },
-	StatusLineNC = { bg = colors.popup_bg, fg = colors.statusline_nc, nocombine = true },
-	StatuslineTerm = { link = "StatusLine" },
-	StatuslineTermNC = { link = "StatusLineNC" },
-
-	-- Tab line
-	TabLine = { bg = colors.bg, fg = colors.yellow, nocombine = true },
-	TabLineFill = { bg = colors.bg, nocombine = true },
-	TabLineSel = { bg = colors.bg, fg = colors.fg_1, nocombine = true },
-	ToolbarLine = { link = "TabLine" },
-	ToolbarButton = { link = "TabLineSel" },
-
-	-- Visual selection: neutral tint, no fg, so syntax colors survive
-	Visual = { bg = colors.visual_bg },
-	VisualNOS = { link = "Visual" },
-
-	-- Legacy syntax groups mirror the Treesitter captures above, so filetypes
-	-- without a parser look the same.
-	Keyword = { link = "Statement" },
-	Conditional = { link = "Statement" },
-	Repeat = { link = "Statement" },
-	Label = { link = "Statement" },
-	Tag = { link = "Statement" },
-	Operator = { fg = colors.fg_3 },
-	Number = { link = "Constant" },
-	Float = { link = "Constant" },
-	Include = { link = "PreProc" },
-	Define = { link = "PreProc" },
-	Macro = { link = "PreProc" },
-	PreCondit = { link = "PreProc" },
-	StorageClass = { link = "Type" },
-	Structure = { link = "Type" },
-	Typedef = { link = "Type" },
-	SpecialChar = { fg = colors.br_cyan },
-	SpecialComment = { link = "Special" },
-	Debug = { link = "WarningMsg" },
-
-	-- Classic syntax groups: no bg on Comment/Special/Todo so the cursorline shows through.
-	String = { fg = colors.green, nocombine = true },
-	Todo = { fg = colors.br_cyan },
-	Comment = { fg = colors.comment },
-	Special = { fg = colors.fg_2 },
-	Delimiter = { fg = colors.fg_3 },
-	Link = { fg = colors.cyan },
-	Ignore = { link = "Comment" },
-
-	Function = { link = "Special" },
-	FunctionBuiltin = { fg = colors.fg_2 },
-	Identifier = { link = "Special" },
-	IdentifierBuiltin = { link = "Special" },
-	PreProc = { link = "Special" },
-	Type = { link = "Special" },
-	TypeBuiltin = { link = "Normal" },
-	Exception = { link = "WarningMsg" },
-	Error = { link = "ErrorMsg" },
-	Character = { link = "Normal" },
-	Text = { link = "Normal" },
-	Constant = { link = "Normal" },
-	Underlined = { link = "Normal" },
-	Statement = { link = "Link" },
-
-	-- Diagnostics
-	DiagnosticError = { fg = colors.br_red },
-	DiagnosticWarn = { fg = colors.yellow },
-	DiagnosticInfo = { fg = colors.cyan },
-	DiagnosticHint = { fg = colors.br_blue },
-	DiagnosticOk = { fg = colors.green },
-
-	DiagnosticUnderlineError = { undercurl = true, sp = colors.br_red },
-	DiagnosticUnderlineWarn = { undercurl = true, sp = colors.br_yellow },
-	DiagnosticUnderlineInfo = { undercurl = true, sp = colors.blue },
-	DiagnosticUnderlineHint = { undercurl = true, sp = colors.cyan },
-	DiagnosticUnderlineOk = { undercurl = true, sp = colors.green },
-
-	-- Inline messages are calmer than the sign; no bg so the cursorline shows through.
-	DiagnosticVirtualTextError = { fg = colors.red },
-	DiagnosticVirtualTextWarn = { fg = colors.yellow },
-	DiagnosticVirtualTextInfo = { fg = colors.blue },
-	DiagnosticVirtualTextHint = { fg = colors.cyan },
-	DiagnosticVirtualTextOk = { fg = colors.green },
-
-	DiagnosticFloatingError = { link = "DiagnosticError" },
-	DiagnosticFloatingWarn = { link = "DiagnosticWarn" },
-	DiagnosticFloatingInfo = { link = "DiagnosticInfo" },
-	DiagnosticFloatingHint = { link = "DiagnosticHint" },
-	DiagnosticFloatingOk = { link = "DiagnosticOk" },
-
-	DiagnosticSignError = { link = "DiagnosticError" },
-	DiagnosticSignWarn = { link = "DiagnosticWarn" },
-	DiagnosticSignInfo = { link = "DiagnosticInfo" },
-	DiagnosticSignHint = { link = "DiagnosticHint" },
-	DiagnosticSignOk = { link = "DiagnosticOk" },
-
-	DiagnosticDeprecated = { fg = colors.fg_1, strikethrough = true },
-	DiagnosticUnnecessary = { fg = colors.fg_1 },
-
-	-- LSP
-	LspReferenceText = { bg = colors.cursorline },
-	LspReferenceRead = { bg = colors.cursorline },
-	LspReferenceWrite = { bg = colors.cursorline, underline = true },
-	LspSignatureActiveParameter = { link = "MatchParen" },
-	LspCodeLens = { link = "Comment" },
-	LspCodeLensSeparator = { link = "Comment" },
-	LspInlayHint = { fg = colors.comment },
-
-	-- Treesitter: variables
-	["@variable"] = { fg = colors.fg_2 },
-	["@variable.member"] = { fg = colors.fg_3 },
-	["@variable.builtin"] = { fg = colors.fg_3 },
-	["@variable.parameter"] = { fg = colors.fg_3 },
-	["@variable.parameter.builtin"] = { fg = colors.fg_3 },
-	["@property"] = { fg = colors.fg_3 },
-
-	["@module"] = { link = "Special" },
-	["@module.builtin"] = { fg = colors.fg_3 },
-	["@label"] = { link = "Link" },
-
-	-- Treesitter: literals
-	["@constant"] = { link = "Constant" },
-	["@constant.builtin"] = { fg = colors.fg_3, bold = true },
-	["@constant.macro"] = { link = "PreProc" },
-	["@boolean"] = { fg = colors.fg_3, bold = true },
-	["@number"] = { link = "Constant" },
-	["@number.float"] = { link = "Constant" },
-
-	["@string"] = { link = "String" },
-	["@string.documentation"] = { fg = colors.green },
-	["@string.regexp"] = { fg = colors.magenta },
-	["@string.escape"] = { fg = colors.br_cyan },
-	["@string.special"] = { fg = colors.br_cyan },
-	["@string.special.symbol"] = { fg = colors.fg_3 },
-	["@string.special.url"] = { fg = colors.cyan, underline = true },
-	["@character"] = { link = "Character" },
-	["@character.special"] = { fg = colors.br_cyan },
-
-	-- Treesitter: types
-	["@type"] = { link = "Type" },
-	["@type.builtin"] = { link = "TypeBuiltin" },
-	["@type.definition"] = { link = "Type" },
-	["@type.qualifier"] = { link = "Statement" },
-
-	["@attribute"] = { link = "PreProc" },
-	["@attribute.builtin"] = { link = "PreProc" },
-
-	-- Treesitter: functions
-	["@function"] = { fg = colors.fg_2 },
-	["@function.builtin"] = { link = "FunctionBuiltin" },
-	["@function.call"] = { link = "Function" },
-	["@function.macro"] = { link = "PreProc" },
-	["@function.method"] = { fg = colors.fg_2 },
-	["@function.method.call"] = { link = "Function" },
-	["@constructor"] = { link = "Special" },
-
-	["@operator"] = { fg = colors.fg_3 },
-
-	-- Treesitter: keywords
-	["@keyword"] = { link = "Statement" },
-	["@keyword.coroutine"] = { link = "Statement" },
-	["@keyword.function"] = { link = "Statement" },
-	["@keyword.operator"] = { fg = colors.fg_3 },
-	["@keyword.import"] = { link = "Statement" },
-	["@keyword.type"] = { link = "Statement" },
-	["@keyword.modifier"] = { link = "Statement" },
-	["@keyword.repeat"] = { link = "Statement" },
-	["@keyword.return"] = { link = "Statement" },
-	["@keyword.debug"] = { link = "WarningMsg" },
-	["@keyword.exception"] = { link = "Exception" },
-	["@keyword.conditional"] = { link = "Statement" },
-	["@keyword.conditional.ternary"] = { fg = colors.fg_3 },
-	["@keyword.directive"] = { link = "PreProc" },
-	["@keyword.directive.define"] = { link = "PreProc" },
-
-	-- Treesitter: punctuation
-	["@punctuation.bracket"] = { fg = colors.fg_3 },
-	["@punctuation.delimiter"] = { fg = colors.fg_3 },
-	["@punctuation.special"] = { fg = colors.fg_3 },
-
-	-- Treesitter: comments (doc comments slightly brighter)
-	["@comment"] = { link = "Comment" },
-	["@comment.documentation"] = { fg = colors.comment_doc },
-	["@comment.error"] = { link = "ErrorMsg" },
-	["@comment.warning"] = { link = "WarningMsg" },
-	["@comment.todo"] = { link = "Todo" },
-	["@comment.note"] = { link = "Special" },
-
-	-- Treesitter: markup
-	["@markup.strong"] = { bold = true },
-	["@markup.italic"] = { fg = colors.comment_doc, italic = true },
-	["@markup.strikethrough"] = { strikethrough = true, fg = colors.fg_1 },
-	["@markup.underline"] = { underline = true },
-	["@markup.heading"] = { link = "Title" },
-	["@markup.heading.1"] = { fg = colors.fg_3, bold = true },
-	["@markup.heading.2"] = { fg = colors.fg_3, bold = true },
-	["@markup.heading.3"] = { fg = colors.fg_2, bold = true },
-	["@markup.heading.4"] = { fg = colors.fg_2 },
-	["@markup.heading.5"] = { fg = colors.fg_1 },
-	["@markup.heading.6"] = { fg = colors.fg_1, italic = true },
-	["@markup.quote"] = { fg = colors.fg_1, italic = true },
-	["@markup.math"] = { fg = colors.br_cyan },
-	["@markup.link"] = { fg = colors.cyan },
-	["@markup.link.label"] = { fg = colors.cyan },
-	["@markup.link.url"] = { fg = colors.fg_1 },
-	["@markup.raw"] = { fg = colors.fg_3 },
-	["@markup.raw.block"] = { fg = colors.fg_2 },
-	["@markup.raw.delimiter"] = { fg = colors.fg_0 },
-	["@markup.list"] = { fg = colors.fg_1 },
-	["@markup.list.checked"] = { fg = colors.fg_0 },
-	["@markup.list.unchecked"] = { fg = colors.fg_2 },
-
-	["@tag"] = { link = "Statement" },
-	["@tag.attribute"] = { fg = colors.fg_3, italic = true },
-	["@tag.delimiter"] = { link = "Delimiter" },
-
-	["@diff.plus"] = { link = "DiffAdd" },
-	["@diff.minus"] = { link = "DiffDelete" },
-	["@diff.delta"] = { link = "DiffChange" },
-
-	-- LSP semantic tokens
-	["@lsp.type.class"] = { link = "@type" },
-	["@lsp.type.comment"] = {}, -- let Treesitter handle comments
-	["@lsp.type.decorator"] = { link = "@attribute" },
-	["@lsp.type.enum"] = { link = "@type" },
-	["@lsp.type.enumMember"] = { link = "@constant" },
-	["@lsp.type.function"] = { link = "@function" },
-	["@lsp.type.interface"] = { link = "@type" },
-	["@lsp.type.macro"] = { link = "@function.macro" },
-	["@lsp.type.method"] = { link = "@function.method" },
-	["@lsp.type.namespace"] = { link = "@module" },
-	["@lsp.type.parameter"] = { link = "@variable.parameter" },
-	["@lsp.type.property"] = { link = "@property" },
-	["@lsp.type.struct"] = { link = "@type" },
-	["@lsp.type.type"] = { link = "@type" },
-	["@lsp.type.typeParameter"] = { link = "@type" },
-	["@lsp.type.variable"] = { link = "@variable" },
-	["@lsp.mod.deprecated"] = { strikethrough = true },
-	["@lsp.typemod.function.defaultLibrary"] = { link = "@function.builtin" },
-	["@lsp.typemod.variable.defaultLibrary"] = { link = "@variable.builtin" },
-	["@lsp.typemod.variable.readonly"] = { fg = colors.fg_3 },
-
-	-- Help
-	helpHeadline = { link = "Title" },
-	helpSectionDelim = { link = "Comment" },
-	helpExample = { link = "String" },
-	helpBar = { link = "Comment" },
-	helpHyperTextJump = { link = "Link" },
-	helpHyperTextEntry = { link = "Link" },
-	helpVim = { link = "String" },
-	helpCommand = { link = "String" },
-	helpHeader = { link = "String" },
-	helpNote = { link = "Todo" },
-	helpWarning = { link = "WarningMsg" },
-	helpDeprecated = { link = "ErrorMsg" },
-	helpURL = { link = "Link" },
-
-	-- Diff (syntax)
-	diffAdded = { link = "DiffAdd" },
-	diffBDiffer = { link = "Normal" },
-	diffChanged = { link = "DiffChange" },
-	diffComment = { link = "Comment" },
-	diffCommon = { link = "Normal" },
-	diffDiffer = { link = "Normal" },
-	diffFile = { link = "DiffChange" },
-	diffIdentical = { link = "Normal" },
-	diffIndexLine = { link = "Normal" },
-	diffIsA = { link = "Normal" },
-	diffLine = { link = "Title" },
-	diffNewFile = { link = "Normal" },
-	diffNoEOL = { link = "Normal" },
-	diffOldFile = { link = "Normal" },
-	diffOnly = { link = "Normal" },
-	diffRemoved = { link = "DiffDelete" },
-	diffSubname = { link = "Normal" },
-
-	gitcommitSelectedFile = { link = "Link" },
-	gitcommitDiscardedFile = { link = "Link" },
-	gitcommitUntrackedFile = { link = "Link" },
-	gitcommitSummary = { link = "String" },
-
-	-- Plugins: git
-	Added = { fg = colors.green },
-	Changed = { fg = colors.yellow },
-	Removed = { fg = colors.red },
-	GitSignsAdd = { fg = colors.green },
-	GitSignsChange = { fg = colors.yellow },
-	GitSignsDelete = { fg = colors.red },
-
-	-- Plugins: indent-blankline
-	IblIndent = { fg = colors.linenr_above },
-	IblScope = { fg = colors.fg_0 },
-}
-
-lib.apply(groups)
+-- LSP semantic tokens
+link("@type", "@lsp.type.class @lsp.type.enum @lsp.type.interface @lsp.type.struct @lsp.type.type @lsp.type.typeParameter")
+link("@attribute", "@lsp.type.decorator")
+link("@constant", "@lsp.type.enumMember")
+link("@function", "@lsp.type.function")
+link("@function.macro", "@lsp.type.macro")
+link("@function.method", "@lsp.type.method")
+link("@module", "@lsp.type.namespace")
+link("@variable.parameter", "@lsp.type.parameter")
+link("@property", "@lsp.type.property")
+link("@variable", "@lsp.type.variable")
+link("@function.builtin", "@lsp.typemod.function.defaultLibrary")
+link("@variable.builtin", "@lsp.typemod.variable.defaultLibrary")
 
 -- Markdown
-local markdown_markup = {
-	strong = { fg = md.title, bold = true },
-	italic = { fg = colors.fg_1, italic = true },
-	strikethrough = { strikethrough = true },
-	underline = { underline = true },
-	heading = { fg = md.title, bold = true },
-	["heading.1"] = { fg = md.title, bold = true },
-	["heading.2"] = { fg = md.title, bold = true },
-	["heading.3"] = { fg = md.title, bold = true },
-	["heading.4"] = { fg = md.title, bold = true },
-	["heading.5"] = { fg = md.title, bold = true },
-	["heading.6"] = { fg = md.title, bold = true },
-	quote = { fg = colors.fg_1, italic = true },
-	math = { fg = md.blue },
-	link = { fg = md.blue },
-	["link.label"] = { fg = md.violet },
-	["link.url"] = { fg = md.blue, underline = true },
-	raw = { fg = md.blue },
-	["raw.block"] = { fg = md.blue },
-	["raw.delimiter"] = { fg = colors.comment },
-	list = { fg = colors.fg_1 },
-	["list.checked"] = { fg = colors.fg_1 },
-	["list.unchecked"] = { fg = md.br_violet },
-}
-
-for name, opts in pairs(markdown_markup) do
-	vim.api.nvim_set_hl(0, "@markup." .. name .. ".markdown", lib.normalize(opts))
-	vim.api.nvim_set_hl(0, "@markup." .. name .. ".markdown_inline", lib.normalize(opts))
-	vim.api.nvim_set_hl(0, "@markup.math.latex", lib.normalize({ fg = md.blue }))
+local md_title, md_blue = "#ffffff", "#6f8fef"
+for _, lang in ipairs({ "markdown", "markdown_inline" }) do
+	local function md(names, spec)
+		for name in names:gmatch("%S+") do
+			hi("@markup." .. name .. "." .. lang, spec)
+		end
+	end
+	md("strong heading heading.1 heading.2 heading.3 heading.4 heading.5 heading.6", { fg = md_title, bold = true })
+	md("italic quote", { fg = gray, italic = true })
+	md("strikethrough", { strikethrough = true })
+	md("underline", { underline = true })
+	md("math link raw raw.block", { fg = md_blue })
+	md("link.url", { fg = md_blue, underline = true })
+	md("link.label", { fg = "#af8fcf" })
+	md("raw.delimiter", { fg = comment })
+	md("list list.checked", { fg = gray })
+	md("list.unchecked", { fg = "#b393f3" })
 end
-
--- Heading markers (#) stay gray; only the heading text is white
-vim.api.nvim_set_hl(0, "@markup.heading.marker.markdown", { fg = colors.fg_1 })
+hi("@markup.math.latex", { fg = md_blue })
+hi("@markup.heading.marker.markdown", { fg = gray })
 for i = 1, 6 do
-	vim.api.nvim_set_hl(0, ("@markup.heading.%d.marker.markdown"):format(i), { fg = colors.fg_1 })
+	hi("@markup.heading." .. i .. ".marker.markdown", { fg = gray })
 end
+hi("@markup.raw.markdown_inline", { fg = md_blue, bg = popup }) -- inline code only
 
--- Only *inline* code gets the popup background; fenced blocks stay flat
-vim.api.nvim_set_hl(0, "@markup.raw.markdown_inline", { fg = md.blue, bg = colors.popup_bg })
+-- Frontmatter color lives in its own namespace, so plain YAML is not affected.
+local name = "insanity_markdown"
+local ns = vim.api.nvim_create_namespace(name)
+vim.api.nvim_set_hl(ns, "@property.yaml", { fg = "#738296" })
 
--- Frontmatter uses its own namespace, so its color never leaks into plain YAML.
-lib.frontmatter("insanity_markdown", {
-	["@property.yaml"] = { fg = md.prop },
+local function sync()
+	for _, win in ipairs(vim.api.nvim_list_wins()) do
+		if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "markdown" then
+			vim.api.nvim_win_set_hl_ns(win, ns)
+			vim.w[win][name] = true
+		elseif vim.w[win][name] then
+			vim.api.nvim_win_set_hl_ns(win, 0)
+			vim.w[win][name] = nil
+		end
+	end
+end
+vim.api.nvim_create_autocmd({ "FileType", "BufWinEnter", "BufEnter", "WinEnter" }, {
+	group = vim.api.nvim_create_augroup(name, { clear = true }),
+	callback = sync,
 })
+sync()
