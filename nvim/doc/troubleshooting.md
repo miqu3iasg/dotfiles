@@ -70,8 +70,6 @@ Python is linted by `ruff` through `nvim-lint`, outside the LSP stack. If lint d
 
 Highlighting needs both the parser and the tree-sitter CLI. Install a parser with `:TSInstall <lang>`; the startup list is in `lua/plugins/treesitter.lua`. Tree-sitter indentation exists only for Lua, Python, JavaScript and TypeScript by design.
 
-A big buffer intentionally loses Tree-sitter, completion, diagnostics, folds, spell, cursorline and relative numbers. The thresholds are in `lua/lib/bigfile.lua`: 5 MiB of file size, a line longer than 2000 characters, sampled over the first 500 lines. The verdict is cached in `b:bigfile` and never recomputed for that buffer.
-
 ## Formatting and autoformat
 
 - `:checkhealth config` lists the formatters; a missing one disables only its filetype.
@@ -136,7 +134,6 @@ A warning for a per-language tool is not an emergency. An error for `rg`, `git` 
 ## Files
 
 - [`lua/config/health.lua`](../lua/config/health.lua) — the executable checks
-- [`lua/lib/bigfile.lua`](../lua/lib/bigfile.lua) — the big-buffer thresholds
 - [`lua/lib/autoformat.lua`](../lua/lib/autoformat.lua) — the autoformat state
 - [`lua/modules/sessions.lua`](../lua/modules/sessions.lua) — the session behavior
 - [`README.md`](../README.md) — requirements
