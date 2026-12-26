@@ -9,9 +9,13 @@
 --
 -- See: https://github.com/microsoft/pyright
 
+local mason_bin = vim.fn.stdpath("data") .. "/mason/bin"
+
 ---@type UserLspServerModule
 return {
 	config = {
+		cmd = { mason_bin .. "/pyright-langserver", "--stdio" },
+		filetypes = { "python" },
 		settings = {
 			python = {
 				analysis = {
