@@ -10,6 +10,8 @@
 --
 -- See: https://github.com/yioneko/vtsls
 
+local mason_bin = vim.fn.stdpath("data") .. "/mason/bin"
+
 local ts_shared = {
 	updateImportsOnFileMove = { enabled = "always" },
 	suggest = {
@@ -34,6 +36,8 @@ local ts_shared = {
 ---@type UserLspServerModule
 return {
 	config = {
+		cmd = { mason_bin .. "/vtsls", "--stdio" },
+		filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact" },
 		commands = {
 			-- Organizing imports runs through its own keymap, so the stub keeps it silent.
 			["_typescript.didOrganizeImports"] = function() end,
