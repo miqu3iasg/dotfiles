@@ -33,7 +33,6 @@ local managed = vim.list_extend(vim.deepcopy(modules), { "jdtls" })
 local servers = {}
 
 require("mason").setup()
-vim.schedule(function() require("mason-lspconfig").setup({ automatic_enable = false, ensure_installed = managed }) end)
 
 -- Dynamic file watching would register thousands of watchers in large projects.
 vim.lsp.config("*", {
