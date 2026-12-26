@@ -5,7 +5,7 @@
 --
 -- Every formatter is an external executable and must be on PATH.
 --
--- $ sudo pacman -S nodejs npm clang shfmt taplo-cli astyle nixfmt perltidy scalafmt buf
+-- $ sudo pacman -S nodejs npm clang shfmt astyle nixfmt perltidy scalafmt buf
 -- $ npm install -g prettier prettierd sql-formatter elm-format
 -- $ pip install xmlformatter
 -- $ gem install rubocop
@@ -41,7 +41,6 @@ require("conform").setup({
 		json = { "prettierd", "prettier", stop_after_first = true },
 		jsonc = { "prettierd", "prettier", stop_after_first = true },
 		yaml = { "yamlfmt" },
-		toml = { "taplo" },
 		xml = { "xmlformatter" },
 		sql = { "sql_formatter" },
 		dockerfile = { "dockerfmt" },
