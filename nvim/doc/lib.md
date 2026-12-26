@@ -27,14 +27,6 @@ Helpers to inspect, save and delete buffers without breaking the window layout. 
 
 API: `M.is_terminal`, `M.is_normal_window`, `M.save_if_modified`, `M.delete`, `M.pick_replacement`, `M.delete_keep_layout`, `M.delete_where`.
 
-### `lua/lib/bigfile.lua`
-
-Decides whether a buffer is big and caches the verdict in `vim.b.bigfile`. The thresholds are 5 MiB of file size, a line longer than 2000 characters, sampled over the first 500 lines. Every feature that switches off on big buffers asks this module, so the numbers are defined once. The verdict is never recomputed for the same buffer, even after the content changes.
-
-API: `M.is_big`.
-
-Consumers: the `cg/bigfile` autocmd, which turns off Tree-sitter, completion, diagnostics, folds, spell, cursorline and relative numbers; native completion, which skips the buffer.
-
 ### `lua/lib/markdown_lists.lua`
 
 Native list editing for Markdown buffers: toggling bullets and numbered lists, toggling checklists, cycling the list type, cycling the marker, renumbering and clearing list formatting. Operations act on the current line with a count or on the selection and keep the cursor in the text when they can. The module registers nothing; the Markdown ftplugin wraps the operations in buffer-local keymaps through `M.action`.
