@@ -6,7 +6,7 @@
 -- The vault is `$NOTES_DIR`, or `~/dev/notes` when unset. Only `.md`
 -- files directly in its root are notes.
 --
--- See: doc/modules.md
+-- See: doc/HAKING.rst
 -- See: lua/plugins/markdown.lua
 -- See: lua/config/keymaps/files.lua
 -- See: ~/dev/notes/README.md
