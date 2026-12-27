@@ -5,7 +5,7 @@
 -- Segment functions are exposed as the global `StlLine`, because the
 -- statusline string calls them through `v:lua`. `setup()` must run once.
 --
--- See: doc/modules.md
+-- See: doc/HAKING.rst
 -- See: lua/config/keymaps/windows.lua
 -- See: :help 'statusline'
 
