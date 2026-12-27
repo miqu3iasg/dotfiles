@@ -12,7 +12,7 @@ local keys = require("lib.keys")
 ---The state lives in the tabpage-local `t:zoomed`, which the statusline reads.
 ---Closing the zoom tab by other means also ends the zoom.
 ---
----See: doc/modules.md
+---See: doc/HAKING.rst
 ---See: lua/modules/statusline.lua
 local function is_zoomed() return vim.t.zoomed == true end
 
