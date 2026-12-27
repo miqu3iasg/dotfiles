@@ -3,7 +3,7 @@
 -- Entry point of the config. It loads options, keymaps, autocmds, commands, the
 -- eager plugins and the modules, in that order.
 --
--- See: doc/structure.md
+-- See: doc/HAKING.rst
 
 vim.loader.enable()
 
@@ -18,4 +18,4 @@ require("modules.compile").setup()
 require("modules.sessions").setup()
 require("modules.notes").setup()
 
-vim.cmd.colorscheme("beast")
+vim.cmd.colorscheme("off")
