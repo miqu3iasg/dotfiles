@@ -1,4 +1,4 @@
-<h1 align="center">For those Who are Insane.</h1>
+<h1 align="center">For Those Who are Insane.</h1>
 
 <p align="center">
   <img src="./assets/cod.png" width="360" alt="Retrato pintado diante de uma tela azul do Windows">
