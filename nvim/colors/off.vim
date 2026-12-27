@@ -220,6 +220,9 @@ call s:h("ColorColumn",   {"bg": s:bg_subtle})
 call s:h("MatchParen",    {"bg": s:lighter_black, "fg": s:actual_white, "gui": "bold", "cterm": "bold"})
 call s:h("qfLineNr",      {"fg": s:medium_gray})
 call s:h("QuickFixLine",  {"bg": s:visual})
+call s:h("qfLineNr",      {"fg": s:medium_gray})
+call s:h("qfFileName",    {"fg": s:norm_subtle})
+call s:h("qfError",       {"fg": s:msg_error})
 
 " Windows, floats and invisible characters
 call s:h("NormalFloat",   {"fg": s:norm, "bg": s:bg_subtle})
