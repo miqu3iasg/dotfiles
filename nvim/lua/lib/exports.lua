@@ -6,7 +6,7 @@
 -- The root comes from `M.markers`, falling back to the note's folder, or from
 -- `vim.g.exports_root`. An unnamed buffer counts as `scratch`.
 --
--- See: doc/pandoc.md
+-- See: doc/HAKING.rst
 
 local M = {}
 
