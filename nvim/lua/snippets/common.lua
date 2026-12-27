@@ -6,7 +6,7 @@
 -- Comment styles and header builders come from snippets/headers.lua, which owns the
 -- filename and field logic this file only wires into snippets.
 --
--- See: doc/snippets.md
+-- See: doc/HAKING.rst
 -- See: lua/snippets/headers.lua
 -- See: https://spdx.dev/ids/
 
