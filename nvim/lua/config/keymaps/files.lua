@@ -156,7 +156,7 @@ local function show_cwd() vim.notify("Current directory: " .. vim.fn.getcwd(), v
 
 ---Prompt for a path and open it, offering to create a missing directory
 local function find_or_create_file()
-	local file = read_path("Find file", base_dir() .. "/")
+	local file = read_path("Find or create file", base_dir() .. "/")
 	if not file or file == "" then
 		return
 	end
