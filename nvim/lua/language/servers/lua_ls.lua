@@ -1,19 +1,12 @@
--- Lua through lua-language-server, kept mainly to type the config itself, with
--- lazydev adding the Neovim runtime types; formatting stays with conform.
+-- Lua through lua-language-server, kept mainly to type the config itself.
+-- `vim.uv` types come from the luv library shipped with lua-language-server;
+-- formatting stays with conform.
 --
 -- lua-language-server comes from Mason.
 --
 -- :MasonInstall lua-language-server
 --
 -- See: https://github.com/LuaLS/lua-language-server
--- See: https://github.com/folke/lazydev.nvim
-
-require("lazydev").setup({
-	library = {
-		{ path = "${3rd}/luv/library", words = { "vim%.uv" } },
-		{ path = "${3rd}/love2d/library", words = { "love%." } },
-	},
-})
 
 local mason_bin = vim.fn.stdpath("data") .. "/mason/bin"
 
@@ -37,6 +30,7 @@ return {
 				},
 				workspace = {
 					checkThirdParty = false,
+					library = { "${3rd}/luv/library" },
 				},
 			},
 		},
