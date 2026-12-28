@@ -61,6 +61,8 @@ vim.opt.splitright = true
 vim.opt.splitbelow = true
 vim.opt.winborder = "single"
 
+vim.opt.title = true
+vim.opt.titlestring = "%{empty(expand('%')) ? 'nvim' : expand('%:~')} %m"
 vim.opt.number = true
 vim.opt.relativenumber = true
 vim.opt.scrolloff = 4
