@@ -70,3 +70,20 @@ km("n", "<leader>cw", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]], { 
 km("x", "<leader>cw", function() substitute.selection(substitute.get_visual()) end, { desc = "Substitute selection at once" })
 km("n", "<leader>cp", function() substitute.project(vim.fn.expand("<cword>"), true) end, { desc = "Substitute word in project" })
 km("x", "<leader>cp", function() substitute.project(substitute.get_visual(), false) end, { desc = "Substitute selection in project" })
+
+-- g?: Web search
+-- See: https://github.com/justinmk/config/blob/master/.config/nvim/lua/my/keymaps.lua
+km(
+	"n",
+	"g??",
+	function() vim.ui.open(("https://duckduckgo.com/search?q=%s"):format(vim.fn.expand("<cword>"))) end,
+	{ desc = "Web search the word below the cursor" }
+)
+km("x", "g??", function()
+	vim.ui.open(
+		("https://duckduckgo.com/search?q=%s"):format(
+			vim.trim(table.concat(vim.fn.getregion(vim.fn.getpos("."), vim.fn.getpos("v"), { type = vim.fn.mode() }), " "))
+		)
+	)
+	vim.api.nvim_input("<esc>")
+end, { desc = "Web search the selecion" })
