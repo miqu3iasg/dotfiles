@@ -1,16 +1,14 @@
 -- lua/plugins/oil.lua
 
--- File explorer that edits the filesystem as a buffer, replacing netrw. The
--- adapter keeps the `oil` name because canola.nvim, the maintained fork it
--- configures, still ships the `oil` Lua module. Deletions go to the trash, and
--- simple edits apply without confirmation.
+-- File explorer that edits the filesystem as a buffer, replacing netrw.
+-- Deletions go to the trash, and simple edits apply without confirmation.
 --
 -- The `gx` viewer must be installed for the extension to open.
 --
 -- $ sudo pacman -S zathura zathura-pdf-mupdf zathura-djvu zathura-cb imv mpv xdg-utils
 --
 -- See: lua/modules/sessions.lua
--- See: https://forge.barrettruth.com/barrettruth/canola.nvim
+-- See: https://github.com/stevearc/oil.nvim
 
 local oil = require("oil")
 
@@ -57,7 +55,7 @@ local function open_cwd() oil.open(vim.fn.getcwd()) end
 oil.setup({
 	columns = {
 		"permissions",
-		"owner",
+		-- "owner",
 		"size",
 		{ "mtime", format = "%d/%m %H:%M" },
 		{ "ctime", format = "%d/%m %H:%M" },
@@ -75,7 +73,6 @@ oil.setup({
 		["sh"] = "actions.select_split",
 		["sv"] = "actions.select_vsplit",
 		["gp"] = { "actions.preview", opts = { vertical = true, split = "botright" } },
-		["gR"] = "actions.refresh",
 		["<C-r>"] = "actions.refresh",
 		["gs"] = "actions.change_sort",
 		["gx"] = { callback = open_with_viewer, desc = "Open with viewer app" },
@@ -103,7 +100,7 @@ oil.setup({
 })
 
 -- Marks every explorer buffer, so consumers do not have to depend on the
--- `oil` filetype staying the same (canola is an oil fork).
+-- `oil` filetype staying the same.
 -- See: lua/modules/sessions.lua
 vim.api.nvim_create_autocmd("FileType", {
 	group = vim.api.nvim_create_augroup("oil_explorer_flag", { clear = true }),
@@ -111,4 +108,4 @@ vim.api.nvim_create_autocmd("FileType", {
 	callback = function(args) vim.b[args.buf].explorer = true end,
 })
 
-keys.map("n", "go", "<CMD>Oil<CR>", "Open parent directory")
+keys.map("n", "-", "<CMD>Oil<CR>", "Open parent directory")
