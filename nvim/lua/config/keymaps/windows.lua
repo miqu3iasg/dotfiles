@@ -38,11 +38,5 @@ keys.map("n", "<leader>mr", "<C-w>r", "Rotate windows")
 
 keys.map("n", "<leader>sv", "<cmd>vsplit<CR>", "Split window vertically")
 keys.map("n", "<leader>sh", "<cmd>split<CR>", "Split window horizontally")
-keys.map("n", "<leader>se", "<C-w>=", "Equalize window sizes")
-
-keys.map("n", "+", "<cmd>resize +5<cr>", "Increase window height")
-keys.map("n", "_", "<cmd>resize -5<cr>", "Decrease window height")
-keys.map("n", "=", "<cmd>vertical resize +5<cr>", "Increase window width")
-keys.map("n", "-", "<cmd>vertical resize -5<cr>", "Decrease window width")
 
 keys.map("n", "<leader>sm", toggle, "Toggle window zoom")
