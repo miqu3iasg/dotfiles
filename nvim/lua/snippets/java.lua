@@ -319,20 +319,6 @@ class Solution {
 	method("protfun", "protected"),
 	method("sfun", "public static"),
 
-	-- Field with an editable modifier, private and final by default.
-	-- Replace "final" with another modifier or clear it to omit the modifier.
-	s("field", {
-		access(1, "private"),
-		with_space(1),
-		i(2, "final"),
-		with_space(2),
-		i(3, "String"),
-		t(" "),
-		i(4, "name"),
-		t(";"),
-		i(0),
-	}),
-
 	-- Static final constant.
 	s("const", {
 		access(1),
