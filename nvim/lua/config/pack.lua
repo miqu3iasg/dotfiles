@@ -49,8 +49,8 @@ vim.g.diffs = {
 }
 
 vim.pack.add({
-	-- File explorer that edits the filesystem as a buffer. Fork of oil.nvim.
-	{ src = "https://forge.barrettruth.com/barrettruth/canola.nvim" },
+	-- File explorer that edits the filesystem as a buffer.
+	{ src = "https://github.com/stevearc/oil.nvim" },
 
 	-- Parser management, syntax highlighting and indentation based on Tree-sitter.
 	{
@@ -79,18 +79,9 @@ vim.pack.add({
 	-- Package manager for language servers, formatters, linters and debuggers.
 	{ src = "https://github.com/mason-org/mason.nvim" },
 
-	-- Gives lua_ls the types and annotations of the Neovim API and plugins.
-	{ src = "https://github.com/folke/lazydev.nvim" },
-
 	-- Navigation between Neovim splits and tmux panes with the same keybindings.
 	{ src = "https://github.com/christoomey/vim-tmux-navigator" },
 
 	-- Java client for the Eclipse JDT language server.
 	{ src = "https://github.com/mfussenegger/nvim-jdtls" },
-
-	-- Detects tabs or spaces and the indentation width of each file.
-	{ src = "https://github.com/tpope/vim-sleuth" },
-
-	-- Readline-style editing in insert and command-line mode.
-	{ src = "https://github.com/tpope/vim-rsi" },
 })
