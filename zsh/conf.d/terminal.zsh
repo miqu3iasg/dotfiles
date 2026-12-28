@@ -27,7 +27,14 @@ _set_win_title() {
 precmd_functions+=(_set_win_title)
 
 
-# Command output markers (OSC 133), consumed by the terminal multiplexer
+# Prompt and command output markers (OSC 133), consumed by the terminal multiplexer
+
+# Mark the beginning of a prompt
+_osc133_precmd() {
+    print -n "\e]133;A\e\\"
+}
+
+precmd_functions+=(_osc133_precmd)
 
 # Mark the beginning of a command output
 _osc133_preexec() {
@@ -35,7 +42,6 @@ _osc133_preexec() {
 }
 
 preexec_functions+=(_osc133_preexec)
-
 
 # Man pages
 export MANPAGER='less -i --incsearch --search-options=W -g -R --use-color -DER -DPY -DSWM -Ddg -Du+c'
