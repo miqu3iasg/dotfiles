@@ -2,9 +2,8 @@
 #
 # General-purpose replacements and small helpers: smarter cat/ls, safety
 # rails for destructive commands, file and content search, navigation,
-# viewing and opening tools, archive extraction, note taking, Neovim
-# profiles and quick access to the standard library sources of the
-# installed toolchains.
+# viewing and opening tools, archive extraction, process and disk helpers,
+# note taking and Neovim profiles.
 #
 # Plain aliases hold one-liner replacements; anything that needs
 # arguments, branching or fzf becomes a shell function.
@@ -15,6 +14,8 @@
 # See: conf.d/aliases.zsh (source order)
 # See: aliases/gitrc (git-specific set)
 # See: functions/wvim (jump to the definition of any entry here)
+
+# TODO: add alias to search and open files directly into dotfiles folder
 
 # General replacements
 alias cat='bat'                     # cat with syntax highlighting
@@ -61,6 +62,8 @@ ltl() { _eza --tree --level=2 -l --git --git-ignore "$@"; }       # tree with de
 # Shell shortcuts
 alias c='clear'
 alias q='exit'
+alias reload='exec zsh'
+alias visudo='sudo VISUAL=nvim visudo'
 
 # Colorized output
 alias grep='grep --color=auto'
@@ -75,8 +78,8 @@ alias rm='rm -I'
 alias ts='~/.local/bin/tmux-sessionizer'
 
 # Neovim and Vim
-alias vim='nvim'
 alias v='\vim'
+alias vim='nvim'
 alias vi='nvim'
 alias e='nvim'
 
@@ -114,7 +117,7 @@ nvr() {
                 --layout=reverse)}"
     )
 
-    if [[ ${#files[@]} -gt 0 ]]; then
+    if [[ -n ${files[1]} ]]; then
         local first_dir=$(dirname "${files[1]}")
 
         cd -- "$first_dir" || {
@@ -127,14 +130,13 @@ nvr() {
 }
 
 # Quick config editing
-alias cfg='nvim ~/.config/'
+alias cfg='nvim ~/dotfiles/'
 alias cfa='nvim $ZDOTDIR/aliases/aliasrc'           # this file
 alias cfz='nvim "$ZDOTDIR"/.zshrc'                  # zsh orchestrator
-alias cfk='nvim ~/.config/kitty/kitty.conf'
-alias cfi='nvim ~/.config/i3/config'
-alias cft='nvim ~/.config/tmux/tmux.conf'
-alias cfn='nvim ~/.config/nvim/init.lua'
-alias cfs='nvim ~/.config/starship.toml'            # starship config (symlink)
+alias cfk='nvim ~/dotfiles/kitty/kitty.conf'
+alias cfi='nvim ~/dotfiles/i3/config'
+alias cft='nvim ~/dotfiles/tmux/tmux.conf'
+alias cfn='nvim ~/dotfiles/nvim/init.lua'
 
 # File search
 
@@ -148,13 +150,13 @@ alias rgf='rg --files --hidden --glob "!.git"'
 
 # cd to the root of the current Git repository
 groot() {
-    cd "$(git rev-parse --show-toplevel)"
+    local root
+    root="$(git rev-parse --show-toplevel)" && cd -- "$root"
 }
 
 # cd to the root of the current Git repository and open it in Neovim
 croot() {
-    cd "$(git rev-parse --show-toplevel)" &&
-        nvim .
+    groot && nvim .
 }
 
 # Create a directory and cd into it
@@ -172,7 +174,7 @@ d() {
 #
 # See: https://www.linuxquestions.org/questions/linux-newbie-8/xargs-cd-is-not-working-796219/#post3906430 (why cd does not work with xargs)
 # See: https://www.linuxquestions.org/questions/linux-newbie-8/xargs-cd-is-not-working-796219/#post3907371 (about pipeline)
-alias sd='cd "$(find ~ -mindepth 1 -maxdepth 3 -name .eclipse -prune -o -type d | fzf --height 20% --bind change:first)"'
+alias sd='cd "$(find ~ -mindepth 1 -maxdepth 3 -name .eclipse -prune -o -type d -print | fzf --height 20% --bind change:first)"'
 
 # Search and open files
 
@@ -181,8 +183,14 @@ alias sd='cd "$(find ~ -mindepth 1 -maxdepth 3 -name .eclipse -prune -o -type d 
 # fzf is not captured ($(...)) so that `become` hands the terminal
 # straight to Neovim.
 sf() {
-    rg --line-number --no-heading --hidden --glob '!.git' "$*" |
+    if ! rg --files --quiet --hidden --glob '!.git'; then
+        echo "sf: no files to search here" >&2
+        return 1
+    fi
+
+    rg --line-number --no-heading --hidden --glob '!.git' -- "$*" |
         fzf --delimiter : \
+            --exit-0 \
             --preview 'bat --color=always --highlight-line {2} {1}' \
             --preview-window 'right,60%,border-left' \
             --bind 'enter:become(nvim {1} +{2})'
@@ -231,7 +239,12 @@ sfi() { _pick_open imv     "$_img_preview" "${_img_ext[@]}"; }   # images -> imv
 # Refuses to run from $HOME to avoid listing the entire home directory.
 sc() {
     if [[ "$PWD" == "$HOME" ]]; then
-        echo "sc: refusing to run from \$HOME"
+        echo "sc: refusing to run from \$HOME" >&2
+        return 1
+    fi
+
+    if ! rg --files --quiet --hidden --glob '!.git'; then
+        echo "sc: no files to open here" >&2
         return 1
     fi
 
@@ -253,7 +266,7 @@ sc() {
             *.png|*.jpg|*.jpeg|*.gif|*.webp|*.bmp|*.svg)
                 imgs+=("$f") ;;
             *)
-                if [[ "$(file -b --mime-type -- "$f")" == (text/*|application/json|inode/x-empty) ]]; then
+                if [[ ! -s "$f" || "$(file -bL --mime-encoding -- "$f")" != binary ]]; then
                     texts+=("$f")
                 else
                     others+=("$f")
@@ -267,7 +280,7 @@ sc() {
     (( $#texts )) && nvim -- "${texts[@]}"
 }
 
-# Archive extraction
+# Archives
 
 # Extract common archive formats based on file extension
 extract() {
@@ -277,21 +290,40 @@ extract() {
     fi
 
     case "$1" in
-        *.tar.bz2)  tar xjf "$1" ;;
-        *.tar.gz)   tar xzf "$1" ;;
-        *.tar.xz)   tar xJf "$1" ;;
-        *.tar)      tar xf "$1" ;;
-        *.tbz2)     tar xjf "$1" ;;
-        *.tgz)      tar xzf "$1" ;;
-        *.bz2)      bunzip2 "$1" ;;
-        *.gz)       gunzip "$1" ;;
-        *.zip)      unzip "$1" ;;
-        *.rar)      unrar x "$1" ;;
-        *.7z)       7z x "$1" ;;
-        *.Z)        uncompress "$1" ;;
-        *)          echo "extract: unsupported format '$1'" ;;
+        *.tar|*.tar.*|*.tgz|*.tbz2|*.txz) tar -xf "$1" ;;
+        *.bz2)  bunzip2 "$1" ;;
+        *.gz)   gunzip "$1" ;;
+        *.zip)  unzip "$1" ;;
+        *.rar)  unrar x "$1" ;;
+        *.7z)   7z x "$1" ;;
+        *.Z)    uncompress "$1" ;;
+        *)
+            echo "extract: unsupported format '$1'"
+            return 1 ;;
     esac
 }
+
+# List the contents of a tar archive
+lsarchive() { tar -tf "$1" | less -F; }
+
+# Processes
+
+# Pick a process with fzf and kill it
+kj() {
+    local cmd='ps -eo pid,user,%cpu,%mem,args --sort=-%cpu'
+
+    FZF_DEFAULT_COMMAND=$cmd fzf --no-sort --header-lines=1 \
+        --header 'enter: kill | ctrl-d: kill -9 | ctrl-r: reload' \
+        --bind "enter:execute-silent(kill {1})+reload($cmd)" \
+        --bind "ctrl-d:execute-silent(kill -9 {1})+reload($cmd)" \
+        --bind "ctrl-r:reload($cmd)"
+}
+
+# Disks
+
+# Mount / unmount a block device by name (e.g. dm sdb1)
+dm()  { udisksctl mount -b "/dev/$1"; }
+dum() { udisksctl unmount -b "/dev/$1"; }
 
 # Note-taking
 
@@ -316,101 +348,7 @@ cheat() {
         curl -s "cheat.sh/$1" | bat --style=plain
 }
 
-# Search the history with fzf and copy the selection to the clipboard
-alias cpcmd='history | cut -c 8- | uniq | fzf | xclip -i -r -sel clipboard'
-
-# Standard library source
-
-# Directory where cloned/extracted sources are kept
-_src_root="${XDG_DATA_HOME:-$HOME/.local/share}/stdsrc"
-
-# Open a directory in Neovim, failing with a clear message if it doesn't exist
-_open_src() {
-    local dir="$1"
-
-    if [[ -z "$dir" || ! -d "$dir" ]]; then
-        echo "source directory not found: ${dir:-<empty>}"
-        return 1
-    fi
-
-    nvim -- "$dir"
-}
-
-# Shallow-clone a repo once (name, url optional tag/branch) and open it.
-# Later calls reuse the existing clone.
-_git_src() {
-    local name="$1" url="$2" ref="$3"
-    local dest="$_src_root/$name"
-    local -a args=(--depth 1)
-
-    [[ -n "$ref" ]] && args+=(--branch "$ref")
-
-    if [[ ! -d "$dest" ]]; then
-        echo "cloning $name${ref:+ ($ref)}..."
-        git clone "${args[@]}" "$url" "$dest" || {
-            rm -rf "$dest"
-            return 1
-        }
-    fi
-
-    _open_src "$dest"
-}
-
-# Rust
-# Requires: sudo pacman -S rust-src
-stdrs() { _open_src "$(rustc --print sysroot)/lib/rustlib/src/rust/library"; }
-
-# Go
-stdgo() { _open_src "$(go env GOROOT)/src"; }
-
-# Python
-stdpy() { _open_src "$(python3 -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')"; }
-
-# C
-# glibc, following the release branch matching the installed version.
-# Arch builds glibc from the release/X.Y/master branch (a few commits
-# past the tag), so the branch is closer than the tag.
-# Requires: sudo pacman -S man-pages
-stdc() {
-    local ver
-    ver="$(ldd --version | head -1 | grep -oE '[0-9]+\.[0-9]+$')"
-
-    _git_src glibc "https://sourceware.org/git/glibc.git" "${ver:+release/$ver/master}"
-}
-
-# Lua
-# The stdlib is written in C, so this opens the interpreter source
-stdlua() {
-    local ver
-    ver="$(lua -v 2>/dev/null | awk '{print $2}')"
-
-    _git_src lua "https://github.com/lua/lua.git" "${ver:+v$ver}"
-}
-
-stdch() { _open_src /usr/include; }   # headers only, instant
-
-# Java
-# Extracts the JDK's src.zip once into the cache
-# Requires sudo pacman -S openjdk-src (matching your installed JDK version)
-stdjava() {
-    local home zip dest
-
-    home="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
-    zip="$home/lib/src.zip"
-
-    if [[ ! -f "$zip" ]]; then
-        echo "src.zip not found: $zip"
-        return 1
-    fi
-
-    dest="${XDG_CACHE_HOME:-$HOME/.cache}/jdk-src/${home:t}"
-
-    if [[ ! -d "$dest" ]]; then
-        mkdir -p "$dest" && unzip -q "$zip" -d "$dest" || {
-            rm -rf "$dest"
-            return 1
-        }
-    fi
-
-    _open_src "$dest"
+# Search the whole history with fzf and copy the selection to the clipboard
+cpcmd() {
+    fc -rln 1 | awk '!seen[$0]++' | fzf | xclip -r -sel clipboard
 }
