@@ -25,5 +25,11 @@ map("<C-t>c", "strftime('%Y%m%d%H%M')", "Timestamp: compact (YYYYMMDDHHMM)")
 map("<C-n>n", "expand('%:t:r')", "Filename: name only")
 map("<C-n>e", "expand('%:t')", "Filename: with extension")
 
+-- Current file's directory
+map("<C-n>d", "expand('%:.:h')", "Filename: directory")
+
+-- Last search pattern, without `<`, `>` and backslashes
+map("?", "substitute(getreg('/'), '[<>\\\\]', '', 'g')", "Last search, plain")
+
 -- UUID
 map("<C-u>", "trim(system('uuidgen'))", "UUID")
