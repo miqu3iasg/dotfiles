@@ -131,3 +131,13 @@ km(
 	function() type_cmd(":let @/ = '", "' | vimgrep //j % | cwindow | cfirst | let v:hlsearch = 1") end,
 	{ desc = "Grep current buffer, type pattern" }
 )
+
+-- Grep all file buffers: the quickfix list is cleared first, and mark `S` is set
+-- to jump back. The pattern is a Vim regex, case-sensitive.
+km("n", "\\b", function()
+	vim.cmd("normal! mS")
+	type_cmd(
+		":let g:wig = &wildignore | set wildignore= | cexpr [] | exe 'bufdo silent! noautocmd vimgrepadd /\\C",
+		"/j %' | let &wildignore = g:wig | botright copen"
+	)
+end, { desc = "Grep all buffers, type pattern" })
