@@ -28,7 +28,7 @@ end
 local function check_base()
 	vim.health.start("base tools")
 
-	check_tool("git", "statusline branch, fugitive and gitsigns")
+	check_tool("git", "fugitive and gitsigns")
 	check_tool("tmux", "split navigation through vim-tmux-navigator", true)
 	check_tool("rg", "'grepprg', :Grep and lib/substitute.lua")
 	check_tool("node", "language servers installed through Mason")
