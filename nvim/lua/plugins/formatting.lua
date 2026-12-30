@@ -8,8 +8,6 @@
 -- $ sudo pacman -S nodejs npm clang shfmt astyle nixfmt perltidy scalafmt buf
 -- $ npm install -g prettier prettierd sql-formatter elm-format
 -- $ pip install xmlformatter
--- $ gem install rubocop
--- $ R -e 'install.packages("styler")'
 --
 -- See: lua/lib/autoformat.lua
 -- See: lua/lib/markdown_lists.lua
@@ -91,7 +89,3 @@ require("conform").setup({
 		return { timeout_ms = 2000 }
 	end,
 })
-
-vim.api.nvim_create_user_command("FormatDisable", function() autoformat.disable() end, { desc = "Disable autoformat on save" })
-vim.api.nvim_create_user_command("FormatEnable", function() autoformat.enable() end, { desc = "Enable autoformat on save" })
-vim.api.nvim_create_user_command("FormatToggleBuffer", function() autoformat.toggle_buffer() end, { desc = "Toggle autoformat in buffer" })
