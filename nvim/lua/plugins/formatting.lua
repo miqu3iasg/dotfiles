@@ -18,7 +18,6 @@
 local autoformat = require("lib.autoformat")
 
 vim.keymap.set("n", "<leader>k", function() require("conform").format({ async = true, lsp_format = "fallback" }) end, { desc = "Format buffer" })
-
 vim.keymap.set("n", "<leader>uf", autoformat.toggle, { desc = "Toggle autoformat" })
 
 require("conform").setup({
@@ -92,3 +91,7 @@ require("conform").setup({
 		return { timeout_ms = 2000 }
 	end,
 })
+
+vim.api.nvim_create_user_command("FormatDisable", function() autoformat.disable() end, { desc = "Disable autoformat on save" })
+vim.api.nvim_create_user_command("FormatEnable", function() autoformat.enable() end, { desc = "Enable autoformat on save" })
+vim.api.nvim_create_user_command("FormatToggleBuffer", function() autoformat.toggle_buffer() end, { desc = "Toggle autoformat in buffer" })
