@@ -14,7 +14,6 @@ if vim.fn.executable("rg") == 1 then
 	vim.opt.grepprg = "rg --vimgrep --smart-case --hidden --glob '!.git'"
 end
 
--- The file explorer is canola.nvim, so netrw never loads.
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
 
@@ -25,6 +24,8 @@ vim.opt.belloff:remove({ "error", "register", "spell" })
 vim.opt.showtabline = 0
 vim.opt.switchbuf = "uselast" -- Jumps to the window that last showed the buffer.
 vim.opt.showcmd = false
+vim.opt.showcmdloc = "statusline" -- enables %S
+vim.opt.statusline = "%<%f%( %m%)%h%w%r%=%{get(t:,'zoomed',0)?'[Z]  ':''}%S  %-14.(%l,%c%V%) %P"
 vim.opt.mouse = ""
 vim.opt.wrap = false
 vim.opt.listchars = { tab = "¬·", trail = "•", nbsp = "·", space = "·" }
