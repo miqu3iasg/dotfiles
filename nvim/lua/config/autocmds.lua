@@ -41,7 +41,6 @@ vim.api.nvim_create_autocmd("CmdlineEnter", {
 -- The quickfix window opens itself after any command filled the list. A
 -- command that may fail while the list still holds entries must empty it first.
 -- See: lua/lib/search.lua
--- See: lua/config/commands.lua
 vim.api.nvim_create_autocmd("QuickFixCmdPost", {
 	group = vim.api.nvim_create_augroup("cg/quickfix_open", { clear = true }),
 	desc = "Open the quickfix window when the list has entries",
@@ -231,3 +230,30 @@ vim.api.nvim_create_autocmd("FileType", {
 		vim.api.nvim_win_set_width(0, 40)
 	end,
 })
+
+-- Themes paint their own background, so clear it after every colorscheme load
+-- and let the terminal's show through.
+local function clear_backgrounds()
+	for _, name in ipairs({
+		"Normal",
+		"NormalNC",
+		"NormalFloat",
+		"FloatBorder",
+		"SignColumn",
+		"FoldColumn",
+		"EndOfBuffer",
+	}) do
+		local hl = vim.api.nvim_get_hl(0, { name = name, link = false })
+		hl.bg, hl.ctermbg, hl.default = nil, nil, nil
+		vim.api.nvim_set_hl(0, name, hl)
+	end
+end
+
+vim.api.nvim_create_autocmd("ColorScheme", {
+	group = vim.api.nvim_create_augroup("cg/transparent_background", { clear = true }),
+	desc = "Use the terminal background in every colorscheme",
+	callback = clear_backgrounds,
+})
+
+-- The colorscheme may already be loaded by the time this file runs.
+clear_backgrounds()
