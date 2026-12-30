@@ -13,7 +13,7 @@ local keys = require("lib.keys")
 ---Closing the zoom tab by other means also ends the zoom.
 ---
 ---See: doc/HAKING.rst
----See: lua/modules/statusline.lua
+---See: lua/config/options.lua (sets `vim.o.statusline`, which reads `t:zoomed`)
 local function is_zoomed() return vim.t.zoomed == true end
 
 ---Close the zoom tab when zoomed. Otherwise open one, unless the current window
