@@ -2,7 +2,6 @@
 
 -- File and directory keymaps.
 --
--- See: lua/config/commands.lua
 -- See: lua/config/options.lua
 -- See: :help map.txt
 
@@ -265,6 +264,13 @@ local function yank_file_line()
 	end
 	yank(path .. ":" .. vim.fn.line("."))
 end
+
+-- Change the working directory to the current file's directory.
+vim.api.nvim_create_user_command(
+	"Setwd",
+	function() vim.cmd.cd(vim.fn.expand("%:p:h")) end,
+	{ desc = "Change the working directory to the current file's directory" }
+)
 
 map("n", "<leader>wd", "<cmd>Setwd<CR>", "Set working directory to current file")
 map("n", "<leader>.", show_cwd, "Show current working directory", { silent = true })
