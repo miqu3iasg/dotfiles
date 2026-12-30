@@ -92,7 +92,7 @@ hi! link Popup Pmenu
 hi! link PopupBorder Pmenu
 hi! link PopupTitle Pmenu
 hi QuickFixLine term=reverse cterm=NONE ctermfg=NONE ctermbg=235 gui=NONE guifg=NONE guibg=#262626
-hi qfFileName ctermfg=4 guifg=#6A8FB0
+hi qfFileName ctermfg=110 guifg=#78aae2
 hi qfLineNr ctermfg=243 guifg=#767676
 hi! link TabPanel TabLine
 hi! link TabPanelSel TabLineSel
