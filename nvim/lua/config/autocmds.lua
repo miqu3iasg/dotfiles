@@ -200,13 +200,6 @@ vim.api.nvim_create_autocmd("FileType", {
 	end,
 })
 
-vim.api.nvim_create_autocmd("FileType", {
-	group = vim.api.nvim_create_augroup("cg/utility_nolist", { clear = true }),
-	desc = "Disable listchars in utility buffers",
-	pattern = utility_filetypes,
-	callback = function() vim.opt_local.list = false end,
-})
-
 vim.api.nvim_create_autocmd("TermOpen", {
 	group = vim.api.nvim_create_augroup("cg/term_open", { clear = true }),
 	desc = "Clean the UI and enter insert mode when a terminal opens",
