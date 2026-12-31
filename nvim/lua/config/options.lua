@@ -8,8 +8,7 @@
 -- See: lua/modules/sessions.lua
 -- See: :help option-summary
 
--- `--smart-case` mirrors the search case rule below; `lib/substitute.lua`
--- passes `--case-sensitive` explicitly.
+-- `--smart-case` mirrors the search case rule below.
 if vim.fn.executable("rg") == 1 then
 	vim.opt.grepprg = "rg --vimgrep --smart-case --hidden --glob '!.git'"
 end
