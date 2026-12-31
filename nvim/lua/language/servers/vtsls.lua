@@ -59,16 +59,14 @@ return {
 		},
 	},
 
-	---Organize imports on `BufWritePre`, following the autoformat toggle.
+	---Organize imports on `BufWritePre`.
 	---@param bufnr integer
 	on_attach = function(_, bufnr)
 		vim.api.nvim_create_autocmd("BufWritePre", {
 			group = vim.api.nvim_create_augroup("VtslsOrganize" .. bufnr, { clear = true }),
 			buffer = bufnr,
 			callback = function()
-				if require("lib.autoformat").enabled(bufnr) then
-					vim.lsp.buf.code_action({ context = { only = { "source.organizeImports" } }, apply = true })
-				end
+				vim.lsp.buf.code_action({ context = { only = { "source.organizeImports" } }, apply = true })
 			end,
 		})
 	end,
