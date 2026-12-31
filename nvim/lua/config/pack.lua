@@ -6,7 +6,7 @@
 -- `PackChanged` must exist before `vim.pack.add` to run the post-install steps.
 --
 -- See: lua/lib/lazy.lua
--- See: lua/config/keymaps/pack.lua
+-- See: lua/config/keymaps/runtime.lua
 -- See: lua/plugins/git.lua
 -- See: https://fredrikaverpil.github.io/blog/2026/04/15/from-lazy.nvim-to-vim.pack/
 
