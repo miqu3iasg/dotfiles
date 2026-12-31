@@ -5,7 +5,9 @@
 --
 -- The CLI compiles the parsers, and `ts.install()` requests them at startup.
 --
--- $ sudo pacman -S tree-sitter-cli
+-- $ sudo pacman -S tree-sitter-cli nodejs npm jdk-openjdk
+-- :TSInstall c java python lua scheme racket sql markdown javascript typescript
+-- :TSInstall html css json jsonc yaml toml bash
 --
 -- See: lua/plugins/completions.lua
 -- See: https://github.com/nvim-treesitter/nvim-treesitter
