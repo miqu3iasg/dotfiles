@@ -30,7 +30,7 @@ local function check_base()
 
 	check_tool("git", "fugitive and gitsigns")
 	check_tool("tmux", "split navigation through vim-tmux-navigator", true)
-	check_tool("rg", "'grepprg', :Grep and lib/substitute.lua")
+	check_tool("rg", "'grepprg' and :Grep")
 	check_tool("node", "language servers installed through Mason")
 	check_tool("npm", "language servers installed through Mason")
 
