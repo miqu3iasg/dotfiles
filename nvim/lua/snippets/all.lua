@@ -1,4 +1,4 @@
--- lua/snippets/common.lua
+-- lua/snippets/all.lua
 
 -- Common snippets for headers, shebangs, SPDX notices, references, paths and
 -- contact details, all adapted to the current filetype.
@@ -14,14 +14,12 @@ local ls = require("luasnip")
 local s = ls.snippet
 local t = ls.text_node
 local i = ls.insert_node
-local f = ls.function_node
 local d = ls.dynamic_node
 local c = ls.choice_node
 local sn = ls.snippet_node
 
 local h = require("snippets.headers")
 local build_header = h.build_header
-local get_relpath = h.get_relpath
 local inline_style = h.inline_style
 local line_comment_sym = h.line_comment_sym
 local oneline_delims = h.oneline_delims
@@ -30,7 +28,6 @@ local close_inline = h.close_inline
 local append_to = h.append_to
 local shebang_by_ft = h.shebang_by_ft
 local wrap = h.wrap
-local line_prefix = h.line_prefix
 local headers = h.headers
 
 ---Build a standalone SPDX license line
@@ -39,7 +36,7 @@ local function build_spdx(_, _)
 	local pre, post = oneline_delims(vim.bo.filetype)
 	return sn(nil, {
 		t(pre .. "SPDX-License-Identifier: "),
-		i(1, "AGPL-3.0-only"),
+		h.license_node(1),
 		t(post),
 		i(0),
 	})
@@ -85,14 +82,6 @@ local function build_see_clip(_, _)
 	})
 end
 
----Build the personal e-mail snippet
----@return table snippet
-local function build_mail(_, _) return sn(nil, { i(1, "contatomiqueiasalvesdev@gmail.com") }) end
-
----Build the GitHub profile snippet
----@return table snippet
-local function build_gh(_, _) return sn(nil, { i(1, "https://github.com/miqu3iasg") }) end
-
 ---Build the `refs` snippet, one bullet per source.
 ---@return table snippet
 local function build_refs(_, _)
@@ -131,7 +120,6 @@ end
 return {
 	s("head", { d(1, build_header(headers.head), {}) }),
 	s("shead", { d(1, build_header(headers.shead), {}) }),
-	s("ahead", { d(1, build_header(headers.ahead), {}) }),
 	s("ehead", { d(1, build_header(headers.ehead), {}) }),
 	s("lhead", { d(1, build_header(headers.lhead), {}) }),
 	s("shb", { d(1, build_shebang, {}) }),
@@ -140,7 +128,7 @@ return {
 	s("refs", { d(1, build_refs, {}) }),
 	s("drefs", { d(1, build_snip, {}) }),
 	s("spdx", { d(1, build_spdx, {}) }),
-	s("mail", { d(1, build_mail, {}) }),
-	s("gh", { d(1, build_gh, {}) }),
-	s("author", { i(1, "Miquéias Alves Medeiros <https://github.com/miqu3iasg>") }),
+	s("mail", { i(1, "contatomiqueiasalvesdev@gmail.com") }),
+	s("gh", { i(1, "https://github.com/miqu3iasg") }),
+	s("author", { i(1, h.AUTHOR) }),
 }
