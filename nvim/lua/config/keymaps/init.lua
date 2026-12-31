@@ -10,16 +10,9 @@ local M = {}
 vim.g.mapleader = " "
 vim.g.maplocalleader = ","
 
-require("config.keymaps.windows")
-require("config.keymaps.command_mode")
-require("config.keymaps.search")
-require("config.keymaps.quickfix")
-require("config.keymaps.editing")
-require("config.keymaps.buffers")
-require("config.keymaps.files")
-require("config.keymaps.misc")
-require("config.keymaps.marks")
-require("config.keymaps.inserts")
-require("config.keymaps.pack")
+require("config.keymaps.motion")
+require("config.keymaps.edit")
+require("config.keymaps.workspace")
+require("config.keymaps.runtime")
 
 return M
