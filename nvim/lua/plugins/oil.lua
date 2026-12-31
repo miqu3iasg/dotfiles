@@ -55,7 +55,6 @@ local function open_cwd() oil.open(vim.fn.getcwd()) end
 oil.setup({
 	columns = {
 		"permissions",
-		-- "owner",
 		"size",
 		{ "mtime", format = "%d/%m %H:%M" },
 		{ "ctime", format = "%d/%m %H:%M" },
@@ -74,7 +73,6 @@ oil.setup({
 		["sv"] = "actions.select_vsplit",
 		["gp"] = { "actions.preview", opts = { vertical = true, split = "botright" } },
 		["<C-r>"] = "actions.refresh",
-		["gs"] = "actions.change_sort",
 		["gx"] = { callback = open_with_viewer, desc = "Open with viewer app" },
 		["gy"] = "actions.copy_entry_path",
 		["gh"] = "actions.toggle_hidden",
@@ -84,14 +82,9 @@ oil.setup({
 		["_"] = { callback = open_cwd, desc = "Open cwd" },
 	},
 	delete_to_trash = true,
-	watch_for_changes = true,
-	constrain_cursor = "name",
-	default_file_explorer = true,
-	lsp_file_methods = { autosave_changes = "unmodified" },
+	default_file_explorer = false,
 	view_options = { show_hidden = true },
 	skip_confirm_for_simple_edits = true,
-	skip_confirm_for_delete = true,
-	preview_win = { border = "single" },
 	win_options = {
 		number = false,
 		relativenumber = false,
