@@ -1,11 +1,10 @@
 -- lua/lib/search.lua
 
 -- Native file finding through 'findfunc', fuzzy file finding in predefined
--- directories, and actions on every match of the last search pattern.
+-- directories.
 --
--- See: lua/config/keymaps/search.lua
+-- See: lua/config/keymaps/motion.lua
 -- See: lua/config/autocmds.lua
--- See: :help matchbufline()
 -- See: :help 'findfunc'
 
 local M = {}
@@ -147,21 +146,5 @@ end
 
 ---`find_in()` on the project root, whatever the cwd is.
 function M.find_root() M.find_in(vim.fn.fnamemodify(M.root(), ":~")) end
-
----Prefix a pattern with a case flag, so `matchbufline()` follows 'smartcase'
----the way a search does, since the function itself ignores it
----@param pat string
----@return string
-local function with_case(pat)
-	if pat:find("\\[cC]") then
-		return pat
-	end
-	-- Uppercase letters after a backslash, such as `\S`, do not count.
-	local bare = pat:gsub("\\.", "")
-	if vim.o.ignorecase and not (vim.o.smartcase and bare:find("%u")) then
-		return "\\c" .. pat
-	end
-	return "\\C" .. pat
-end
 
 return M
