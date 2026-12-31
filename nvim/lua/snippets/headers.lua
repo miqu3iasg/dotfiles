@@ -8,7 +8,7 @@
 -- contain a literal long-bracket delimiter.
 --
 -- See: doc/HAKING.rst
--- See: lua/snippets/common.lua
+-- See: lua/snippets/all.lua
 -- See: https://spdx.dev/ids/
 
 local ls = require("luasnip")
@@ -58,6 +58,19 @@ local function get_basename()
 	return name ~= "" and name or "untitled"
 end
 
+---Reads the system clipboard (falls back to the unnamed register) and
+---returns its first line, trimmed. Multi-line clipboards are cut at the
+---first line so the comment stays on a single line.
+---@return string
+local function get_clipboard()
+	local text = vim.fn.getreg("+")
+	if text == "" then
+		text = vim.fn.getreg('"')
+	end
+	text = text:match("^%s*([^\r\n]*)") or ""
+	return (text:gsub("%s+$", ""))
+end
+
 ---Describes how a header or inline comment is written for a filetype.
 ---A "line" style prefixes every line with `sym`. A "block" style wraps the
 ---content in `open` and `close`. A "docstring" style (Python only) is a
@@ -78,32 +91,14 @@ local HTML_BLOCK = { kind = "block", open = "<!--", close = "-->" }
 ---@type table<string, CommentStyle>
 local comment_styles = {
 	lua = { kind = "block", open = "-" .. "-[" .. "[", close = "]" .. "]", mid = "  ", close_indent = "" },
-	sh = { kind = "line", sym = "#" },
-	bash = { kind = "line", sym = "#" },
-	zsh = { kind = "line", sym = "#" },
-	yaml = { kind = "line", sym = "#" },
-	toml = { kind = "line", sym = "#" },
-	vim = { kind = "line", sym = '"' },
-	zig = { kind = "line", sym = "//" },
 	scheme = { kind = "line", sym = ";;;" },
 	lisp = { kind = "line", sym = ";;;" },
 	c = C_BLOCK,
-	cpp = C_BLOCK,
-	cs = C_BLOCK,
 	java = C_BLOCK,
-	javascript = C_BLOCK,
-	typescript = C_BLOCK,
-	rust = C_BLOCK,
-	php = C_BLOCK,
 	sql = C_BLOCK,
-	kotlin = C_BLOCK,
-	haskell = { kind = "block", open = "{-", close = "-}", mid = "  ", close_indent = "" },
 	html = HTML_BLOCK,
 	xml = HTML_BLOCK,
 	markdown = HTML_BLOCK,
-	ruby = { kind = "block", open = "=begin", close = "=end", mid = "", close_indent = "" },
-	perl = { kind = "line", sym = "#" },
-	ps1 = { kind = "block", open = "<#", close = "#>", mid = "  ", close_indent = "" },
 	python = {
 		kind = "docstring",
 		open = { '"""' },
@@ -125,26 +120,19 @@ local line_comment_by_ft = {
 	yaml = "#",
 	toml = "#",
 	vim = '"',
-	zig = "//",
 	scheme = ";",
 	lisp = ";",
 	c = "//",
-	cpp = "//",
-	cs = "//",
 	java = "//",
-	javascript = "//",
-	typescript = "//",
-	rust = "//",
-	php = "//",
 	sql = "--",
-	haskell = "--",
 	python = "#",
-	ruby = "#",
-	kotlin = "//",
-	perl = "#",
-	ps1 = "#",
 }
 local DEFAULT_LINE_COMMENT = "#"
+
+-- Filetypes without a header style above use their line comment symbol.
+for ft, sym in pairs(line_comment_by_ft) do
+	comment_styles[ft] = comment_styles[ft] or { kind = "line", sym = sym }
+end
 
 ---Returns the single-line comment symbol for a filetype, falling back to
 ---the default for unknown filetypes.
@@ -157,8 +145,6 @@ local function line_comment_sym(ft) return line_comment_by_ft[ft] or DEFAULT_LIN
 ---@type table<string, boolean>
 local inline_block_fts = {
 	c = true,
-	cpp = true,
-	cs = true,
 	java = true,
 	html = true,
 	xml = true,
@@ -171,12 +157,11 @@ local shebang_by_ft = {
 	bash = "#!/usr/bin/env bash",
 	zsh = "#!/usr/bin/env zsh",
 	python = "#!/usr/bin/env python3",
-	ruby = "#!/usr/bin/env ruby",
-	perl = "#!/usr/bin/env perl",
-	php = "#!/usr/bin/env php",
 }
 
 local FIELD_WIDTH = 15
+
+local AUTHOR = "Miquéias Alves Medeiros <https://github.com/miqu3iasg>"
 
 -- Pads a field name so header values line up in a column.
 ---@param text string
@@ -218,162 +203,44 @@ local function line_prefix(style)
 	end
 end
 
--- Indent of the usage entries, relative to the comment prefix. The title stays
--- at the level of the header fields.
+-- Indent of the usage entries, relative to the comment prefix.
 local USAGE_INDENT = "  "
-local USAGE_NOTE_INDENT = "    "
 
--- Pads a usage label so the commands line up in a column.
----@param text string
----@return string
-local function usage_label(text) return USAGE_INDENT .. text .. string.rep(" ", 10 - #text) end
-
--- Compile/run instructions per filetype, which follow the usage title, with one
--- line per label and commands prefixed by `$ `.
----@type table<string, fun(style: CommentStyle): table>
+-- Compile/run instructions per filetype, one string per comment line.
+-- `{file}` is the file name and `{base}` is the name without its extension.
+---@type table<string, string[]>
 local usage_by_ft = {
-	c = function(style)
-		return {
-			t({ "", wrap(style, usage_label("Compile:") .. "$ gcc -Wall -Wextra -Wpedantic -std=c23 ") }),
-			f(get_filename, {}),
-			t(" -o "),
-			f(get_basename, {}),
-			t({ "", wrap(style, usage_label("Run:") .. "$ ./") }),
-			f(get_basename, {}),
-		}
-	end,
-	cpp = function(style)
-		return {
-			t({ "", wrap(style, usage_label("Compile:") .. "$ g++ -Wall -Wextra -Wpedantic -std=c++23 ") }),
-			f(get_filename, {}),
-			t(" -o "),
-			f(get_basename, {}),
-			t({ "", wrap(style, usage_label("Run:") .. "$ ./") }),
-			f(get_basename, {}),
-		}
-	end,
-	java = function(style)
-		return {
-			t({ "", wrap(style, label("Compilation:") .. "$ javac ") }),
-			f(get_filename, {}),
-			t({ "", wrap(style, label("Execution:") .. "$ java ") }),
-			f(get_basename, {}),
-		}
-	end,
-	python = function(style)
-		return {
-			t({ "", wrap(style, usage_label("Run:") .. "$ python3 ") }),
-			f(get_filename, {}),
-		}
-	end,
-	zig = function(style)
-		return {
-			t({ "", wrap(style, usage_label("Run:") .. "$ zig run ") }),
-			f(get_filename, {}),
-		}
-	end,
-	scheme = function(style)
-		return {
-			t({ "", wrap(style, usage_label("Run:") .. "$ mit-scheme --quiet --load ") }),
-			f(get_filename, {}),
-			t({ "", wrap(style, USAGE_INDENT .. "To evaluate line by line, use ,ee and ,er in the REPL.") }),
-		}
-	end,
-	javascript = function(style)
-		return {
-			t({ "", wrap(style, usage_label("Run:") .. "$ node ") }),
-			f(get_filename, {}),
-		}
-	end,
-	typescript = function(style)
-		return {
-			t({ "", wrap(style, usage_label("Run:") .. "$ npx ts-node ") }),
-			f(get_filename, {}),
-			t({ "", wrap(style, USAGE_INDENT .. "Or compile then run:") }),
-			t({ "", wrap(style, USAGE_NOTE_INDENT .. "$ tsc ") }),
-			f(get_filename, {}),
-			t({ "", wrap(style, USAGE_NOTE_INDENT .. "$ node ") }),
-			f(get_basename, {}),
-			t(".js"),
-		}
-	end,
-	rust = function(style)
-		return {
-			t({ "", wrap(style, usage_label("Compile:") .. "$ rustc ") }),
-			f(get_filename, {}),
-			t(" -o "),
-			f(get_basename, {}),
-			t({ "", wrap(style, usage_label("Run:") .. "$ ./") }),
-			f(get_basename, {}),
-		}
-	end,
-	php = function(style)
-		return {
-			t({ "", wrap(style, usage_label("Run:") .. "$ php ") }),
-			f(get_filename, {}),
-		}
-	end,
-	cs = function(style)
-		return {
-			t({ "", wrap(style, usage_label("Run:") .. "$ dotnet run ") }),
-			f(get_filename, {}),
-			t({ "", wrap(style, USAGE_INDENT .. "Single-file runs need .NET 10 or newer.") }),
-		}
-	end,
-	haskell = function(style)
-		return {
-			t({ "", wrap(style, usage_label("Run:") .. "$ runghc ") }),
-			f(get_filename, {}),
-			t({ "", wrap(style, USAGE_INDENT .. "Or compile then run:") }),
-			t({ "", wrap(style, USAGE_NOTE_INDENT .. "$ ghc -o ") }),
-			f(get_basename, {}),
-			t(" "),
-			f(get_filename, {}),
-			t({ "", wrap(style, USAGE_NOTE_INDENT .. "$ ./") }),
-			f(get_basename, {}),
-		}
-	end,
-	sh = function(style)
-		return {
-			t({ "", wrap(style, usage_label("Run:") .. "$ chmod +x ") }),
-			f(get_filename, {}),
-			t(" && ./"),
-			f(get_filename, {}),
-		}
-	end,
-	ruby = function(style)
-		return {
-			t({ "", wrap(style, usage_label("Run:") .. "$ ruby ") }),
-			f(get_filename, {}),
-		}
-	end,
-	kotlin = function(style)
-		return {
-			t({ "", wrap(style, usage_label("Compile:") .. "$ kotlinc ") }),
-			f(get_filename, {}),
-			t(" -include-runtime -d "),
-			f(get_basename, {}),
-			t(".jar"),
-			t({ "", wrap(style, usage_label("Run:") .. "$ java -jar ") }),
-			f(get_basename, {}),
-			t(".jar"),
-		}
-	end,
-	perl = function(style)
-		return {
-			t({ "", wrap(style, usage_label("Run:") .. "$ perl ") }),
-			f(get_filename, {}),
-		}
-	end,
-	ps1 = function(style)
-		return {
-			t({ "", wrap(style, usage_label("Run:") .. "$ pwsh -File ") }),
-			f(get_filename, {}),
-		}
-	end,
+	c = {
+		"  Compile:  $ gcc -Wall -Wextra -Wpedantic -std=c23 {file} -o {base}",
+		"  Run:      $ ./{base}",
+	},
+	java = {
+		"Compilation:   $ javac {file}",
+		"Execution:     $ java {base}",
+	},
+	python = { "  Run:      $ python3 {file}" },
+	scheme = {
+		"  Run:      $ mit-scheme --quiet --load {file}",
+		"  To evaluate line by line, use ,ee and ,er in the REPL.",
+	},
+	sh = { "  Run:      $ chmod +x {file} && ./{file}" },
 }
 usage_by_ft.bash = usage_by_ft.sh
 usage_by_ft.zsh = usage_by_ft.sh
+
+---Node that renders usage lines, each on a new comment line.
+---@param style CommentStyle
+---@param lines string[]
+local function usage_node(style, lines)
+	return f(function()
+		local vars = { file = get_filename(), base = get_basename() }
+		local out = { "" }
+		for _, line in ipairs(lines) do
+			table.insert(out, wrap(style, (line:gsub("{(%a+)}", vars))))
+		end
+		return out
+	end, {})
+end
 
 -- Filetypes whose usage lines carry their own labels, so the "Usage:"
 -- title is skipped.
@@ -388,15 +255,13 @@ local inline_usage_fts = { java = true }
 ---@param idx integer Next free insert node index.
 ---@return integer idx Next free insert node index after this call.
 local function add_usage(add, style, ft, idx)
-	local usage_fn = usage_by_ft[ft]
+	local lines = usage_by_ft[ft]
 	add(t({ "", wrap(style, "") }))
 	if not inline_usage_fts[ft] then
 		add(t({ "", wrap(style, "Usage:") }))
 	end
-	if usage_fn then
-		for _, n in ipairs(usage_fn(style)) do
-			add(n)
-		end
+	if lines then
+		add(usage_node(style, lines))
 		return idx
 	end
 	add(t({ "", wrap(style, USAGE_INDENT) }))
@@ -456,6 +321,29 @@ end
 
 local H = {}
 
+-- Choice between the two licenses in use, AGPL first.
+---@param idx integer
+local function license_node(idx) return c(idx, { t("AGPL-3.0-only"), t("MIT") }) end
+
+-- Appends a tab stop and advances the index.
+---@param ctx HeaderContext
+---@param placeholder? string
+local function insert(ctx, placeholder)
+	ctx.add(i(ctx.idx, placeholder))
+	ctx.idx = ctx.idx + 1
+end
+
+-- A field with a padded label followed by a tab stop.
+---@param name string
+---@param placeholder string
+---@return HeaderField
+local function labeled(name, placeholder)
+	return function(ctx)
+		ctx.add(t({ "", wrap(ctx.style, label(name)) }))
+		insert(ctx, placeholder)
+	end
+end
+
 ---@return HeaderField
 function H.file()
 	return function(ctx)
@@ -466,13 +354,7 @@ end
 
 ---@param text? string Default author line.
 ---@return HeaderField
-function H.author(text)
-	return function(ctx)
-		ctx.add(t({ "", wrap(ctx.style, label("Author:")) }))
-		ctx.add(i(ctx.idx, text or "Miquéias Alves Medeiros <https://github.com/miqu3iasg>"))
-		ctx.idx = ctx.idx + 1
-	end
-end
+function H.author(text) return labeled("Author:", text or AUTHOR) end
 
 ---@return HeaderField
 function H.created()
@@ -483,31 +365,13 @@ function H.created()
 end
 
 ---@return HeaderField
-function H.source()
-	return function(ctx)
-		ctx.add(t({ "", wrap(ctx.style, label("Source:")) }))
-		ctx.add(i(ctx.idx, "title of the book/article"))
-		ctx.idx = ctx.idx + 1
-	end
-end
+function H.source() return labeled("Source:", "title of the book/article") end
 
 ---@return HeaderField
-function H.by()
-	return function(ctx)
-		ctx.add(t({ "", wrap(ctx.style, label("By:")) }))
-		ctx.add(i(ctx.idx, "actual author(s) of the source material"))
-		ctx.idx = ctx.idx + 1
-	end
-end
+function H.by() return labeled("By:", "actual author(s) of the source material") end
 
 ---@return HeaderField
-function H.location()
-	return function(ctx)
-		ctx.add(t({ "", wrap(ctx.style, label("Location:")) }))
-		ctx.add(i(ctx.idx, "chapter / pages / section"))
-		ctx.idx = ctx.idx + 1
-	end
-end
+function H.location() return labeled("Location:", "chapter / pages / section") end
 
 ---@return HeaderField
 function H.usage()
@@ -520,8 +384,7 @@ function H.problem_statement()
 	return function(ctx)
 		ctx.add(t({ "", wrap(ctx.style, ""), wrap(ctx.style, "Problem Statement:") }))
 		ctx.add(t({ "", wrap(ctx.style, "    ") }))
-		ctx.add(i(ctx.idx, "Paste the exercise/assignment text here."))
-		ctx.idx = ctx.idx + 1
+		insert(ctx, "Paste the exercise/assignment text here.")
 	end
 end
 
@@ -532,8 +395,7 @@ end
 function H.description(placeholder)
 	return function(ctx)
 		ctx.add(t({ "", wrap(ctx.style, ""), line_prefix(ctx.style) }))
-		ctx.add(i(ctx.idx, placeholder))
-		ctx.idx = ctx.idx + 1
+		insert(ctx, placeholder)
 	end
 end
 
@@ -542,18 +404,16 @@ function H.references()
 	return function(ctx)
 		ctx.add(t({ "", wrap(ctx.style, ""), wrap(ctx.style, "References:") }))
 		ctx.add(t({ "", wrap(ctx.style, "  - ") }))
-		ctx.add(i(ctx.idx, "https://..."))
-		ctx.idx = ctx.idx + 1
+		insert(ctx, "https://...")
 	end
 end
 
 -- Editable SPDX identifier line, the last field of every header.
----@param license string SPDX license identifier.
 ---@return HeaderField
-function H.spdx(license)
+function H.spdx()
 	return function(ctx)
 		ctx.add(t({ "", wrap(ctx.style, ""), wrap(ctx.style, "SPDX-License-Identifier: ") }))
-		ctx.add(i(ctx.idx, license))
+		ctx.add(license_node(ctx.idx))
 		ctx.idx = ctx.idx + 1
 	end
 end
@@ -562,9 +422,7 @@ end
 ---@param license string SPDX license identifier.
 ---@return HeaderField
 function H.spdx_fixed(license)
-	return function(ctx)
-		ctx.add(t({ "", wrap(ctx.style, ""), wrap(ctx.style, "SPDX-License-Identifier: " .. license) }))
-	end
+	return function(ctx) ctx.add(t({ "", wrap(ctx.style, ""), wrap(ctx.style, "SPDX-License-Identifier: " .. license) })) end
 end
 
 -- Copyright field for the study headers, mirroring the Author line through
@@ -582,21 +440,6 @@ function H.copyright(suffix)
 	end
 end
 
--- Bare copyright line for the proprietary header, Google style. The holder is
--- editable on the first jump.
----@param suffix string Text appended after the copyright holder.
----@return HeaderField
-function H.copyright_line(suffix)
-	return function(ctx)
-		open_and_first_line(ctx.add, ctx.style, "Copyright (c) ")
-		ctx.add(f(get_year, {}))
-		ctx.add(t(" "))
-		ctx.add(i(ctx.idx, "Miquéias Alves Medeiros"))
-		ctx.add(t(suffix))
-		ctx.idx = ctx.idx + 1
-	end
-end
-
 -- Opens the header with an editable first line and no label. Used by the
 -- minimal headers, where the title identifies the file.
 ---@param placeholder string
@@ -610,8 +453,7 @@ function H.title(placeholder)
 		else
 			ctx.add(t(line_prefix(style)))
 		end
-		ctx.add(i(ctx.idx, placeholder))
-		ctx.idx = ctx.idx + 1
+		insert(ctx, placeholder)
 	end
 end
 
@@ -626,14 +468,13 @@ function H.line(prefix, placeholder, use_clipboard)
 	return function(ctx)
 		local value = placeholder
 		if use_clipboard then
-			local clip = M.get_clipboard()
+			local clip = get_clipboard()
 			if clip:match("^https?://") then
 				value = clip
 			end
 		end
 		ctx.add(t({ "", line_prefix(ctx.style) .. prefix }))
-		ctx.add(i(ctx.idx, value))
-		ctx.idx = ctx.idx + 1
+		insert(ctx, value)
 	end
 end
 
@@ -660,11 +501,10 @@ end
 ---@return HeaderField
 function H.problem_link(default)
 	return function(ctx)
-		local clip = M.get_clipboard()
+		local clip = get_clipboard()
 		local url = clip:match("^https?://") and clip or default
 		open_and_first_line(ctx.add, ctx.style, COMPACT_INDENT .. url)
-		ctx.add(i(ctx.idx))
-		ctx.idx = ctx.idx + 1
+		insert(ctx)
 	end
 end
 
@@ -673,7 +513,7 @@ end
 ---@return HeaderField
 function H.compact_author(text)
 	return function(ctx)
-		local author = text or "Miquéias Alves Medeiros <https://github.com/miqu3iasg>"
+		local author = text or AUTHOR
 		ctx.add(t({ "", wrap(ctx.style, COMPACT_INDENT .. "Author:  " .. author) }))
 	end
 end
@@ -728,7 +568,7 @@ local headers = {
 		H.author(),
 		H.created(),
 		H.description("add description here"),
-		H.spdx("AGPL-3.0-only"),
+		H.spdx(),
 	},
 	-- `shead`: for code written while studying a book or article. The
 	-- copyright holder mirrors the Author field.
@@ -741,15 +581,8 @@ local headers = {
 		H.location(),
 		H.usage(),
 		H.description("what you implemented / learned here"),
-		H.spdx("AGPL-3.0-only"),
+		H.spdx(),
 		H.copyright("."),
-	},
-	-- `ahead`: proprietary header, Google style: the copyright line opens
-	-- the header because the holder is the identification.
-	ahead = {
-		H.copyright_line(". All rights reserved."),
-		H.description("add description here"),
-		H.spdx("LicenseRef-Proprietary"),
 	},
 	-- `ehead`: exercise header. `shead` fields plus a problem statement and
 	-- a reference list.
@@ -764,7 +597,7 @@ local headers = {
 		H.problem_statement(),
 		H.description("Longer description, if needed."),
 		H.references(),
-		H.spdx("AGPL-3.0-only"),
+		H.spdx(),
 		H.copyright("."),
 	},
 	-- `lhead`: compact LeetCode header: the SPDX line above a block with the
@@ -861,19 +694,6 @@ local function oneline_delims(ft)
 	return DEFAULT_LINE_COMMENT .. " ", ""
 end
 
----Reads the system clipboard (falls back to the unnamed register) and
----returns its first line, trimmed. Multi-line clipboards are cut at the
----first line so the comment stays on a single line.
----@return string
-local function get_clipboard()
-	local text = vim.fn.getreg("+")
-	if text == "" then
-		text = vim.fn.getreg('"')
-	end
-	text = text:match("^%s*([^\r\n]*)") or ""
-	return (text:gsub("%s+$", ""))
-end
-
 -- Exported API. The consumers destructure into locals with the original names.
 M.get_date = get_date
 M.get_datetime = get_datetime
@@ -882,6 +702,8 @@ M.get_filename = get_filename
 M.get_relpath = get_relpath
 M.get_basename = get_basename
 M.get_clipboard = get_clipboard
+M.AUTHOR = AUTHOR
+M.license_node = license_node
 M.comment_styles = comment_styles
 M.DEFAULT_STYLE = DEFAULT_STYLE
 M.line_comment_sym = line_comment_sym
