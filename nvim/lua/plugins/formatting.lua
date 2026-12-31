@@ -9,21 +9,16 @@
 -- $ npm install -g prettier prettierd sql-formatter elm-format
 -- $ pip install xmlformatter
 --
--- See: lua/lib/autoformat.lua
 -- See: lua/lib/markdown_lists.lua
 -- See: https://github.com/stevearc/conform.nvim
 
-local autoformat = require("lib.autoformat")
-
 vim.keymap.set("n", "<leader>k", function() require("conform").format({ async = true, lsp_format = "fallback" }) end, { desc = "Format buffer" })
-vim.keymap.set("n", "<leader>uf", autoformat.toggle, { desc = "Toggle autoformat" })
 
 require("conform").setup({
 	notify_on_error = true,
 	formatters_by_ft = {
 		lua = { "stylua" },
 		c = { "clang_format" },
-		cpp = { "clang_format" },
 		java = { "google-java-format" },
 		python = { "ruff_organize_imports", "ruff_format" },
 		sh = { "shfmt" },
@@ -34,7 +29,6 @@ require("conform").setup({
 		typescriptreact = { "prettierd", "prettier", stop_after_first = true },
 		html = { "prettierd", "prettier", stop_after_first = true },
 		css = { "prettierd", "prettier", stop_after_first = true },
-		scss = { "prettierd", "prettier", stop_after_first = true },
 		json = { "prettierd", "prettier", stop_after_first = true },
 		jsonc = { "prettierd", "prettier", stop_after_first = true },
 		yaml = { "yamlfmt" },
@@ -82,10 +76,5 @@ require("conform").setup({
 			},
 		},
 	},
-	format_on_save = function(bufnr)
-		if not autoformat.enabled(bufnr) then
-			return
-		end
-		return { timeout_ms = 2000 }
-	end,
+	format_on_save = function() return { timeout_ms = 2000 } end,
 })
