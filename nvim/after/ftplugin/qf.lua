@@ -4,7 +4,7 @@
 -- the list window. Auto-loaded when the `qf` filetype opens, so the keys are
 -- naturally buffer-local.
 --
--- See: lua/config/keymaps/quickfix.lua
+-- See: lua/config/keymaps/motion.lua
 -- See: :help quickfix
 -- See: :help location-list
 
