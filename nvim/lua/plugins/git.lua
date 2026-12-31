@@ -18,12 +18,6 @@ local keys = require("lib.keys")
 local log = require("lib.git_log")
 local git_signs = require("gitsigns")
 
-vim.api.nvim_create_autocmd("FileType", {
-	group = vim.api.nvim_create_augroup("GitFugitiveBlame", { clear = true }),
-	pattern = "fugitiveblame",
-	callback = function() vim.cmd("vertical resize 45") end,
-})
-
 ---Return the ordered visual selection range
 ---@return integer first
 ---@return integer last
