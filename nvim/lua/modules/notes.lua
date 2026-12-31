@@ -8,7 +8,7 @@
 --
 -- See: doc/HAKING.rst
 -- See: lua/plugins/markdown.lua
--- See: lua/config/keymaps/files.lua
+-- See: lua/config/keymaps/workspace.lua
 -- See: ~/dev/notes/README.md
 
 local M = {}
