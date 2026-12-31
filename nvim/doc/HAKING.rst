@@ -91,7 +91,6 @@ To remove, go backwards: call site, file, plugin declaration, keymaps, and any
 
 - Only conform formats. Keep server formatters off.
 - Diagnostics start disabled on purpose.
-- Autoformat state lives only in lib/autoformat.lua.
 - Export paths live only in lib/exports.lua; personal folders only in
   lib/paths.lua.
 - 'sessionoptions' in config/options.lua must match modules/sessions.lua.
