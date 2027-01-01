@@ -129,7 +129,10 @@ unlet s:cpo_save
 if &background == 'dark'
   let g:terminal_ansi_colors = ['#eef1f8', '#ffc0b9', '#bbeec5', '#fce094', '#b1d9f4', '#ff0000', '#99ebea', '#9b9ea4', '#2c2e33', '#590008', '#0b4a25', '#6b5300', '#0e6565', '#4f5258', '#07080d', '#14161b']
 
-  hi Normal guifg=#e0e2ea guibg=#14161b guisp=NONE gui=NONE ctermfg=188 ctermbg=233 cterm=NONE term=NONE
+  hi Normal guifg=#e0e2ea guibg=#14161b guisp=NONE gui=NONE ctermfg=188 ctermbg=NONE cterm=NONE term=NONE
+  if !has('gui_running')
+    hi Normal guibg=NONE
+  endif
   hi Added guifg=#82b094 guibg=NONE guisp=NONE gui=NONE ctermfg=108 ctermbg=NONE cterm=NONE term=NONE
   hi Changed guifg=#8c96a3 guibg=NONE guisp=NONE gui=NONE ctermfg=245 ctermbg=NONE cterm=NONE term=NONE
   hi ColorColumn guifg=NONE guibg=#4f5258 guisp=NONE gui=NONE ctermfg=NONE ctermbg=59 cterm=NONE term=reverse
@@ -137,7 +140,11 @@ if &background == 'dark'
   hi Conceal guifg=#4f5258 guibg=NONE guisp=NONE gui=NONE ctermfg=59 ctermbg=NONE cterm=NONE term=NONE
   hi Constant guifg=#e0e2ea guibg=NONE guisp=NONE gui=NONE ctermfg=188 ctermbg=NONE cterm=NONE term=NONE
   hi CurSearch guifg=#ffd6ff guibg=#3d003d guisp=NONE gui=NONE ctermfg=225 ctermbg=53 cterm=NONE term=reverse
-  hi Cursor guifg=bg guibg=fg guisp=NONE gui=NONE ctermfg=bg ctermbg=fg cterm=NONE term=reverse
+  if has('gui_running')
+    hi Cursor guifg=bg guibg=fg guisp=NONE gui=NONE ctermfg=bg ctermbg=fg cterm=NONE term=reverse
+  else
+    hi Cursor ctermfg=NONE ctermbg=NONE cterm=reverse guifg=NONE guibg=NONE gui=reverse
+  endif
   hi CursorColumn guifg=NONE guibg=#2c2e33 guisp=NONE gui=NONE ctermfg=NONE ctermbg=236 cterm=NONE term=NONE
   hi CursorLine guifg=NONE guibg=#37393f guisp=NONE gui=NONE ctermfg=NONE ctermbg=237 cterm=NONE term=underline
   hi CursorLineNr guifg=NONE guibg=NONE guisp=NONE gui=NONE ctermfg=NONE ctermbg=NONE cterm=NONE term=NONE
@@ -195,14 +202,18 @@ if &background == 'dark'
   hi WarningMsg guifg=#fce094 guibg=NONE guisp=NONE gui=NONE ctermfg=222 ctermbg=NONE cterm=NONE term=standout
   hi debugBreakpoint guifg=#eef1f8 guibg=#590008 guisp=NONE gui=NONE ctermfg=231 ctermbg=52 cterm=NONE term=NONE
   hi debugPC guifg=#eef1f8 guibg=#0e6565 guisp=NONE gui=NONE ctermfg=231 ctermbg=23 cterm=NONE term=NONE
-  hi lCursor guifg=bg guibg=fg guisp=NONE gui=NONE ctermfg=bg ctermbg=fg cterm=NONE term=NONE
+  if has('gui_running')
+    hi lCursor guifg=bg guibg=fg guisp=NONE gui=NONE ctermfg=bg ctermbg=fg cterm=NONE term=NONE
+  else
+    hi lCursor ctermfg=NONE ctermbg=NONE cterm=reverse guifg=NONE guibg=NONE gui=reverse
+  endif
 
   if s:tgc || s:t_Co >= 256
     finish
   endif
 
   if s:t_Co >= 16
-    hi Normal ctermfg=LightGray ctermbg=Black cterm=NONE
+    hi Normal ctermfg=LightGray ctermbg=NONE cterm=NONE
     hi Added ctermfg=LightGreen ctermbg=NONE cterm=NONE
     hi Changed ctermfg=LightCyan ctermbg=NONE cterm=NONE
     hi ColorColumn ctermfg=NONE ctermbg=DarkGray cterm=NONE
@@ -210,7 +221,7 @@ if &background == 'dark'
     hi Conceal ctermfg=DarkGray ctermbg=NONE cterm=NONE
     hi Constant ctermfg=LightGray ctermbg=NONE cterm=NONE
     hi CurSearch ctermfg=LightMagenta ctermbg=DarkMagenta cterm=NONE
-    hi Cursor ctermfg=bg ctermbg=fg cterm=NONE
+    hi Cursor ctermfg=NONE ctermbg=NONE cterm=reverse
     hi CursorColumn ctermfg=NONE ctermbg=DarkGray cterm=NONE
     hi CursorLine ctermfg=NONE ctermbg=DarkGray cterm=underline
     hi CursorLineNr ctermfg=Yellow ctermbg=NONE cterm=NONE
@@ -267,12 +278,12 @@ if &background == 'dark'
     hi WarningMsg ctermfg=Yellow ctermbg=NONE cterm=NONE
     hi debugBreakpoint ctermfg=White ctermbg=DarkRed cterm=NONE
     hi debugPC ctermfg=White ctermbg=DarkCyan cterm=NONE
-    hi lCursor ctermfg=bg ctermbg=fg cterm=NONE
+    hi lCursor ctermfg=NONE ctermbg=NONE cterm=reverse
     finish
   endif
 
   if s:t_Co >= 8
-    hi Normal ctermfg=LightGray ctermbg=Black cterm=NONE
+    hi Normal ctermfg=LightGray ctermbg=NONE cterm=NONE
     hi Added ctermfg=DarkGreen ctermbg=NONE cterm=NONE
     hi Changed ctermfg=DarkCyan ctermbg=NONE cterm=NONE
     hi ColorColumn ctermfg=NONE ctermbg=Black cterm=NONE
@@ -280,7 +291,7 @@ if &background == 'dark'
     hi Conceal ctermfg=Brown ctermbg=NONE cterm=NONE
     hi Constant ctermfg=LightGray ctermbg=NONE cterm=NONE
     hi CurSearch ctermfg=LightGray ctermbg=DarkMagenta cterm=NONE
-    hi Cursor ctermfg=bg ctermbg=fg cterm=NONE
+    hi Cursor ctermfg=NONE ctermbg=NONE cterm=reverse
     hi CursorColumn ctermfg=NONE ctermbg=NONE cterm=underline
     hi CursorLine ctermfg=NONE ctermbg=NONE cterm=underline
     hi CursorLineNr ctermfg=NONE ctermbg=NONE cterm=NONE
@@ -338,7 +349,7 @@ if &background == 'dark'
     hi WarningMsg ctermfg=Brown ctermbg=NONE cterm=NONE
     hi debugBreakpoint ctermfg=LightGray ctermbg=DarkRed cterm=NONE
     hi debugPC ctermfg=LightGray ctermbg=DarkCyan cterm=NONE
-    hi lCursor ctermfg=bg ctermbg=fg cterm=NONE
+    hi lCursor ctermfg=NONE ctermbg=NONE cterm=reverse
     finish
   endif
 
@@ -372,7 +383,10 @@ endif
 if &background == 'light'
   let g:terminal_ansi_colors = ['#07080d', '#590008', '#0b4a25', '#6b5300', '#0e4765', '#ff0000', '#0e6565', '#4f5258', '#c4c6cd', '#ffc0b9', '#bbeec5', '#fce094', '#99ebea', '#9b9ea4', '#eef1f8', '#e0e2ea']
 
-  hi Normal guifg=#14161b guibg=#e0e2ea guisp=NONE gui=NONE ctermfg=233 ctermbg=188 cterm=NONE term=NONE
+  hi Normal guifg=#14161b guibg=#e0e2ea guisp=NONE gui=NONE ctermfg=233 ctermbg=NONE cterm=NONE term=NONE
+  if !has('gui_running')
+    hi Normal guibg=NONE
+  endif
   hi Added guifg=#0b4a25 guibg=NONE guisp=NONE gui=NONE ctermfg=22 ctermbg=NONE cterm=NONE term=NONE
   hi Changed guifg=#0e6565 guibg=NONE guisp=NONE gui=NONE ctermfg=23 ctermbg=NONE cterm=NONE term=NONE
   hi ColorColumn guifg=NONE guibg=#9b9ea4 guisp=NONE gui=NONE ctermfg=NONE ctermbg=145 cterm=NONE term=reverse
@@ -380,7 +394,11 @@ if &background == 'light'
   hi Conceal guifg=#9b9ea4 guibg=NONE guisp=NONE gui=NONE ctermfg=145 ctermbg=NONE cterm=NONE term=NONE
   hi Constant guifg=#14161b guibg=NONE guisp=NONE gui=NONE ctermfg=233 ctermbg=NONE cterm=NONE term=NONE
   hi CurSearch guifg=#ffd6ff guibg=#3d003d guisp=NONE gui=NONE ctermfg=225 ctermbg=53 cterm=NONE term=reverse
-  hi Cursor guifg=bg guibg=fg guisp=NONE gui=NONE ctermfg=bg ctermbg=fg cterm=NONE term=reverse
+  if has('gui_running')
+    hi Cursor guifg=bg guibg=fg guisp=NONE gui=NONE ctermfg=bg ctermbg=fg cterm=NONE term=reverse
+  else
+    hi Cursor ctermfg=NONE ctermbg=NONE cterm=reverse guifg=NONE guibg=NONE gui=reverse
+  endif
   hi CursorColumn guifg=NONE guibg=#c4c6cd guisp=NONE gui=NONE ctermfg=NONE ctermbg=251 cterm=NONE term=NONE
   hi CursorLine guifg=NONE guibg=#d4d6dd guisp=NONE gui=NONE ctermfg=NONE ctermbg=254 cterm=NONE term=underline
   hi CursorLineNr guifg=NONE guibg=NONE guisp=NONE gui=NONE ctermfg=NONE ctermbg=NONE cterm=NONE term=NONE
@@ -437,14 +455,18 @@ if &background == 'light'
   hi WarningMsg guifg=#6b5300 guibg=NONE guisp=NONE gui=NONE ctermfg=58 ctermbg=NONE cterm=NONE term=standout
   hi debugBreakpoint guifg=#07080d guibg=#ffc0b9 guisp=NONE gui=NONE ctermfg=232 ctermbg=217 cterm=NONE term=NONE
   hi debugPC guifg=#07080d guibg=#99ebea guisp=NONE gui=NONE ctermfg=232 ctermbg=116 cterm=NONE term=NONE
-  hi lCursor guifg=bg guibg=fg guisp=NONE gui=NONE ctermfg=bg ctermbg=fg cterm=NONE term=NONE
+  if has('gui_running')
+    hi lCursor guifg=bg guibg=fg guisp=NONE gui=NONE ctermfg=bg ctermbg=fg cterm=NONE term=NONE
+  else
+    hi lCursor ctermfg=NONE ctermbg=NONE cterm=reverse guifg=NONE guibg=NONE gui=reverse
+  endif
 
   if s:tgc || s:t_Co >= 256
     finish
   endif
 
   if s:t_Co >= 16
-    hi Normal ctermfg=Black ctermbg=LightGray cterm=NONE
+    hi Normal ctermfg=Black ctermbg=NONE cterm=NONE
     hi Added ctermfg=DarkGreen ctermbg=NONE cterm=NONE
     hi Changed ctermfg=Cyan ctermbg=NONE cterm=NONE
     hi ColorColumn ctermfg=NONE ctermbg=DarkGray cterm=NONE
@@ -452,7 +474,7 @@ if &background == 'light'
     hi Conceal ctermfg=DarkGray ctermbg=NONE cterm=NONE
     hi Constant ctermfg=Black ctermbg=NONE cterm=NONE
     hi CurSearch ctermfg=LightMagenta ctermbg=DarkMagenta cterm=NONE
-    hi Cursor ctermfg=bg ctermbg=fg cterm=NONE
+    hi Cursor ctermfg=NONE ctermbg=NONE cterm=reverse
     hi CursorColumn ctermfg=NONE ctermbg=LightGray cterm=NONE
     hi CursorLine ctermfg=NONE ctermbg=LightGray cterm=underline
     hi CursorLineNr ctermfg=Brown ctermbg=NONE cterm=NONE
@@ -509,12 +531,12 @@ if &background == 'light'
     hi WarningMsg ctermfg=Brown ctermbg=NONE cterm=NONE
     hi debugBreakpoint ctermfg=Black ctermbg=LightRed cterm=NONE
     hi debugPC ctermfg=Black ctermbg=LightCyan cterm=NONE
-    hi lCursor ctermfg=bg ctermbg=fg cterm=NONE
+    hi lCursor ctermfg=NONE ctermbg=NONE cterm=reverse
     finish
   endif
 
   if s:t_Co >= 8
-    hi Normal ctermfg=Black ctermbg=LightGray cterm=NONE
+    hi Normal ctermfg=Black ctermbg=NONE cterm=NONE
     hi Added ctermfg=DarkGreen ctermbg=NONE cterm=NONE
     hi Changed ctermfg=Cyan ctermbg=NONE cterm=NONE
     hi ColorColumn ctermfg=NONE ctermbg=LightGray cterm=NONE
@@ -522,7 +544,7 @@ if &background == 'light'
     hi Conceal ctermfg=Brown ctermbg=NONE cterm=NONE
     hi Constant ctermfg=Black ctermbg=NONE cterm=NONE
     hi CurSearch ctermfg=LightGray ctermbg=DarkMagenta cterm=NONE
-    hi Cursor ctermfg=bg ctermbg=fg cterm=NONE
+    hi Cursor ctermfg=NONE ctermbg=NONE cterm=reverse
     hi CursorColumn ctermfg=NONE ctermbg=NONE cterm=underline
     hi CursorLine ctermfg=NONE ctermbg=NONE cterm=underline
     hi CursorLineNr ctermfg=NONE ctermbg=NONE cterm=NONE
@@ -580,7 +602,7 @@ if &background == 'light'
     hi WarningMsg ctermfg=Brown ctermbg=NONE cterm=NONE
     hi debugBreakpoint ctermfg=Black ctermbg=LightRed cterm=NONE
     hi debugPC ctermfg=Black ctermbg=LightCyan cterm=NONE
-    hi lCursor ctermfg=bg ctermbg=fg cterm=NONE
+    hi lCursor ctermfg=NONE ctermbg=NONE cterm=reverse
     finish
   endif
 
