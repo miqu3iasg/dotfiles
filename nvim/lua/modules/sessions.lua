@@ -45,9 +45,7 @@ end
 
 ---Whether session handling is active (only inside tmux).
 ---@return boolean
-function M.enabled()
-	return vim.env.TMUX ~= nil
-end
+function M.enabled() return vim.env.TMUX ~= nil end
 
 ---Force session save regardless of tmux.
 function M.force_save()
