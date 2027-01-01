@@ -1,8 +1,6 @@
 -- lua/config/keymaps/motion.lua
 
--- Motions, marks, command-line keys, search, file and buffer pickers, grep and
--- the quickfix and location lists. Keys used inside the quickfix window live in
--- after/ftplugin/qf.lua.
+-- Motions, marks, command-line keys, search, file and buffer pickers and grep.
 --
 -- Grep needs ripgrep ($ sudo pacman -S ripgrep) and tpope/vim-fugitive for
 -- `:Ggrep` (see lua/plugins/git.lua). Mappings that leave text on the command
@@ -11,8 +9,6 @@
 -- See: after/ftplugin/qf.lua
 -- See: lua/config/options.lua
 -- See: lua/lib/search.lua
--- See: :help mark-motions
--- See: :help quickfix
 -- See: man:rg
 
 local map = require("lib.keys").map
@@ -28,22 +24,6 @@ local function delete_mark()
 	if ok and char:match("^%a$") then
 		pcall(vim.cmd.delmarks, char)
 	end
-end
-
----Open the command-line window by feeding the native `<C-f>` without remapping.
-local function open_cmdwin() vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<C-f>", true, false, true), "n", true) end
-
----With the completion menu open, accept the selected entry, to keep going down
----a path. On an empty search (`//`), search within the last visual selection.
----@return string keys
-local function slash()
-	if vim.fn.wildmenumode() == 1 then
-		return "<C-y>"
-	end
-	if vim.fn.getcmdtype():match("^[/?]$") and vim.fn.getcmdline() == "" then
-		return "<C-c><Esc>/\\%V"
-	end
-	return "/"
 end
 
 ---Make the word under the cursor the last search, without moving.
@@ -129,12 +109,6 @@ end
 ---Type a grep of the Git-tracked files in the project.
 local function grep_tracked() type_cmd((":Ggrep! %s '"):format(git_regex_flag()), "' -- " .. git_pathspecs() .. " | cwindow") end
 
----Type a grep of the current buffer. The pattern is a Vim regex inside a
----single-quoted string: type `''` for a literal `'`. It also becomes the last
----search, so `n`, `N` and `:s//new/` work on it. The quickfix list gets one
----entry per line. To replace in all of them: `:cdo s//new/ge | update`.
-local function grep_buffer() type_cmd(":let @/ = '", "' | vimgrep //j % | cwindow | cfirst | let v:hlsearch = 1") end
-
 ---Toggle the quickfix list.
 local function toggle_qflist()
 	local qf_win = vim.fn.getqflist({ winid = 0 }).winid
@@ -160,30 +134,14 @@ local function toggle_loclist()
 	end
 end
 
--- Line motions move the cursor by screen lines in wrapped text, but with a [count],
--- movement is based on actual lines.
-map({ "n", "x" }, "j", function() return vim.v.count == 0 and "gj" or "j" end, "Down one screen line", { expr = true })
-map({ "n", "x" }, "k", function() return vim.v.count == 0 and "gk" or "k" end, "Up one screen line", { expr = true })
-
 map("n", "<C-d>", "<C-d>zz", "Scroll down and center cursor")
 map("n", "<C-u>", "<C-u>zz", "Scroll up and center cursor")
 map("n", "<C-f>", "<C-f>zz", "Page down and center cursor")
 map("n", "<C-b>", "<C-b>zz", "Page up and center cursor")
-map("n", "}", "}zz", "Jump to next paragraph and center cursor")
-map("n", "{", "{zz", "Jump to previous paragraph and center cursor")
-
--- `m` is mapped to itself only to give it a description.
-map("n", "m", "m", "Set mark")
-map({ "n", "x", "o" }, "gm", "`", "Jump to mark (exact position)")
-map({ "n", "x", "o" }, "gM", "'", "Jump to mark (start of line)")
-map("n", "dm", delete_mark, "Delete mark")
-map("n", "<leader>dm", "<cmd>silent! delmarks!<CR>", "Delete all marks in buffer")
 
 -- The command line is entered with `;`, while `:` is used to repeat character searches.
 map({ "n", "x" }, ";", ":", "Enter command mode", { silent = false })
 map({ "n", "x", "o" }, ":", ";", "Repeat last f/t/F/T motion (swap)")
-map("c", "<C-o>", open_cmdwin, "Open command-line window", { silent = false })
-map("c", "/", slash, "Accept completion, or search in selection", { expr = true, silent = false })
 
 -- `v:searchforward` is 0 after `?` and `#`, so `n` flips to `N` there and always
 -- moves down the file, whichever way the search started.
@@ -194,6 +152,7 @@ map("n", "*", "*zzzv", "Search word forward and center cursor")
 map("n", "#", "#zzzv", "Search word backward and center cursor")
 map("n", "g*", "g*zzzv", "Search partial word forward and center cursor")
 map("n", "g#", "g#zzzv", "Search partial word backward and center cursor")
+
 map("n", "<leader>sw", search_word, "Search word under cursor")
 
 map("n", "<Esc>", clear_highlights, "Clear search highlights and cursors")
@@ -201,25 +160,10 @@ map("n", "<Esc>", clear_highlights, "Clear search highlights and cursors")
 map("n", "g??", function() web_search(vim.fn.expand("<cword>")) end, "Web search the word below the cursor")
 map("x", "g??", web_search_selection, "Web search the selection")
 
-map("n", "<leader>ff", ":find ", "Find file by name in cwd", { silent = false })
 map("n", "<leader>fr", search.find_root, "Find file in project root")
-map("n", "<leader>fb", ":b ", "Switch buffers", { silent = false })
-map("n", "<leader>fn", function() search.find_in(paths.nvim) end, "Find file in nvim config")
-map("n", "<leader>fs", function() search.find_in(paths.studies) end, "Find file in studies repo")
-map("n", "<leader>fe", function() search.find_in(paths.notes) end, "Find file in notes repo")
+map("n", "<leader>ff", ":find ", "Find file by name in cwd", { silent = false })
 map("n", "<leader>fg", grep_project, "Grep project (ripgrep), type pattern", { silent = false })
 map("n", "<leader>ft", grep_tracked, "Grep Git-tracked files in project, type pattern", { silent = false })
-map("n", "<leader>fl", grep_buffer, "Grep current buffer, type pattern", { silent = false })
-
-map("n", "<leader>q", toggle_qflist, "Toggle quickfix list")
-map("n", "]q", "<cmd>cnext<cr>zz", "Next quickfix item")
-map("n", "[q", "<cmd>cprev<cr>zz", "Previous quickfix item")
-
-map("n", "<leader>l", toggle_loclist, "Toggle location list")
-map("n", "]l", "<cmd>lnext<cr>zz", "Next location list item")
-map("n", "[l", "<cmd>lprev<cr>zz", "Previous location list item")
-
-local replace_tail = "/gce | update"
-local back = ("<Left>"):rep(#replace_tail)
-map("n", "<leader>sq", ":cdo s/" .. replace_tail .. back, "Replace on the lines of the quickfix list, asking first", { silent = false })
-map("n", "<leader>sl", ":ldo s/" .. replace_tail .. back, "Replace on the lines of the location list, asking first", { silent = false })
+map("n", "<leader>fs", function() search.find_in(paths.studies) end, "Find file in studies repo")
+map("n", "<leader>fd", function() search.find_in(paths.dotfiles) end, "Find file in dotfiles repo")
+map("n", "<leader>fe", function() search.find_in(paths.notes) end, "Find file in notes repo")
