@@ -105,7 +105,7 @@ if exists('*sign_place')
   endfunction
 
   function! s:DiffClear() abort
-    call sign_unplace('novum_diff', {'buffer': '*'})
+    call sign_unplace('novum_diff')
     autocmd! novum_diff
   endfunction
 
