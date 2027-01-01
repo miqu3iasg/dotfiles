@@ -46,9 +46,7 @@ return {
 	-- If triggered without, it provides an insert node to type the expression.
 	s("wdat", {
 		t("#; "),
-		f(function(_, parent)
-			return parent.env.LS_SELECT_RAW or { "" }
-		end, {}),
+		f(function(_, parent) return parent.env.LS_SELECT_RAW or { "" } end, {}),
 		i(0),
 	}),
 
