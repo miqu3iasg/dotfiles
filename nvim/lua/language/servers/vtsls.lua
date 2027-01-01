@@ -65,9 +65,7 @@ return {
 		vim.api.nvim_create_autocmd("BufWritePre", {
 			group = vim.api.nvim_create_augroup("VtslsOrganize" .. bufnr, { clear = true }),
 			buffer = bufnr,
-			callback = function()
-				vim.lsp.buf.code_action({ context = { only = { "source.organizeImports" } }, apply = true })
-			end,
+			callback = function() vim.lsp.buf.code_action({ context = { only = { "source.organizeImports" } }, apply = true }) end,
 		})
 	end,
 }
