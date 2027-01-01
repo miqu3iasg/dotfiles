@@ -82,7 +82,7 @@ oil.setup({
 		["_"] = { callback = open_cwd, desc = "Open cwd" },
 	},
 	delete_to_trash = true,
-	default_file_explorer = false,
+	default_file_explorer = true,
 	view_options = { show_hidden = true },
 	skip_confirm_for_simple_edits = true,
 	win_options = {
