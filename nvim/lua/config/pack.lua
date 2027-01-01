@@ -70,9 +70,6 @@ vim.pack.add({
 	-- Git wrapper for staging, committing, diffing and blaming.
 	{ src = "https://github.com/tpope/vim-fugitive" },
 
-	-- Git change markers in the buffer, with hunk staging, preview and blame.
-	{ src = "https://github.com/lewis6991/gitsigns.nvim" },
-
 	-- Tree-sitter syntax highlighting for diffs, in fugitive buffers and in diff mode.
 	{ src = "https://github.com/barrettruth/diffs.nvim" },
 
