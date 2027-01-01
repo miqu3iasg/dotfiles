@@ -44,7 +44,7 @@ export LANG="en_US.UTF-8"
 
 # Application-specific paths and settings
 export BAT_THEME="ansi"
-export OBSIDIAN_VAULT_PATH="$HOME/personal/documents/vault"
+export OBSIDIAN_VAULT_PATH="$HOME/personal/documents/pages"
 
 # Silence direnv's load/unload logs
 export DIRENV_LOG_FORMAT=
