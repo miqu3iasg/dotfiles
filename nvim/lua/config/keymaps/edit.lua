@@ -1,11 +1,21 @@
 -- lua/config/keymaps/edit.lua
 
--- Text changes, command-line keys and insertion of dates, filenames and UUIDs.
--- UUIDs need `uuidgen`, which comes with util-linux.
+-- Text changes: lines, indentation, registers, substitution, multicursor and
+-- insertion of dates, filenames and UUIDs.
+--
+-- UUIDs need `uuidgen`, which comes with util-linux. Mappings that leave text on
+-- the command line pass `silent = false`, so that the text is shown.
 --
 -- See: :help map.txt
 
-local km = vim.keymap.set
+local map = require("lib.keys").map
+
+---Join `[count]` lines, keeping the view and without touching any mark.
+local function join_lines()
+	local view = vim.fn.winsaveview()
+	vim.cmd.normal({ ("%dJ"):format(vim.v.count1), bang = true })
+	vim.fn.winrestview(view)
+end
 
 ---Clamp a destination line to the buffer range.
 ---@param dest integer
@@ -24,59 +34,10 @@ local function move_selection(down)
 	vim.cmd("normal! gv=gv")
 end
 
-km("n", "gj", "i<CR><Esc>k$", { desc = "Split line at cursor" })
-km("n", "gV", "`[v`]", { desc = "Select last inserted or changed text" })
-
-km("x", "K", function() move_selection(false) end, { desc = "Move selection up" })
-km("x", "J", function() move_selection(true) end, { desc = "Move selection down" })
-
-km("n", "vae", "ggVG", { desc = "Select the whole file." })
-km("n", "yae", "ggVGy", { desc = "Yank the whole file." })
-km("n", "dae", "ggVGd", { desc = "Delete the whole file." })
-
-km("n", "zk", "<cmd>t .-1<CR>", { desc = "Duplicate line above" })
-km("n", "zj", "<cmd>t .<CR>", { desc = "Duplicate line below" })
-km("x", "zk", ":t '<-1<CR>gv", { silent = true, desc = "Duplicate selection above" })
-km("x", "zj", ":t '><CR>gv", { silent = true, desc = "Duplicate selection below" })
-
-km("x", "<", "<gv", { desc = "Indent selection left" })
-km("x", ">", ">gv", { desc = "Indent selection right" })
-
-km("n", "<leader>=", "mzgg=G`z", { desc = "Indent entire file" })
-km("x", "<leader>=", "=gv", { desc = "Indent selection" })
-
--- Keeps the [count] (`3J` joins 3 lines) and doesn't clobber mark `z`.
-km("n", "J", function()
-	local view = vim.fn.winsaveview()
-	vim.cmd.normal({ ("%dJ"):format(vim.v.count1), bang = true })
-	vim.fn.winrestview(view)
-end, { desc = "Join lines, keep cursor position" })
-
-km("n", "S", '"_cc', { desc = "Replace line without yanking" })
-km("n", "C", '"_C', { desc = "Replace to end of line without yanking" })
-km("n", "c", '"_c', { desc = "Change without overwriting yank register" })
-km("x", "c", '"_c', { desc = "Change selection without yanking" })
-km("n", "x", '"_x', { desc = "Delete char without yanking" })
-km("n", "X", '"_X', { desc = "Delete char before cursor without yanking" })
-km("x", "x", '"_x', { desc = "Delete selection without yanking" })
-km("x", "p", "P", { desc = "Paste over selection without yanking" })
-
--- Block yank and paste without trailing spaces.
-km("x", "y", "zy", { desc = "Yank without trailing spaces" })
-km("n", "p", "zp", { desc = "Paste after without trailing spaces" })
-km("n", "P", "zP", { desc = "Paste before without trailing spaces" })
-
-km("x", ".", ":normal .<CR>", { desc = "Repeat last change on each selected line" })
-
-km("n", "U", "<C-r>", { desc = "Redo" })
-
-km("n", "cu", [[:keeppatterns %s/\<<C-r><C-w>\>//gc<Left><Left><Left>]], { desc = "Substitute word in buffer" })
-km("n", "cd", [[:keeppatterns s/\<<C-r><C-w>\>//gc<Left><Left><Left>]], { desc = "Substitute word in line" })
-
-km("n", "<leader>cw", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]], { desc = "Substitute word under cursor at once" })
-
--- The selection is taken literally (`\V`) and may span several lines.
-km("x", "<leader>cw", function()
+---Build the keys that substitute the selection in the whole buffer. The
+---selection is taken literally (`\V`) and may span several lines.
+---@return string keys
+local function substitute_selection()
 	local lines = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."), { type = vim.fn.mode() })
 	local p = vim.fn.escape(table.concat(lines, "\n"), "\\/")
 	if p == "" then
@@ -84,72 +45,68 @@ km("x", "<leader>cw", function()
 	end
 	p = p:gsub("\n", "\\n"):gsub("<", "<lt>")
 	return "<Esc>:%s/\\V" .. p .. "//g<Left><Left>"
-end, { expr = true, desc = "Substitute selection at once" })
+end
 
--- Web search with `g??`.
--- See: https://github.com/justinmk/config/blob/master/.config/nvim/lua/my/keymaps.lua
-km(
-	"n",
-	"g??",
-	function() vim.ui.open(("https://duckduckgo.com/search?q=%s"):format(vim.fn.expand("<cword>"))) end,
-	{ desc = "Web search the word below the cursor" }
-)
-km("x", "g??", function()
-	vim.ui.open(
-		("https://duckduckgo.com/search?q=%s"):format(
-			vim.trim(table.concat(vim.fn.getregion(vim.fn.getpos("."), vim.fn.getpos("v"), { type = vim.fn.mode() }), " "))
-		)
-	)
-	vim.api.nvim_input("<esc>")
-end, { desc = "Web search the selecion" })
+-- Break the line at the cursor, or join lines without moving it.
+map("n", "gj", "i<CR><Esc>k$", "Split line at cursor")
+map("n", "J", join_lines, "Join lines, keep cursor position")
 
--- Multicursor `I` and `A` on each selected line. Needs built-in multicursor (`Q`).
+-- Shift the selected lines up or down and reindent them.
+map("x", "K", function() move_selection(false) end, "Move selection up")
+map("x", "J", function() move_selection(true) end, "Move selection down")
+
+-- Copy the current line or the selection above or below itself.
+map("n", "zk", "<cmd>t .-1<CR>", "Duplicate line above")
+map("n", "zj", "<cmd>t .<CR>", "Duplicate line below")
+map("x", "zk", ":t '<-1<CR>gv", "Duplicate selection above")
+map("x", "zj", ":t '><CR>gv", "Duplicate selection below")
+
+-- Select again the text that was just inserted, changed or pasted.
+map("n", "gV", "`[v`]", "Select last inserted or changed text")
+
+-- Indentation. Indent without losing the selection, or reindent the whole file
+-- and return to where the cursor was.
+map("x", "<", "<gv", "Indent selection left")
+map("x", ">", ">gv", "Indent selection right")
+map("n", "<leader>=", "mzgg=G`z", "Indent entire file")
+map("x", "<leader>=", "=gv", "Indent selection")
+
+-- Registers. Changes and deletions don't overwrite the yank register, and block
+-- yank and paste drop trailing spaces.
+map("n", "S", '"_cc', "Replace line without yanking")
+map("n", "C", '"_C', "Replace to end of line without yanking")
+map("n", "c", '"_c', "Change without overwriting yank register")
+map("x", "c", '"_c', "Change selection without yanking")
+map("n", "x", '"_x', "Delete char without yanking")
+map("n", "X", '"_X', "Delete char before cursor without yanking")
+map("x", "x", '"_x', "Delete selection without yanking")
+map("x", "y", "zy", "Yank without trailing spaces")
+map("x", "p", "P", "Paste over selection without yanking")
+map("n", "p", "zp", "Paste after without trailing spaces")
+map("n", "P", "zP", "Paste before without trailing spaces")
+
+-- Substitution. Prepare a `:s` command from the word under the cursor or from
+-- the selection, leaving the cursor where the replacement is typed.
+map("n", "cu", [[:keeppatterns %s/\<<C-r><C-w>\>//gc<Left><Left><Left>]], "Substitute word in buffer", { silent = false })
+map("n", "cd", [[:keeppatterns s/\<<C-r><C-w>\>//gc<Left><Left><Left>]], "Substitute word in line", { silent = false })
+map("n", "<leader>cw", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]], "Substitute word under cursor at once", { silent = false })
+map("x", "<leader>cw", substitute_selection, "Substitute selection at once", { expr = true, silent = false })
+
+-- Multicursor. `I` and `A` act on each selected line. Needs built-in multicursor (`Q`).
 vim.cmd([==[
-let g:mc_clear_once = "\<Cmd>au InsertLeave <buffer> ++once lua vim.schedule(function() vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace('nvim.multicursor'), 0, -1) end)\<CR>"
+let g:mc_clear_once = "\<Cmd>au InsertLeave <buffer> ++once lua vim.schedule(function() "
+let g:mc_clear_once ..= "vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace('nvim.multicursor'), 0, -1) end)\<CR>"
 xnoremap <expr> I (mode()=~#'[vV]'?g:mc_clear_once..'QI':'I')
 xnoremap <expr> A (mode()=~#'[vV]'?g:mc_clear_once..'QA':'A')
 ]==])
 
--- `;` enters command mode and `:` repeats character searches.
-km({ "n", "v" }, ";", ":", { desc = "Enter command mode" })
+-- Redo and repeat. Redo with `U`, and repeat the last change on every selected line.
+map("n", "U", "<C-r>", "Redo")
+map("x", ".", ":normal .<CR>", "Repeat last change on each selected line")
 
-km({ "n", "x", "o" }, ":", ";", {
-	desc = "Repeat last f/t/F/T motion (swap)",
-})
-
--- `<C-o>` opens the command-line window by feeding the native `<C-f>` key
--- without remapping.
-km(
-	"c",
-	"<C-o>",
-	function() vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<C-f>", true, false, true), "n", true) end,
-	{ desc = "Open command-line window" }
-)
-
--- With the completion menu open, `/` accepts the selected entry and lets you keep
--- going down the path. At the start of an empty search (`//`), it searches
--- within the last visual selection.
-km("c", "/", function()
-	if vim.fn.wildmenumode() == 1 then
-		return "<C-y>"
-	end
-	if vim.fn.getcmdtype():match("^[/?]$") and vim.fn.getcmdline() == "" then
-		return "<C-c><Esc>/\\%V"
-	end
-	return "/"
-end, { expr = true, desc = "Accept completion, or search in selection" })
-
--- `<BS>` on an empty search starts an inverse search (lines NOT matching).
-km("c", "<BS>", function()
-	if vim.fn.getcmdtype():match("^[/?]$") and vim.fn.getcmdline() == "" then
-		return "\\v^(()@!.)*$" .. ("<Left>"):rep(7)
-	end
-	return "<BS>"
-end, { expr = true, desc = "Backspace, or inverse search" })
-
--- Dates, times, file names, the last search and UUIDs are inserted with `<C-r>`
--- followed by a suffix, in both insert and command-line mode. Each entry holds
--- the suffix, the Vimscript expression to evaluate and the description.
+-- Insertions. Type `<C-r>` followed by a suffix, in both insert and
+-- command-line mode. Each entry holds the suffix, the Vimscript expression and
+-- the description.
 ---@type [string, string, string][]
 local inserts = {
 	{ "<C-d>i", "strftime('%F')", "Date: ISO (YYYY-MM-DD)" },
@@ -167,5 +124,5 @@ local inserts = {
 
 for _, item in ipairs(inserts) do
 	local suffix, expr, desc = item[1], item[2], item[3]
-	km("!", "<C-r>" .. suffix, "<C-r>=" .. expr .. "<CR>", { desc = desc })
+	map("!", "<C-r>" .. suffix, "<C-r>=" .. expr .. "<CR>", desc, { silent = false })
 end
