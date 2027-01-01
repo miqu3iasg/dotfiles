@@ -5,7 +5,6 @@
 -- See: lua/config/options.lua
 -- See: lua/lib/buffers.lua
 -- See: lua/plugins/oil.lua
--- See: :help map.txt
 
 local buffers = require("lib.buffers")
 local map = require("lib.keys").map
@@ -167,7 +166,6 @@ local function toggle_zoom()
 	end
 end
 
--- File operations. Create, rename, delete and save files, and show where Neovim is working.
 map("n", "<leader>.", "<cmd>pwd<CR>", "Show current working directory")
 map("n", "<leader>nf", create_file, "Find or create new file")
 map("n", "<leader>nr", rename_file, "Rename current file")
@@ -176,27 +174,24 @@ map("n", "<leader>nx", toggle_executable, "Toggle executable permission on curre
 map("n", "<leader>bw", "<cmd>write ++p<CR>", "Save buffer")
 map("n", "<leader>bs", "<cmd>noautocmd write<CR>", "Save buffer without auto-formatting")
 
--- Path yanking. Copy the path, name or line reference of the current file to
--- the system clipboard.
 yank_map("<leader>yp", function() return vim.fn.expand("%:p") end, "Yank absolute file path")
 yank_map("<leader>yr", function() return vim.fn.expand("%:.") end, "Yank relative file path")
 yank_map("<leader>yn", function() return vim.fn.expand("%:t") end, "Yank file name")
 yank_map("<leader>yd", function() return vim.fn.expand("%:p:h") end, "Yank containing directory path")
 yank_map("<leader>yl", function() return vim.fn.expand("%:.") .. ":" .. vim.fn.line(".") end, "Yank file and line reference")
 
--- Open frequently used directories in the file explorer.
 open_dir("<leader>zn", paths.nvim, "Open nvim config dir")
 open_dir("<leader>zw", paths.workspace, "Open workspace dir")
 open_dir("<leader>zd", paths.dotfiles, "Open dotfiles directory")
 
--- Buffers. Cycle through buffers and close them without breaking the window layout.
 map("n", "<leader>bd", save_and_delete_buffer, "Save and delete buffer")
 map("n", "<leader>bo", close_others, "Close other windows and buffers")
-map("n", "H", "<cmd>bprevious<CR>", "Previous buffer")
+
 map("n", "L", "<cmd>bnext<CR>", "Next buffer")
+map("n", "H", "<cmd>bprevious<CR>", "Previous buffer")
+
 map("n", "<leader><Space>", "<C-^>", "Toggle between last two buffers")
 
--- Move between windows, split them, or zoom into the focused one.
 map("n", "<C-h>", "<C-w>h", "Move to left window")
 map("n", "<C-j>", "<C-w>j", "Move to lower window")
 map("n", "<C-k>", "<C-w>k", "Move to upper window")
