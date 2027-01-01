@@ -42,13 +42,7 @@ end
 ---Isolated jdtls workspace of a project root, holding only the index.
 ---@param root string
 ---@return string
-local function workspace_of(root)
-	return vim.fn.stdpath("cache")
-		.. "/jdtls-workspace/"
-		.. vim.fn.sha256(root):sub(1, 8)
-		.. "-"
-		.. vim.fs.basename(root)
-end
+local function workspace_of(root) return vim.fn.stdpath("cache") .. "/jdtls-workspace/" .. vim.fn.sha256(root):sub(1, 8) .. "-" .. vim.fs.basename(root) end
 
 ---Run a project task in a terminal split from the project root. The build
 ---tool is selected from the project files found at `root`.
@@ -56,9 +50,7 @@ end
 function M.build(action)
 	local root = M.root(0)
 
-	local function has(f)
-		return vim.uv.fs_stat(root .. "/" .. f) ~= nil
-	end
+	local function has(f) return vim.uv.fs_stat(root .. "/" .. f) ~= nil end
 
 	local maven = has("pom.xml") or has("mvnw")
 	local gradle = not maven and (has("gradlew") or has("build.gradle") or has("build.gradle.kts"))
@@ -101,9 +93,7 @@ end
 function M.wipe_workspace()
 	local workspace = workspace_of(M.root(0))
 	M.stop()
-	vim.wait(2000, function()
-		return #vim.lsp.get_clients({ name = "jdtls" }) == 0
-	end)
+	vim.wait(2000, function() return #vim.lsp.get_clients({ name = "jdtls" }) == 0 end)
 	vim.fn.delete(workspace, "rf")
 	vim.notify("Wiped " .. workspace)
 	if vim.bo.modified then
