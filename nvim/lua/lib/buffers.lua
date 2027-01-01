@@ -8,16 +8,12 @@ local M = {}
 ---Check whether `buf` is a terminal buffer.
 ---@param buf integer
 ---@return boolean
-function M.is_terminal(buf)
-	return vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buftype == "terminal"
-end
+function M.is_terminal(buf) return vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buftype == "terminal" end
 
 ---Check whether `win` is a regular window instead of a floating one.
 ---@param win integer
 ---@return boolean
-function M.is_normal_window(win)
-	return vim.api.nvim_win_get_config(win).relative == ""
-end
+function M.is_normal_window(win) return vim.api.nvim_win_get_config(win).relative == "" end
 
 ---Save `buf` when it has changes and a real file name, and report whether it
 ---is safe to delete. Special, unnamed and unsaved buffers are not.
@@ -33,9 +29,7 @@ function M.save_if_modified(buf)
 		return false
 	end
 
-	vim.api.nvim_buf_call(buf, function()
-		pcall(vim.cmd, "silent! update")
-	end)
+	vim.api.nvim_buf_call(buf, function() pcall(vim.cmd, "silent! update") end)
 	return not vim.bo[buf].modified
 end
 
@@ -43,9 +37,7 @@ end
 ---@param buf integer
 ---@return boolean ok
 ---@return string? err
-function M.delete(buf)
-	return pcall(vim.api.nvim_buf_delete, buf, { force = M.is_terminal(buf) })
-end
+function M.delete(buf) return pcall(vim.api.nvim_buf_delete, buf, { force = M.is_terminal(buf) }) end
 
 ---Return the most recently used listed buffer other than `buf`.
 ---@param buf integer
