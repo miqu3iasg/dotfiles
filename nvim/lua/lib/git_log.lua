@@ -15,7 +15,17 @@ local M = {}
 
 local FORMAT = "--color=never --date=short --pretty=format:'%h %cd  %s (%an)'"
 local LIMIT = 300
-local LIMIT_EXPANDED = 50 -- builds a full patch per commit, so a smaller cap
+local LIMIT_EXPANDED = 50 -- for logs with a patch per commit
+
+-- Treesitter node types that define a function. Extend it for other languages.
+local FUNCTION_NODES = {
+	function_declaration = true,
+	function_definition = true,
+	function_expression = true,
+	arrow_function = true,
+	method_definition = true,
+	method_declaration = true,
+}
 
 ---Open `git log` in a new tab
 ---@param limit integer
@@ -34,24 +44,32 @@ local function current_file()
 	return vim.fn.fnameescape(file)
 end
 
----Wrap `fn` so it only runs when the buffer is a regular file
----@param fn fun(file: string)
----@return fun()
+---Wrap `fn` so it only runs when the buffer is a regular file, receiving the
+---file followed by the wrapper's own arguments
+---@param fn fun(file: string, ...)
+---@return fun(...)
 local function with_file(fn)
-	return function()
+	return function(...)
 		local file = current_file()
 		if file then
-			fn(file)
+			fn(file, ...)
 		end
+	end
+end
+
+---Warn when the buffer differs from HEAD, since `git log -L` reads line numbers
+---against HEAD
+local function warn_if_changed()
+	local path = vim.api.nvim_buf_get_name(0)
+	local cmd = { "git", "-C", vim.fs.dirname(path), "diff", "--quiet", "HEAD", "--", path }
+	if vim.bo.modified or vim.system(cmd):wait().code == 1 then
+		vim.notify("Git log: file has changes, line range may be off", vim.log.levels.WARN)
 	end
 end
 
 ---@param node TSNode
 ---@return boolean
-local function is_function(node)
-	local t = node:type()
-	return (t:find("function") or t:find("method")) ~= nil and not t:find("call")
-end
+local function is_function(node) return FUNCTION_NODES[node:type()] == true end
 
 ---Return the line range of the function or method enclosing the cursor, via
 ---treesitter, so it does not depend on git knowing the filetype
@@ -72,9 +90,14 @@ local function enclosing_function()
 	end
 end
 
----@param range string `first,last` or `:funcname`
+---Open the history of a line range of `file`
+---@param first integer
+---@param last integer
 ---@param file string
-local function open_range(range, file) open(LIMIT, ("%s -L %s:%s"):format(FORMAT, range, file)) end
+local function open_range(first, last, file)
+	warn_if_changed()
+	open(LIMIT_EXPANDED, ("%s -L %d,%d:%s"):format(FORMAT, first, last, file))
+end
 
 ---Open the log as a graph of one-line commits
 function M.oneline() open(LIMIT, "--color=never --oneline --graph") end
@@ -88,19 +111,14 @@ M.file = with_file(function(file) open(LIMIT, ("%s --follow %s"):format(FORMAT, 
 ---Open the history of the function under the cursor
 M.func = with_file(function(file)
 	local first, last = enclosing_function()
-	-- Without a treesitter parser, fall back to git's own function detection.
-	local range = first and ("%d,%d"):format(first, last) or (":%s"):format(vim.fn.expand("<cword>"))
-	open_range(range, file)
+	if not first then
+		vim.notify("Git log: no function found at cursor", vim.log.levels.WARN)
+		return
+	end
+	open_range(first, last, file)
 end)
 
----Open the history of a line range
----@param first integer
----@param last integer
-function M.selection(first, last)
-	local file = current_file()
-	if file then
-		open_range(("%d,%d"):format(first, last), file)
-	end
-end
+---Open the history of a line range, called as `M.selection(first, last)`
+M.selection = with_file(function(file, first, last) open_range(first, last, file) end)
 
 return M
