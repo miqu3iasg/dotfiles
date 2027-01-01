@@ -18,10 +18,7 @@ local M = {}
 ---@param mod UserLspServerModule The module loaded from `servers/<name>.lua`.
 ---@return UserLspServerModule mod The module, unchanged.
 function M.validate(name, mod)
-	assert(
-		type(mod) == "table" and type(mod.config) == "table",
-		"language.servers." .. name .. " must return a table with a `config` table"
-	)
+	assert(type(mod) == "table" and type(mod.config) == "table", "language.servers." .. name .. " must return a table with a `config` table")
 	if mod.on_attach ~= nil and type(mod.on_attach) ~= "function" then
 		error("language.servers." .. name .. ".on_attach must be a function", 0)
 	end
