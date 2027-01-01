@@ -94,7 +94,6 @@ To remove, go backwards: call site, file, plugin declaration, keymaps, and any
 - Export paths live only in lib/exports.lua; personal folders only in
   lib/paths.lua.
 - 'sessionoptions' in config/options.lua must match modules/sessions.lua.
-- Never overwrite an existing note.
 - nvim-pack-lock.json is generated. Update with :PackUpdate, never by hand.
 
 
