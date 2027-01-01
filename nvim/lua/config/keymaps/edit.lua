@@ -5,8 +5,6 @@
 --
 -- UUIDs need `uuidgen`, which comes with util-linux. Mappings that leave text on
 -- the command line pass `silent = false`, so that the text is shown.
---
--- See: :help map.txt
 
 local map = require("lib.keys").map
 
@@ -47,32 +45,26 @@ local function substitute_selection()
 	return "<Esc>:%s/\\V" .. p .. "//g<Left><Left>"
 end
 
--- Break the line at the cursor, or join lines without moving it.
 map("n", "gj", "i<CR><Esc>k$", "Split line at cursor")
 map("n", "J", join_lines, "Join lines, keep cursor position")
 
--- Shift the selected lines up or down and reindent them.
 map("x", "K", function() move_selection(false) end, "Move selection up")
 map("x", "J", function() move_selection(true) end, "Move selection down")
 
--- Copy the current line or the selection above or below itself.
 map("n", "zk", "<cmd>t .-1<CR>", "Duplicate line above")
 map("n", "zj", "<cmd>t .<CR>", "Duplicate line below")
 map("x", "zk", ":t '<-1<CR>gv", "Duplicate selection above")
 map("x", "zj", ":t '><CR>gv", "Duplicate selection below")
 
--- Select again the text that was just inserted, changed or pasted.
 map("n", "gV", "`[v`]", "Select last inserted or changed text")
 
--- Indentation. Indent without losing the selection, or reindent the whole file
--- and return to where the cursor was.
 map("x", "<", "<gv", "Indent selection left")
 map("x", ">", ">gv", "Indent selection right")
+
 map("n", "<leader>=", "mzgg=G`z", "Indent entire file")
 map("x", "<leader>=", "=gv", "Indent selection")
 
--- Registers. Changes and deletions don't overwrite the yank register, and block
--- yank and paste drop trailing spaces.
+-- Changes and deletions don't overwrite the yank register
 map("n", "S", '"_cc', "Replace line without yanking")
 map("n", "C", '"_C', "Replace to end of line without yanking")
 map("n", "c", '"_c', "Change without overwriting yank register")
@@ -81,18 +73,19 @@ map("n", "x", '"_x', "Delete char without yanking")
 map("n", "X", '"_X', "Delete char before cursor without yanking")
 map("x", "x", '"_x', "Delete selection without yanking")
 map("x", "y", "zy", "Yank without trailing spaces")
+
 map("x", "p", "P", "Paste over selection without yanking")
 map("n", "p", "zp", "Paste after without trailing spaces")
 map("n", "P", "zP", "Paste before without trailing spaces")
 
--- Substitution. Prepare a `:s` command from the word under the cursor or from
--- the selection, leaving the cursor where the replacement is typed.
+-- Each substitution mapping leaves the cursor at the position where the replacement
+-- is inserted.
 map("n", "cu", [[:keeppatterns %s/\<<C-r><C-w>\>//gc<Left><Left><Left>]], "Substitute word in buffer", { silent = false })
 map("n", "cd", [[:keeppatterns s/\<<C-r><C-w>\>//gc<Left><Left><Left>]], "Substitute word in line", { silent = false })
 map("n", "<leader>cw", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]], "Substitute word under cursor at once", { silent = false })
 map("x", "<leader>cw", substitute_selection, "Substitute selection at once", { expr = true, silent = false })
 
--- Multicursor. `I` and `A` act on each selected line. Needs built-in multicursor (`Q`).
+-- Needs built-in multicursor (`Q`).
 vim.cmd([==[
 let g:mc_clear_once = "\<Cmd>au InsertLeave <buffer> ++once lua vim.schedule(function() "
 let g:mc_clear_once ..= "vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace('nvim.multicursor'), 0, -1) end)\<CR>"
@@ -100,13 +93,11 @@ xnoremap <expr> I (mode()=~#'[vV]'?g:mc_clear_once..'QI':'I')
 xnoremap <expr> A (mode()=~#'[vV]'?g:mc_clear_once..'QA':'A')
 ]==])
 
--- Redo and repeat. Redo with `U`, and repeat the last change on every selected line.
 map("n", "U", "<C-r>", "Redo")
 map("x", ".", ":normal .<CR>", "Repeat last change on each selected line")
 
--- Insertions. Type `<C-r>` followed by a suffix, in both insert and
--- command-line mode. Each entry holds the suffix, the Vimscript expression and
--- the description.
+-- Insertions. Type `<C-r>` followed by a suffix, in both insert and command-line mode.
+-- Each entry holds the suffix, the Vimscript expression and the description.
 ---@type [string, string, string][]
 local inserts = {
 	{ "<C-d>i", "strftime('%F')", "Date: ISO (YYYY-MM-DD)" },
