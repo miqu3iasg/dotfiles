@@ -9,7 +9,6 @@
 -- $ npm install -g prettier prettierd sql-formatter elm-format
 -- $ pip install xmlformatter
 --
--- See: lua/lib/markdown_lists.lua
 -- See: https://github.com/stevearc/conform.nvim
 
 vim.keymap.set("n", "<leader>k", function() require("conform").format({ async = true, lsp_format = "fallback" }) end, { desc = "Format buffer" })
