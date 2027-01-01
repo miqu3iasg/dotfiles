@@ -17,15 +17,11 @@ local c = ls.choice_node
 
 ---Current date in ISO format, used in front matter and date snippets.
 ---@return string|osdate
-local function today()
-	return os.date("%Y-%m-%d")
-end
+local function today() return os.date("%Y-%m-%d") end
 
 ---Current date and time, used in front matter timestamps.
 ---@return string|osdate
-local function now()
-	return os.date("%Y-%m-%d %H:%M")
-end
+local function now() return os.date("%Y-%m-%d %H:%M") end
 
 ---Current file name, including its extension.
 ---@return string
@@ -196,9 +192,7 @@ local snippets = {
 		i(1, "1"),
 		t("]"),
 		t({ "", "", "[^" }),
-		f(function(args)
-			return args[1][1]
-		end, { 1 }),
+		f(function(args) return args[1][1] end, { 1 }),
 		t("]: "),
 		i(2, "Footnote text."),
 		i(0),
