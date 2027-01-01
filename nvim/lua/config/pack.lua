@@ -84,7 +84,4 @@ vim.pack.add({
 
 	-- Java client for the Eclipse JDT language server.
 	{ src = "https://github.com/mfussenegger/nvim-jdtls" },
-
-	-- Extra colorschemes.
-	{ src = "https://github.com/theJian/nvim-moonwalk" },
 })
