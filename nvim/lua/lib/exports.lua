@@ -59,15 +59,11 @@ end
 ---`note`.
 ---@param src integer|string
 ---@return string
-function M.basename(src)
-	return vim.fn.fnamemodify(path_of(src), ":t:r")
-end
+function M.basename(src) return vim.fn.fnamemodify(path_of(src), ":t:r") end
 
 ---@param src integer|string
 ---@return string
-function M.exports_dir(src)
-	return M.root(src) .. "/" .. M.exports_dirname
-end
+function M.exports_dir(src) return M.root(src) .. "/" .. M.exports_dirname end
 
 ---Folder of the note relative to the root, with a trailing slash. It is empty
 ---when the note sits at the root or outside it.
@@ -87,8 +83,6 @@ end
 ---@param src integer|string
 ---@param ext? string Extension without the dot, `"pdf"` by default.
 ---@return string
-function M.output_path(src, ext)
-	return M.exports_dir(src) .. "/" .. M.reldir(src) .. M.basename(src) .. "." .. (ext or "pdf")
-end
+function M.output_path(src, ext) return M.exports_dir(src) .. "/" .. M.reldir(src) .. M.basename(src) .. "." .. (ext or "pdf") end
 
 return M
