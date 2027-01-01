@@ -166,13 +166,10 @@ local function toggle_zoom()
 	end
 end
 
-map("n", "<leader>.", "<cmd>pwd<CR>", "Show current working directory")
 map("n", "<leader>nf", create_file, "Find or create new file")
 map("n", "<leader>nr", rename_file, "Rename current file")
 map("n", "<leader>nd", delete_file, "Delete current file")
 map("n", "<leader>nx", toggle_executable, "Toggle executable permission on current file")
-map("n", "<leader>bw", "<cmd>write ++p<CR>", "Save buffer")
-map("n", "<leader>bs", "<cmd>noautocmd write<CR>", "Save buffer without auto-formatting")
 
 yank_map("<leader>yp", function() return vim.fn.expand("%:p") end, "Yank absolute file path")
 yank_map("<leader>yr", function() return vim.fn.expand("%:.") end, "Yank relative file path")
@@ -184,19 +181,10 @@ open_dir("<leader>zn", paths.nvim, "Open nvim config dir")
 open_dir("<leader>zw", paths.workspace, "Open workspace dir")
 open_dir("<leader>zd", paths.dotfiles, "Open dotfiles directory")
 
+map("n", "<leader>bs", "<cmd>noautocmd write<CR>", "Save buffer without auto-formatting")
 map("n", "<leader>bd", save_and_delete_buffer, "Save and delete buffer")
 map("n", "<leader>bo", close_others, "Close other windows and buffers")
 
-map("n", "L", "<cmd>bnext<CR>", "Next buffer")
-map("n", "H", "<cmd>bprevious<CR>", "Previous buffer")
-
 map("n", "<leader><Space>", "<C-^>", "Toggle between last two buffers")
 
-map("n", "<C-h>", "<C-w>h", "Move to left window")
-map("n", "<C-j>", "<C-w>j", "Move to lower window")
-map("n", "<C-k>", "<C-w>k", "Move to upper window")
-map("n", "<C-l>", "<C-w>l", "Move to right window")
-
-map("n", "<leader>sv", "<cmd>vsplit<CR>", "Split window vertically")
-map("n", "<leader>sh", "<cmd>split<CR>", "Split window horizontally")
 map("n", "<leader>sm", toggle_zoom, "Toggle window zoom")
