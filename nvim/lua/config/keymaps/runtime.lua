@@ -36,7 +36,6 @@ local function clean_plugins()
 	vim.notify("Removed: " .. table.concat(inactive, ", "))
 end
 
--- View toggles. Turn visual aids on and off while working.
 toggle_wo("<leader>vw", "wrap", "Toggle line wrap")
 toggle_wo("<leader>vl", "list", "Toggle whitespace characters")
 toggle_wo("<leader>vs", "spell", "Toggle spell check")
@@ -46,11 +45,9 @@ map("n", "<leader>vm", toggle_colorcolumn, "Toggle color column")
 map("n", "<leader>vn", toggle_numbers, "Toggle line numbers")
 map("n", "<leader>vt", function() vim.o.laststatus = vim.o.laststatus == 0 and 2 or 0 end, "Toggle status line")
 
--- Reloading and restarting. Apply configuration changes, by sourcing a file or restarting Neovim.
 map("n", "<leader>re", "<cmd>wa | restart<cr>", "Save all changes and restart Neovim")
-map("n", "<leader>rs", "<cmd>source %<cr>", "Source files")
+map("n", "<leader>rs", "<cmd>luafile %<cr>", "Source lua files")
 map("n", "<leader>ru", "<cmd>update<bar>source %<cr>", "Save and source current file")
 
--- Plugins. Keep the plugins managed by `vim.pack` updated and remove the unused ones.
 map("n", "<leader>pu", function() vim.pack.update() end, "Update plugins (vim.pack)")
 map("n", "<leader>pc", clean_plugins, "Remove inactive plugins")
