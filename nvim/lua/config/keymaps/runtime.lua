@@ -45,8 +45,7 @@ map("n", "<leader>vm", toggle_colorcolumn, "Toggle color column")
 map("n", "<leader>vn", toggle_numbers, "Toggle line numbers")
 map("n", "<leader>vt", function() vim.o.laststatus = vim.o.laststatus == 0 and 2 or 0 end, "Toggle status line")
 
-map("n", "<leader>re", "<cmd>wa | restart<cr>", "Save all changes and restart Neovim")
-map("n", "<leader>rs", "<cmd>luafile %<cr>", "Source lua files")
+map("n", "<leader>rs", "<cmd>source %<cr>", "Source files")
 map("n", "<leader>ru", "<cmd>update<bar>source %<cr>", "Save and source current file")
 
 map("n", "<leader>pu", function() vim.pack.update() end, "Update plugins (vim.pack)")
