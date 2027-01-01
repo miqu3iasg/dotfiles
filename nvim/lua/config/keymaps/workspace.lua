@@ -114,19 +114,6 @@ local function yank_map(lhs, value, desc)
 	end, desc)
 end
 
-map("n", "<leader>.", "<cmd>pwd<CR>", "Show current working directory")
-
-map("n", "<leader>nf", create_file, "Find or create new file")
-map("n", "<leader>nr", rename_file, "Rename current file")
-map("n", "<leader>nd", delete_file, "Delete current file")
-map("n", "<leader>nx", toggle_executable, "Toggle executable permission on current file")
-
-yank_map("<leader>yp", function() return vim.fn.expand("%:p") end, "Yank absolute file path")
-yank_map("<leader>yr", function() return vim.fn.expand("%:.") end, "Yank relative file path")
-yank_map("<leader>yn", function() return vim.fn.expand("%:t") end, "Yank file name")
-yank_map("<leader>yd", function() return vim.fn.expand("%:p:h") end, "Yank containing directory path")
-yank_map("<leader>yl", function() return vim.fn.expand("%:.") .. ":" .. vim.fn.line(".") end, "Yank file and line reference")
-
 ---Map a key that opens a directory in the file explorer.
 ---@param lhs string
 ---@param path string
@@ -135,14 +122,8 @@ local function open_dir(lhs, path, desc)
 	map("n", lhs, function() require("oil").open(vim.fn.expand(path)) end, desc)
 end
 
-open_dir("<leader>zn", paths.nvim, "Open nvim config dir")
-open_dir("<leader>zw", paths.workspace, "Open workspace dir")
-open_dir("<leader>zd", paths.dotfiles, "Open dotfiles directory")
-
-map("n", "<leader>bw", "<cmd>write ++p<CR>", "Save buffer")
-map("n", "<leader>bs", "<cmd>noautocmd write<CR>", "Save buffer without auto-formatting")
-
-map("n", "<leader>bd", function()
+---Save the current buffer and delete it, keeping the window layout.
+local function save_and_delete_buffer()
 	local buf = vim.api.nvim_get_current_buf()
 
 	if buffers.save_if_modified(buf) then
@@ -150,9 +131,10 @@ map("n", "<leader>bd", function()
 	else
 		vim.notify("Could not save buffer, not deleted", vim.log.levels.WARN)
 	end
-end, "Save and delete buffer")
+end
 
-map("n", "<leader>bo", function()
+---Close every other normal window of the tab and delete every other buffer.
+local function close_others()
 	local current_win = vim.api.nvim_get_current_win()
 	local current_buf = vim.api.nvim_get_current_buf()
 
@@ -163,11 +145,7 @@ map("n", "<leader>bo", function()
 	end
 
 	buffers.delete_where(function(info) return info.bufnr ~= current_buf end)
-end, "Close other windows and buffers")
-
-map("n", "]b", "<cmd>bnext<CR>", "Next buffer")
-map("n", "[b", "<cmd>bprevious<CR>", "Previous buffer")
-map("n", "<leader><Space>", "<C-^>", "Toggle between last two buffers")
+end
 
 ---Whether the current tab is a zoom tab. The state lives in the tabpage-local
 ---`t:zoomed`, which the statusline reads.
@@ -189,15 +167,41 @@ local function toggle_zoom()
 	end
 end
 
+-- File operations. Create, rename, delete and save files, and show where Neovim is working.
+map("n", "<leader>.", "<cmd>pwd<CR>", "Show current working directory")
+map("n", "<leader>nf", create_file, "Find or create new file")
+map("n", "<leader>nr", rename_file, "Rename current file")
+map("n", "<leader>nd", delete_file, "Delete current file")
+map("n", "<leader>nx", toggle_executable, "Toggle executable permission on current file")
+map("n", "<leader>bw", "<cmd>write ++p<CR>", "Save buffer")
+map("n", "<leader>bs", "<cmd>noautocmd write<CR>", "Save buffer without auto-formatting")
+
+-- Path yanking. Copy the path, name or line reference of the current file to
+-- the system clipboard.
+yank_map("<leader>yp", function() return vim.fn.expand("%:p") end, "Yank absolute file path")
+yank_map("<leader>yr", function() return vim.fn.expand("%:.") end, "Yank relative file path")
+yank_map("<leader>yn", function() return vim.fn.expand("%:t") end, "Yank file name")
+yank_map("<leader>yd", function() return vim.fn.expand("%:p:h") end, "Yank containing directory path")
+yank_map("<leader>yl", function() return vim.fn.expand("%:.") .. ":" .. vim.fn.line(".") end, "Yank file and line reference")
+
+-- Open frequently used directories in the file explorer.
+open_dir("<leader>zn", paths.nvim, "Open nvim config dir")
+open_dir("<leader>zw", paths.workspace, "Open workspace dir")
+open_dir("<leader>zd", paths.dotfiles, "Open dotfiles directory")
+
+-- Buffers. Cycle through buffers and close them without breaking the window layout.
+map("n", "<leader>bd", save_and_delete_buffer, "Save and delete buffer")
+map("n", "<leader>bo", close_others, "Close other windows and buffers")
+map("n", "H", "<cmd>bprevious<CR>", "Previous buffer")
+map("n", "L", "<cmd>bnext<CR>", "Next buffer")
+map("n", "<leader><Space>", "<C-^>", "Toggle between last two buffers")
+
+-- Move between windows, split them, or zoom into the focused one.
 map("n", "<C-h>", "<C-w>h", "Move to left window")
 map("n", "<C-j>", "<C-w>j", "Move to lower window")
 map("n", "<C-k>", "<C-w>k", "Move to upper window")
 map("n", "<C-l>", "<C-w>l", "Move to right window")
 
-map("n", "<leader>mx", "<C-w>x", "Swap window with next")
-map("n", "<leader>mr", "<C-w>r", "Rotate windows")
-
 map("n", "<leader>sv", "<cmd>vsplit<CR>", "Split window vertically")
 map("n", "<leader>sh", "<cmd>split<CR>", "Split window horizontally")
-
 map("n", "<leader>sm", toggle_zoom, "Toggle window zoom")
