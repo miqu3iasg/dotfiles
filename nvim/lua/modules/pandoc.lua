@@ -35,15 +35,11 @@ M.last = {}
 local home = vim.uv.os_homedir()
 
 ---@param msg string
-local function notify_error(msg)
-	vim.notify("pandoc: " .. vim.trim(msg), vim.log.levels.ERROR)
-end
+local function notify_error(msg) vim.notify("pandoc: " .. vim.trim(msg), vim.log.levels.ERROR) end
 
 ---@param path string
 ---@return boolean
-local function readable(path)
-	return vim.fn.filereadable(path) == 1
-end
+local function readable(path) return vim.fn.filereadable(path) == 1 end
 
 ---Folder of the note, or the current directory for an unnamed buffer.
 ---@param buf integer
@@ -265,9 +261,7 @@ function M.preview(opts)
 	vim.api.nvim_create_autocmd("BufWritePost", {
 		group = vim.api.nvim_create_augroup(group_name, { clear = true }),
 		buffer = buf,
-		callback = function()
-			M.build(opts)
-		end,
+		callback = function() M.build(opts) end,
 	})
 	vim.notify("pandoc preview: on (rebuilds on :w)")
 	M.build(opts, M.open)
@@ -278,9 +272,7 @@ end
 function M.setup()
 	---@param a { fargs: string[] }
 	---@return PandocBuildOptions
-	local function parse(a)
-		return { fmt = a.fargs[1], profile = a.fargs[2] }
-	end
+	local function parse(a) return { fmt = a.fargs[1], profile = a.fargs[2] } end
 
 	---Complete the format first and the profile second.
 	---@param lead string
@@ -290,35 +282,23 @@ function M.setup()
 		local args = vim.split(line, "%s+", { trimempty = true })
 		local index = #args + (line:match("%s$") and 1 or 0)
 		local list = index <= 2 and M.formats or list_profiles()
-		return vim.tbl_filter(function(item)
-			return item:find(lead, 1, true) == 1
-		end, list)
+		return vim.tbl_filter(function(item) return item:find(lead, 1, true) == 1 end, list)
 	end
 
-	vim.api.nvim_buf_create_user_command(0, "Pandoc", function(a)
-		M.build(parse(a), M.open)
-	end, { nargs = "*", complete = complete })
+	vim.api.nvim_buf_create_user_command(0, "Pandoc", function(a) M.build(parse(a), M.open) end, { nargs = "*", complete = complete })
 
-	vim.api.nvim_buf_create_user_command(0, "PandocPreview", function(a)
-		M.preview(parse(a))
-	end, { nargs = "*", complete = complete })
+	vim.api.nvim_buf_create_user_command(0, "PandocPreview", function(a) M.preview(parse(a)) end, { nargs = "*", complete = complete })
 
 	-- `M.last` is keyed by buffer id, and ids are recycled after a wipe, so a
 	-- stale entry could point "open last build" at the wrong file.
 	vim.api.nvim_create_autocmd("BufWipeout", {
 		group = vim.api.nvim_create_augroup("PandocLastCache", { clear = true }),
-		callback = function(args)
-			M.last[args.buf] = nil
-		end,
+		callback = function(args) M.last[args.buf] = nil end,
 	})
 
-	local map = function(lhs, rhs, desc)
-		vim.keymap.set("n", "<localleader>" .. lhs, rhs, { buffer = true, desc = "Pandoc: " .. desc })
-	end
+	local map = function(lhs, rhs, desc) vim.keymap.set("n", "<localleader>" .. lhs, rhs, { buffer = true, desc = "Pandoc: " .. desc }) end
 
-	map("pb", function()
-		M.build({ fmt = "pdf" })
-	end, "build pdf (no open)")
+	map("pb", function() M.build({ fmt = "pdf" }) end, "build pdf (no open)")
 
 	map("po", function()
 		local last = M.last[vim.api.nvim_get_current_buf()]
@@ -329,9 +309,7 @@ function M.setup()
 		end
 	end, "open last build")
 
-	map("pp", function()
-		M.preview({ fmt = "pdf" })
-	end, "preview (watch)")
+	map("pp", function() M.preview({ fmt = "pdf" }) end, "preview (watch)")
 
 	map("pf", function()
 		vim.ui.select(M.formats, { prompt = "Format:" }, function(fmt)
