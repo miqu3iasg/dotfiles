@@ -8,13 +8,6 @@
 
 local map = require("lib.keys").map
 
----Join `[count]` lines, keeping the view and without touching any mark.
-local function join_lines()
-	local view = vim.fn.winsaveview()
-	vim.cmd.normal({ ("%dJ"):format(vim.v.count1), bang = true })
-	vim.fn.winrestview(view)
-end
-
 ---Clamp a destination line to the buffer range.
 ---@param dest integer
 ---@return integer
@@ -46,7 +39,6 @@ local function substitute_selection()
 end
 
 map("n", "gj", "i<CR><Esc>k$", "Split line at cursor")
-map("n", "J", join_lines, "Join lines, keep cursor position")
 
 map("x", "K", function() move_selection(false) end, "Move selection up")
 map("x", "J", function() move_selection(true) end, "Move selection down")
@@ -61,17 +53,7 @@ map("n", "gV", "`[v`]", "Select last inserted or changed text")
 map("x", "<", "<gv", "Indent selection left")
 map("x", ">", ">gv", "Indent selection right")
 
-map("n", "<leader>=", "mzgg=G`z", "Indent entire file")
-map("x", "<leader>=", "=gv", "Indent selection")
-
--- Changes and deletions don't overwrite the yank register
-map("n", "S", '"_cc', "Replace line without yanking")
-map("n", "C", '"_C', "Replace to end of line without yanking")
-map("n", "c", '"_c', "Change without overwriting yank register")
-map("x", "c", '"_c', "Change selection without yanking")
-map("n", "x", '"_x', "Delete char without yanking")
-map("n", "X", '"_X', "Delete char before cursor without yanking")
-map("x", "x", '"_x', "Delete selection without yanking")
+map("n", "U", "<C-r>", "Redo")
 
 map("x", "y", "zy", "Yank without trailing spaces")
 map("x", "p", "P", "Paste over selection without yanking")
@@ -82,38 +64,14 @@ map("n", "P", "zP", "Paste before without trailing spaces")
 -- is inserted.
 map("n", "cu", [[:keeppatterns %s/\<<C-r><C-w>\>//gc<Left><Left><Left>]], "Substitute word in buffer", { silent = false })
 map("n", "cd", [[:keeppatterns s/\<<C-r><C-w>\>//gc<Left><Left><Left>]], "Substitute word in line", { silent = false })
+
 map("n", "<leader>cw", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]], "Substitute word under cursor at once", { silent = false })
 map("x", "<leader>cw", substitute_selection, "Substitute selection at once", { expr = true, silent = false })
 
--- Needs built-in multicursor (`Q`).
+-- Needs built-in multicursor
 vim.cmd([==[
 let g:mc_clear_once = "\<Cmd>au InsertLeave <buffer> ++once lua vim.schedule(function() "
 let g:mc_clear_once ..= "vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace('nvim.multicursor'), 0, -1) end)\<CR>"
 xnoremap <expr> I (mode()=~#'[vV]'?g:mc_clear_once..'QI':'I')
 xnoremap <expr> A (mode()=~#'[vV]'?g:mc_clear_once..'QA':'A')
 ]==])
-
-map("n", "U", "<C-r>", "Redo")
-map("x", ".", ":normal .<CR>", "Repeat last change on each selected line")
-
--- Insertions. Type `<C-r>` followed by a suffix, in both insert and command-line mode.
--- Each entry holds the suffix, the Vimscript expression and the description.
----@type [string, string, string][]
-local inserts = {
-	{ "<C-d>i", "strftime('%F')", "Date: ISO (YYYY-MM-DD)" },
-	{ "<C-d>c", "strftime('%Y%m%d')", "Date: compact (YYYYMMDD)" },
-	{ "<C-d>b", "strftime('%d/%m/%Y')", "Date: Brazilian (DD/MM/YYYY)" },
-	{ "<C-t>t", "strftime('%H:%M')", "Time (HH:MM)" },
-	{ "<C-t>i", "strftime('%Y-%m-%dT%H:%M')", "Timestamp: ISO (YYYY-MM-DDTHH:MM)" },
-	{ "<C-t>c", "strftime('%Y%m%d%H%M')", "Timestamp: compact (YYYYMMDDHHMM)" },
-	{ "<C-n>n", "expand('%:t:r')", "Filename: name only" },
-	{ "<C-n>e", "expand('%:t')", "Filename: with extension" },
-	{ "<C-n>d", "expand('%:.:h')", "Filename: directory" },
-	{ "?", "substitute(getreg('/'), '[<>\\\\]', '', 'g')", "Last search, plain" },
-	{ "<C-u>", "trim(system('uuidgen'))", "UUID" },
-}
-
-for _, item in ipairs(inserts) do
-	local suffix, expr, desc = item[1], item[2], item[3]
-	map("!", "<C-r>" .. suffix, "<C-r>=" .. expr .. "<CR>", desc, { silent = false })
-end
