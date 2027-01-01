@@ -73,6 +73,7 @@ vim.api.nvim_create_autocmd("FileType", {
 	end,
 })
 
+-- A bare `nvim` restores the session, while `nvim <dir>` always opens Oil.
 -- `nested` so the restored session fires its own autocmds, and scheduled so
 -- it runs after startup has finished.
 -- See: lua/modules/sessions.lua
@@ -80,27 +81,28 @@ vim.api.nvim_create_autocmd("FileType", {
 vim.api.nvim_create_augroup("StartupBehavior", { clear = true })
 vim.api.nvim_create_autocmd("VimEnter", {
 	group = "StartupBehavior",
-	desc = "Restore the tmux session of the directory, or open Oil",
+	desc = "Restore the tmux session on a bare start, or open Oil",
 	nested = true,
 	callback = function()
 		local argc = vim.fn.argc()
-		local no_files = argc == 0 or (argc == 1 and vim.fn.isdirectory(vim.fn.argv(0)) == 1)
+		local is_dir = argc == 1 and vim.fn.isdirectory(vim.fn.argv(0)) == 1
 
-		if not no_files then
+		if argc > 0 and not is_dir then
 			return
 		end
 
 		vim.schedule(function()
+			if is_dir then
+				require("oil").open(vim.fn.argv(0))
+				return
+			end
+
 			local sessions = require("modules.sessions")
 			if sessions.enabled() and sessions.load() then
 				return
 			end
 
-			if argc == 0 then
-				require("oil").open()
-			else
-				require("oil").open(vim.fn.argv(0))
-			end
+			require("oil").open()
 		end)
 	end,
 })
