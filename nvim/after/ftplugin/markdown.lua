@@ -11,7 +11,6 @@
 -- See: pandoc/
 -- See: lua/modules/pandoc.lua
 -- See: doc/HAKING.rst
--- See: lua/lib/markdown_lists.lua
 -- See: https://github.com/HakonHarnes/img-clip.nvim
 
 local opt = vim.opt_local
@@ -81,18 +80,6 @@ map({ "n", "x" }, "<localleader>lt", ":ToggleCheckbox<CR>", "Toggle checkbox")
 -- Normal mode acts on the current line and accepts a count. Visual mode acts on
 -- the selected lines and keeps the selection, so a mapping can be repeated to
 -- cycle the list type.
-local lists = require("lib.markdown_lists")
-
-map({ "n", "x" }, "<localleader>lb", lists.action(lists.toggle, "bullet"), "Toggle bullet list")
-map({ "n", "x" }, "<localleader>ln", lists.action(lists.toggle, "number"), "Toggle numbered list")
-map({ "n", "x" }, "<localleader>lc", lists.action(lists.toggle_checklist), "Toggle checklist")
-map({ "n", "x" }, "<localleader>ll", lists.action(lists.cycle, 1), "Cycle list type (bullet > check > number > none)")
-map({ "n", "x" }, "<localleader>lL", lists.action(lists.cycle, -1), "Cycle list type (reverse)")
-map({ "n", "x" }, "<localleader>lm", lists.action(lists.cycle_marker), "Cycle marker (- * + / . ))")
-map({ "n", "x" }, "<localleader>lr", lists.action(lists.renumber), "Renumber ordered list")
-map({ "n", "x" }, "<localleader>lx", lists.action(lists.clear), "Remove list formatting")
--- TODO: add map to cycle among checkbox status like [/] [x] and so on
-
 map("i", ",", ",<C-g>u", "Break undo sequence at comma")
 map("i", ".", ".<C-g>u", "Break undo sequence at period")
 map({ "n", "x" }, "j", "v:count == 0 ? 'gj' : 'j'", "Move down by visual line", { expr = true })
