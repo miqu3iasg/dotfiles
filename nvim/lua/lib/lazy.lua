@@ -27,9 +27,7 @@ local gate_installed = false
 ---`.git`.
 ---@param src string
 ---@return string
-local function name_of(src)
-	return (src:gsub("%.git$", ""):match("[^/]+$"))
-end
+local function name_of(src) return (src:gsub("%.git$", ""):match("[^/]+$")) end
 
 ---Install the shared FileType gate once, no matter how many setups ran.
 local function ensure_gate()
@@ -67,9 +65,7 @@ function M.load(name, buf)
 	loaded[name] = true
 
 	if spec.configure then
-		local fn = type(spec.configure) == "string" and function()
-			require(spec.configure).configure()
-		end or spec.configure
+		local fn = type(spec.configure) == "string" and function() require(spec.configure).configure() end or spec.configure
 		local ok, err = pcall(fn)
 		if not ok then
 			vim.notify(("LazyPack: configuring %s failed: %s"):format(name, err), vim.log.levels.ERROR)
