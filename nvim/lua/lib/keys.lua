@@ -1,11 +1,19 @@
 -- lua/lib/keys.lua
 
--- Shared keymap setters. Every mapping gets a `desc` and is silent by default,
--- so `opts` is only for the exceptions.
+-- Shared keymap setters and helpers. Every mapping gets a `desc` and is silent
+-- by default, so `opts` is only for the exceptions.
 --
 -- See: lua/config/keymaps/
 
 local M = {}
+
+---Type `head .. tail` on the command line, leaving the cursor between them.
+---@param head string
+---@param tail string
+function M.type_cmd(head, tail)
+	local keys = head .. tail .. vim.keycode("<Left>"):rep(vim.fn.strchars(tail))
+	vim.api.nvim_feedkeys(keys, "n", false)
+end
 
 ---Set a global keymap, silent by default.
 ---@param mode string|string[]
