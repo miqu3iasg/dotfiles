@@ -1,24 +1,39 @@
 -- lua/lib/search.lua
 
 -- Native file finding through 'findfunc', fuzzy file finding in predefined
--- directories.
+-- directories, and the 'grepprg' and 'wildignore' search configuration.
 --
 -- See: lua/config/keymaps/motion.lua
+-- See: lua/plugins/git.lua
 -- See: lua/config/autocmds.lua
 -- See: :help 'findfunc'
 
 local M = {}
 
----Directory names left out of the file list and of the git grep, matching
----'wildignore' in options.lua.
+---Directory names left out of the file list, 'wildignore' and the tracked
+---Git grep. The Git adapter passes this list into `lib/git.lua`.
 M.exclude = { ".git", "node_modules", "target", "dist" }
 
----Configure the fallback `grepprg` and `grepformat` for when ripgrep is
----missing, and hook `:find` up to the project file list.
+---Configure the search options, ripgrep with a grep fallback, and `:find`.
+---Safe to call more than once.
 function M.setup()
-	if vim.fn.executable("rg") ~= 1 then
+	if vim.fn.executable("rg") == 1 then
+		vim.o.grepprg = "rg --vimgrep --smart-case --hidden --glob '!.git'"
+	else
 		vim.o.grepprg = "grep -rIn --exclude-dir=.git $* ."
 		vim.o.grepformat = "%f:%l:%m"
+	end
+
+	local wildignore = vim.opt.wildignore:get()
+	local missing = {}
+	for _, name in ipairs(M.exclude) do
+		local pattern = "*/" .. name .. "/*"
+		if not vim.list_contains(wildignore, pattern) then
+			missing[#missing + 1] = pattern
+		end
+	end
+	if #missing > 0 then
+		vim.opt.wildignore:append(missing)
 	end
 
 	if vim.fn.exists("&findfunc") == 1 then
