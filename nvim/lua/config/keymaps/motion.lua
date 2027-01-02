@@ -2,20 +2,19 @@
 
 -- Motions, marks, command-line keys, search, file and buffer pickers and grep.
 --
--- Grep needs ripgrep ($ sudo pacman -S ripgrep) and tpope/vim-fugitive for
--- `:Ggrep` (see lua/plugins/git.lua). Mappings that leave text on the command
--- line pass `silent = false`, so that the text is shown.
+-- Grep needs ripgrep ($ sudo pacman -S ripgrep). Git-tracked grep lives in
+-- lua/plugins/git.lua. Mappings that leave text on the command line pass
+-- `silent = false`, so that the text is shown.
 --
 -- See: after/ftplugin/qf.lua
--- See: lua/config/options.lua
 -- See: lua/lib/search.lua
+-- See: lua/lib/keys.lua
 -- See: man:rg
 
-local map = require("lib.keys").map
+local keys = require("lib.keys")
+local map = keys.map
 local paths = require("lib.paths")
 local search = require("lib.search")
-
-search.setup()
 
 ---Delete the named mark typed after `dm`.
 local function delete_mark()
@@ -51,14 +50,6 @@ local function web_search_selection()
 	vim.api.nvim_input("<esc>")
 end
 
----Type `head .. tail` on the command line, leaving the cursor between them.
----@param head string
----@param tail string
-local function type_cmd(head, tail)
-	local keys = head .. tail .. vim.keycode("<Left>"):rep(vim.fn.strchars(tail))
-	vim.api.nvim_feedkeys(keys, "n", false)
-end
-
 ---Project root quoted for the shell, with `%`, `#` and `|` protected from Ex.
 ---@return string
 local function quoted_root() return vim.fn.escape(vim.fn.shellescape(search.root()), "%#|") end
@@ -70,44 +61,8 @@ local function grep_project()
 	local rg = vim.fn.executable("rg") == 1
 	local head = ":silent grep! " .. (rg and "--smart-case " or "") .. "-- '"
 	local tail = "'" .. (rg and " " .. quoted_root() or "") .. " | redraw! | cwindow"
-	type_cmd(head, tail)
+	keys.type_cmd(head, tail)
 end
-
----Pathspecs for `:Ggrep`, excluding `search.exclude` and lock files.
----@return string
-local function git_pathspecs()
-	local specs = { "':/'" }
-	for _, name in ipairs(search.exclude) do
-		if name ~= ".git" then
-			specs[#specs + 1] = ("':/!%s/'"):format(name)
-		end
-	end
-	specs[#specs + 1] = "':/!*.lock'"
-	return table.concat(specs, " ")
-end
-
----Cached answer to whether git was built with PCRE.
----@type boolean?
-local git_pcre
-
----Regex flag for `git grep`: `-P` with PCRE support, `-E` otherwise.
----`git grep -P` without a pattern fails with "no pattern given" only when PCRE
----is built in. Outside a repository the answer is unknown and is not cached.
----@return "-P"|"-E"
-local function git_regex_flag()
-	if git_pcre == nil then
-		local out = vim.fn.system({ "git", "grep", "-P" })
-		if out:find("no pattern", 1, true) then
-			git_pcre = true
-		elseif not out:find("not a git repository", 1, true) then
-			git_pcre = false
-		end
-	end
-	return git_pcre and "-P" or "-E"
-end
-
----Type a grep of the Git-tracked files in the project.
-local function grep_tracked() type_cmd((":Ggrep! %s '"):format(git_regex_flag()), "' -- " .. git_pathspecs() .. " | cwindow") end
 
 ---Toggle the quickfix list.
 local function toggle_qflist()
@@ -163,7 +118,14 @@ map("x", "g??", web_search_selection, "Web search the selection")
 map("n", "<leader>fr", search.find_root, "Find file in project root")
 map("n", "<leader>ff", ":find ", "Find file by name in cwd", { silent = false })
 map("n", "<leader>fg", grep_project, "Grep project (ripgrep), type pattern", { silent = false })
-map("n", "<leader>ft", grep_tracked, "Grep Git-tracked files in project, type pattern", { silent = false })
 map("n", "<leader>fs", function() search.find_in(paths.studies) end, "Find file in studies repo")
 map("n", "<leader>fd", function() search.find_in(paths.dotfiles) end, "Find file in dotfiles repo")
 map("n", "<leader>fe", function() search.find_in(paths.notes) end, "Find file in notes repo")
+
+map("n", "<leader>q", toggle_qflist, "Toggle quickfix list")
+map("n", "<leader>l", toggle_loclist, "Toggle location list")
+
+local replace_tail = "/gce | update"
+local back = ("<Left>"):rep(#replace_tail)
+map("n", "<leader>sq", ":cdo s/" .. replace_tail .. back, "Replace on the lines of the quickfix list, asking first", { silent = false })
+map("n", "<leader>sl", ":ldo s/" .. replace_tail .. back, "Replace on the lines of the location list, asking first", { silent = false })
