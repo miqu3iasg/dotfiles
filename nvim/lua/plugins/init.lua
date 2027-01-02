@@ -1,13 +1,12 @@
 -- lua/plugins/init.lua
 
--- Loads every plugin configuration module. The order matters, since some
--- modules depend on others.
+-- Loads every plugin adapter. The explicit list keeps startup deterministic
+-- and isolates a failing adapter.
 --
 for _, mod in ipairs({
 	"plugins.treesitter",
 	"plugins.formatting",
 	"plugins.completions",
-	"language",
 	"plugins.git",
 	"plugins.tmux",
 	"plugins.oil",
