@@ -4,9 +4,12 @@
 -- asynchronously, reports progress and puts the output in the quickfix list
 -- when the command ends or is interrupted. One command runs at a time.
 --
+-- See: lua/lib/paths.lua
 -- See: :help quickfix
 -- See: :help errorformat
 -- See: :help vim.system()
+
+local paths = require("lib.paths")
 
 local M = {}
 
@@ -40,7 +43,7 @@ local COMMANDS = {
 	python = "python -u -X dev %:S",
 	lua = "lua %:S",
 	java = "java -ea %:S",
-	c = "cc -Wall -Wextra -g -DLOCAL -I$HOME/dev/scripts -o %:r:S.out %:S && ./%:r:S.out",
+	c = "cc -Wall -Wextra -g -DLOCAL -I" .. vim.fn.shellescape(paths.dev_scripts) .. " -o %:r:S.out %:S && ./%:r:S.out",
 	cpp = "c++ -std=c++23 -Wall -Wextra -g -o %:r:S.out %:S && ./%:r:S.out",
 	javascript = "node --enable-source-maps --trace-warnings %:S",
 	typescript = "npx tsc --noEmit --pretty false %:S && npx tsx %:S",
