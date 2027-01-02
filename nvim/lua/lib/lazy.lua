@@ -38,11 +38,13 @@ local function ensure_gate()
 
 	-- No pattern on purpose, so every lazy plugin stays inspectable in
 	-- `:autocmd LazyPack`. BufEnter catches plugins that register filetypes
-	-- after the initial FileType event.
+	-- after the initial FileType event; its match is the buffer name, so read
+	-- the buffer's filetype instead.
 	vim.api.nvim_create_autocmd({ "FileType", "BufEnter" }, {
 		group = vim.api.nvim_create_augroup("LazyPack", { clear = true }),
 		callback = function(ev)
-			local names = ft_map[ev.match]
+			local ft = ev.event == "FileType" and ev.match or vim.bo[ev.buf].filetype
+			local names = ft_map[ft]
 			if not names then
 				return
 			end
