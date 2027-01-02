@@ -4,14 +4,9 @@
 -- lists, checkboxes and inline formatting. Pandoc integration lives in
 -- `lua/modules/pandoc.lua`.
 --
--- `:PasteImage` is provided by img-clip.nvim, which must be installed through
--- the plugin manager and relies on a clipboard utility such as wl-clipboard or
--- xclip.
---
 -- See: pandoc/
 -- See: lua/modules/pandoc.lua
 -- See: doc/HAKING.rst
--- See: https://github.com/HakonHarnes/img-clip.nvim
 
 local opt = vim.opt_local
 
@@ -103,8 +98,6 @@ map("n", "<localleader>ik", function()
 	vim.api.nvim_win_set_cursor(0, { row + 2, 0 })
 	vim.cmd("startinsert")
 end, "Insert code block")
-
-map("n", "<localleader>ii", "<cmd>PasteImage<cr>", "Paste image from clipboard")
 
 map("n", "<localleader>j", "vipJ", "Join paragraph into one line")
 map("x", "<localleader>s", ":sort i<CR>", "Sort lines")
