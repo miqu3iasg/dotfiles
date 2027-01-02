@@ -41,25 +41,25 @@ local function check_base()
 end
 
 ---Formatters run by conform on demand and on save. Missing ones only disable
----the format of their filetype.
+---the format of their filetype. Keep this list in agreement with
+---`formatters_by_ft` in lua/plugins/formatting.lua; `:ConformInfo` shows the
+---live formatter view.
 local function check_formatters()
 	vim.health.start("formatters (conform)")
 
 	check_tool("stylua", "Lua", true)
 	check_tool("clang-format", "C and C++", true)
-	check_tool("astyle", "Java", true)
+	check_tool("google-java-format", "Java", true)
 	check_tool("ruff", "Python", true)
 	check_tool("shfmt", "shell", true)
-	check_tool("yamlfmt", "YAML", true)
-	check_tool("taplo", "TOML", true)
-	check_tool("asmfmt", "assembly", true)
-	check_tool("sql-formatter", "SQL", true)
 	check_tool("prettierd", "web filetypes", true)
-	check_tool("prettier", "web filetypes, fallback of prettierd", true)
-
-	check_tool("shellcheck", "shell linting", true)
-	check_tool("hadolint", "Dockerfile linting", true)
-	check_tool("markdownlint", "Markdown linting", true)
+	check_tool("prettier", "Markdown and web filetypes, fallback of prettierd", true)
+	check_tool("yamlfmt", "YAML", true)
+	check_tool("xmlformat", "XML", true)
+	check_tool("sql-formatter", "SQL", true)
+	check_tool("dockerfmt", "Dockerfile", true)
+	check_tool("terraform", "Terraform", true)
+	check_tool("asmfmt", "assembly", true)
 end
 
 ---Markdown export and preview through pandoc.
