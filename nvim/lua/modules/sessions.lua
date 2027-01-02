@@ -7,6 +7,8 @@
 -- See: https://github.com/tpope/vim-obsession/blob/master/plugin/obsession.vim
 -- See: https://github.com/bruhtus/dotfiles/blob/master/.vim/after/autoload/possession.vim
 
+local buffers = require("lib.buffers")
+
 local M = {}
 
 -- Session files live in the Neovim state directory, one per working directory
@@ -24,8 +26,7 @@ local IGNORED_FILETYPES = { gitcommit = true, gitrebase = true }
 local function count_file_buffers()
 	local count = 0
 	for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-		local is_file = vim.bo[buf].buftype == "" and vim.api.nvim_buf_get_name(buf) ~= ""
-		if is_file and not IGNORED_FILETYPES[vim.bo[buf].filetype] then
+		if buffers.is_file(buf) and not IGNORED_FILETYPES[vim.bo[buf].filetype] then
 			count = count + 1
 		end
 	end
@@ -33,11 +34,12 @@ local function count_file_buffers()
 end
 
 -- Delete explorer buffers, which are virtual `oil://` buffers, so they are not
--- written into the session file. The flag is set by the explorer plugin.
+-- written into the session file. The explorer plugin marks them with this flag
+-- so the integration does not depend on its filetype.
 -- See: lua/plugins/oil.lua
 local function remove_oil_buffers()
 	for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-		if vim.bo[buf].filetype == "oil" or vim.b[buf].explorer then
+		if vim.b[buf].explorer then
 			pcall(vim.api.nvim_buf_delete, buf, { force = true })
 		end
 	end
@@ -46,29 +48,6 @@ end
 ---Whether session handling is active (only inside tmux).
 ---@return boolean
 function M.enabled() return vim.env.TMUX ~= nil end
-
----Force session save regardless of tmux.
-function M.force_save()
-	if count_file_buffers() < 1 then
-		return
-	end
-
-	remove_oil_buffers()
-
-	vim.fn.mkdir(SESSION_DIR, "p")
-	vim.cmd("mksession! " .. vim.fn.fnameescape(M.path()))
-end
-
----Force session load regardless of tmux.
----@return boolean restored
-function M.force_load()
-	local path = M.path()
-	if not vim.uv.fs_stat(path) then
-		return false
-	end
-	vim.cmd("silent! source " .. vim.fn.fnameescape(path))
-	return true
-end
 
 ---Absolute path of the session file for the current working directory,
 ---flattened into a single file name.
@@ -103,11 +82,22 @@ function M.save()
 	vim.cmd("mksession! " .. vim.fn.fnameescape(M.path()))
 end
 
----Register user commands for manual session control.
+---Register user commands and the exit hook for session control.
 function M.setup()
 	local cmd = vim.api.nvim_create_user_command
-	cmd("SessionSave", M.force_save, { desc = "Save session (force)" })
-	cmd("SessionLoad", M.force_load, { desc = "Load session (force)" })
+	cmd("SessionSave", M.save, { desc = "Save session" })
+	cmd("SessionLoad", M.load, { desc = "Load session" })
+
+	-- The save is wrapped in `pcall` so a failure never blocks quitting.
+	vim.api.nvim_create_autocmd("VimLeavePre", {
+		group = vim.api.nvim_create_augroup("SessionSave", { clear = true }),
+		desc = "Save the session of the current directory on exit, inside tmux only",
+		callback = function()
+			if M.enabled() then
+				pcall(M.save)
+			end
+		end,
+	})
 end
 
 return M
