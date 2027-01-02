@@ -103,17 +103,30 @@ function M.wipe_workspace()
 	end
 end
 
----Start jdtls for the buffer, or reuse the client of its project root.
----Notifies instead of raising when the server or a JDK 21+ is missing.
----@param bufnr? integer Defaults to the current buffer.
-function M.start(bufnr)
-	if not require("language").enabled() then
-		return
+---@param client vim.lsp.Client
+local function on_attach(client)
+	-- Disable every provider that is not needed, so Neovim never requests
+	-- them from the server. Completion is deliberately kept.
+	for _, provider in ipairs({
+		"semanticTokensProvider",
+		"signatureHelpProvider",
+		"codeLensProvider",
+		"inlayHintProvider",
+		"documentHighlightProvider",
+	}) do
+		client.server_capabilities[provider] = nil
 	end
+end
 
-	if vim.fn.isdirectory(pkg .. "/jdtls") == 0 then
-		vim.notify("Run :MasonInstall jdtls", vim.log.levels.WARN)
-		return
+---Installed JDKs and runtime settings, discovered once per session. Installing
+---a new JDK requires a restart to refresh the cache.
+---@type { runtimes: JavaJdk[], server_jdk: string }?
+local jdk_cache
+
+---@return { runtimes: JavaJdk[], server_jdk: string }?
+local function discover_jdk()
+	if jdk_cache then
+		return jdk_cache
 	end
 
 	local jvm_dir = "/usr/lib/jvm"
@@ -148,27 +161,34 @@ function M.start(bufnr)
 	end
 
 	if not server_jdk then
-		vim.notify("jdtls requires a JDK 21+ in " .. jvm_dir, vim.log.levels.ERROR)
+		return
+	end
+
+	jdk_cache = { runtimes = runtimes, server_jdk = server_jdk }
+	return jdk_cache
+end
+
+---Start jdtls for the buffer, or reuse the client of its project root.
+---Notifies instead of raising when the server or a JDK 21+ is missing.
+---@param bufnr? integer Defaults to the current buffer.
+function M.start(bufnr)
+	if not require("language").enabled() then
+		return
+	end
+
+	if vim.fn.isdirectory(pkg .. "/jdtls") == 0 then
+		vim.notify("Run :MasonInstall jdtls", vim.log.levels.WARN)
+		return
+	end
+
+	local jdk = discover_jdk()
+	if not jdk then
+		vim.notify("jdtls requires a JDK 21+ in /usr/lib/jvm", vim.log.levels.ERROR)
 		return
 	end
 
 	local root = M.root(bufnr)
 	local workspace = workspace_of(root)
-
-	---@param client vim.lsp.Client
-	local function on_attach(client)
-		-- Disable every provider that is not needed, so Neovim never requests
-		-- them from the server. Completion is deliberately kept.
-		for _, provider in ipairs({
-			"semanticTokensProvider",
-			"signatureHelpProvider",
-			"codeLensProvider",
-			"inlayHintProvider",
-			"documentHighlightProvider",
-		}) do
-			client.server_capabilities[provider] = nil
-		end
-	end
 
 	local cmd = {
 		mason .. "/bin/jdtls",
@@ -189,7 +209,7 @@ function M.start(bufnr)
 
 	local config = {
 		cmd = cmd,
-		cmd_env = { JAVA_HOME = server_jdk },
+		cmd_env = { JAVA_HOME = jdk.server_jdk },
 		root_dir = root,
 		capabilities = capabilities,
 		on_attach = on_attach,
@@ -213,7 +233,7 @@ function M.start(bufnr)
 				maxConcurrentBuilds = 1,
 				compile = { nullAnalysis = { mode = "disabled" } },
 				configuration = {
-					runtimes = runtimes,
+					runtimes = vim.deepcopy(jdk.runtimes),
 					updateBuildConfiguration = "automatic",
 				},
 				maven = { downloadSources = true },
@@ -236,32 +256,32 @@ function M.start(bufnr)
 	}
 
 	require("jdtls").start_or_attach(config)
-
-	-- The JVM stops with its last buffer, so it does not idle for the rest of
-	-- the session. Switching buffers keeps it, since the buffer stays loaded
-	-- and attached.
-	vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout" }, {
-		group = vim.api.nvim_create_augroup("JavaLspLifecycle", { clear = true }),
-		desc = "Java: stop jdtls when its last buffer is closed",
-		callback = function()
-			-- The buffer detaches after the event, so the check is deferred.
-			vim.schedule(function()
-				for _, client in ipairs(vim.lsp.get_clients({ name = "jdtls" })) do
-					if next(client.attached_buffers) == nil then
-						client:stop()
-					end
-				end
-			end)
-		end,
-	})
-
-	-- Reload the project configuration when a build file is saved.
-	vim.api.nvim_create_autocmd("BufWritePost", {
-		group = vim.api.nvim_create_augroup("JavaBuildFile", { clear = true }),
-		pattern = { "pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts" },
-		callback = M.update_project,
-		desc = "Java: reload project configuration when a build file is saved",
-	})
 end
+
+-- The JVM stops with its last buffer, so it does not idle for the rest of the
+-- session. Switching buffers keeps it, since the buffer stays loaded and
+-- attached.
+vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout" }, {
+	group = vim.api.nvim_create_augroup("JavaLspLifecycle", { clear = true }),
+	desc = "Java: stop jdtls when its last buffer is closed",
+	callback = function()
+		-- The buffer detaches after the event, so the check is deferred.
+		vim.schedule(function()
+			for _, client in ipairs(vim.lsp.get_clients({ name = "jdtls" })) do
+				if next(client.attached_buffers) == nil then
+					client:stop()
+				end
+			end
+		end)
+	end,
+})
+
+-- Reload the project configuration when a build file is saved.
+vim.api.nvim_create_autocmd("BufWritePost", {
+	group = vim.api.nvim_create_augroup("JavaBuildFile", { clear = true }),
+	pattern = { "pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts" },
+	callback = M.update_project,
+	desc = "Java: reload project configuration when a build file is saved",
+})
 
 return M
