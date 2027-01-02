@@ -3,8 +3,11 @@
 -- Global autocmds for window layout, editing conveniences, searches, big
 -- files, startup, sessions and utility buffers.
 --
+-- See: lua/lib/buffers.lua
 -- See: lua/modules/sessions.lua
 -- See: :help autocmd
+
+local buffers = require("lib.buffers")
 
 vim.api.nvim_create_autocmd("VimResized", {
 	group = vim.api.nvim_create_augroup("cg/vim_resized", { clear = true }),
@@ -107,27 +110,14 @@ vim.api.nvim_create_autocmd("VimEnter", {
 	end,
 })
 
--- The save is wrapped in `pcall` so a failure never blocks quitting.
--- See: lua/modules/sessions.lua
-vim.api.nvim_create_autocmd("VimLeavePre", {
-	group = vim.api.nvim_create_augroup("SessionSave", { clear = true }),
-	desc = "Save the session of the current directory on exit, inside tmux only",
-	callback = function()
-		local sessions = require("modules.sessions")
-		if sessions.enabled() then
-			pcall(sessions.save)
-		end
-	end,
-})
-
 vim.api.nvim_create_augroup("CreateDirs", { clear = true })
 vim.api.nvim_create_autocmd("BufWritePre", {
 	group = "CreateDirs",
 	desc = "Create missing parent directories on save",
 	pattern = "*",
-	callback = function(event)
+	callback = function(args)
 		-- Virtual buffers such as oil:// and fugitive:// have no real directory.
-		if event.match:match("^%w+://") then
+		if not buffers.is_file(args.buf) then
 			return
 		end
 		local file_path = vim.fn.expand("<afile>:p:h")
