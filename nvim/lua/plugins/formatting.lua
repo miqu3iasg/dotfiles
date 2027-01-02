@@ -5,10 +5,12 @@
 --
 -- Every formatter is an external executable and must be on PATH.
 --
--- $ sudo pacman -S nodejs npm clang shfmt astyle nixfmt perltidy scalafmt buf
--- $ npm install -g prettier prettierd sql-formatter elm-format
+-- $ sudo pacman -S nodejs npm clang shfmt stylua ruff yamlfmt terraform
+-- $ yay -S asmfmt dockerfmt google-java-format
+-- $ npm install -g prettier prettierd sql-formatter
 -- $ pip install xmlformatter
 --
+-- See: lua/config/health.lua
 -- See: https://github.com/stevearc/conform.nvim
 
 vim.keymap.set("n", "<leader>k", function() require("conform").format({ async = true, lsp_format = "fallback" }) end, { desc = "Format buffer" })
@@ -44,10 +46,6 @@ require("conform").setup({
 	formatters = {
 		["google-java-format"] = {
 			-- prepend_args = { "--aosp", "--skip-javadoc-formatting" },
-		},
-
-		astyle = {
-			prepend_args = { "--style=allman", "--indent=spaces=4" },
 		},
 
 		clang_format = {
