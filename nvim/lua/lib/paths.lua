@@ -10,8 +10,7 @@ end
 return {
 	dotfiles = home .. "/dotfiles",
 	nvim = home .. "/dotfiles/nvim",
-	scripts = home .. "/dotfiles/scripts",
-	repos = home .. "/dev/repos",
+	dev_scripts = home .. "/dev/scripts",
 	studies = home .. "/dev/repos/studies",
 	workspace = home .. "/dev/repos",
 	notes = notes,
