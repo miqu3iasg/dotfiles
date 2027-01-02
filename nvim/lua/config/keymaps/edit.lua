@@ -1,10 +1,9 @@
 -- lua/config/keymaps/edit.lua
 
--- Text changes: lines, indentation, registers, substitution, multicursor and
--- insertion of dates, filenames and UUIDs.
+-- Editing keymaps.
 --
--- UUIDs need `uuidgen`, which comes with util-linux. Mappings that leave text on
--- the command line pass `silent = false`, so that the text is shown.
+-- See: lua/lib/keys.lua
+-- See: :h multicursor
 
 local map = require("lib.keys").map
 
@@ -68,7 +67,7 @@ map("n", "cd", [[:keeppatterns s/\<<C-r><C-w>\>//gc<Left><Left><Left>]], "Substi
 map("n", "<leader>cw", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]], "Substitute word under cursor at once", { silent = false })
 map("x", "<leader>cw", substitute_selection, "Substitute selection at once", { expr = true, silent = false })
 
--- Needs built-in multicursor
+-- Needs built-in multicursor.
 vim.cmd([==[
 let g:mc_clear_once = "\<Cmd>au InsertLeave <buffer> ++once lua vim.schedule(function() "
 let g:mc_clear_once ..= "vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace('nvim.multicursor'), 0, -1) end)\<CR>"
