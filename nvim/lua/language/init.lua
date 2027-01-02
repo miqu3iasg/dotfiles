@@ -11,8 +11,6 @@
 
 local M = {}
 
-local types = require("language.types")
-
 ---@type string[]
 local modules = {
 	"clangd",
@@ -29,6 +27,11 @@ local modules = {
 -- Everything the toggle starts and stops.
 local managed = vim.list_extend(vim.deepcopy(modules), { "jdtls" })
 
+---The shape returned by every file in `servers/`.
+---@class UserLspServerModule
+---@field config vim.lsp.Config Configuration passed to `vim.lsp.config`.
+---@field on_attach? fun(client: vim.lsp.Client, bufnr: integer) Hook run once the client attaches.
+
 ---@type table<string, UserLspServerModule>
 local servers = {}
 
@@ -43,7 +46,6 @@ vim.lsp.config("*", {
 
 for _, name in ipairs(modules) do
 	local mod = require("language.servers." .. name)
-	types.validate(name, mod)
 	vim.lsp.config(name, mod.config)
 	servers[name] = mod
 end
