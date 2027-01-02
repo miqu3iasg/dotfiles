@@ -4,16 +4,37 @@
 --
 -- Destructive remote operations are left to the terminal.
 --
+-- diffs.nvim is declared and configured here because `vim.g.diffs` must be set
+-- immediately before its `vim.pack.add`. `PackChanged` is already registered by
+-- `config/pack.lua`, which loads first.
+--
 -- Git comes from the distribution.
 --
 -- $ sudo pacman -S git
 --
--- See: lua/config/pack.lua (diffs.nvim)
--- See: lua/lib/git_log.lua
+-- See: lua/config/pack.lua
+-- See: lua/lib/git.lua
+-- See: lua/lib/search.lua
 -- See: https://github.com/tpope/vim-fugitive
+-- See: :help diffs.nvim
 
-local map = require("lib.keys").map
-local log = require("lib.git_log")
+local git = require("lib.git")
+local keys = require("lib.keys")
+local map = keys.map
+local search = require("lib.search")
+
+-- diffs.nvim reads `vim.g.diffs` when it loads, so this must come before
+-- `vim.pack.add`. It needs a Tree-sitter parser for `diff` and for the languages
+-- shown in the hunks (`:TSInstall diff`).
+vim.g.diffs = {
+	highlights = {
+		treesitter = { max_lines = 1000 },
+		vim = { max_lines = 1000 },
+	},
+	integrations = {
+		fugitive = true,
+	},
+}
 
 ---Return the ordered visual selection range
 ---@return integer first
@@ -36,17 +57,29 @@ local function on_selection(fn)
 	end
 end
 
+---Open a `git log` view with `args`, if there are any.
+---@param args string|nil
+local function open_log(args)
+	if args then
+		vim.cmd(("-tab Git log %s"):format(args))
+	end
+end
+
+---Type a grep of the Git-tracked files in the project.
+local function grep_tracked() keys.type_cmd((":Ggrep! %s '"):format(git.regex_flag()), "' -- " .. git.pathspecs(search.exclude) .. " | cwindow") end
+
 map("n", "<leader>gg", "<cmd>silent tab Git<cr>", "Git status")
 map("n", "<leader>ga", "<cmd>silent Gwrite<cr>", "Stage current file")
 map("n", "<leader>gu", "<cmd>Gread<cr>", "Restore file from index (undoable)")
 map("n", "<leader>gc", "<cmd>Git commit<cr>", "Commit")
 map("n", "<leader>gp", "<cmd>Git push<cr>", "Push")
 
-map("n", "<leader>gl", log.oneline, "Git log (oneline)")
-map("n", "<leader>gL", log.expanded, "Git log (expanded)")
-map("n", "<leader>go", log.file, "Git log (file)")
-map("n", "<leader>gf", log.func, "Git log (function)")
-map("x", "<leader>go", on_selection(log.selection), "Git log (selection)")
+map("n", "<leader>gl", function() open_log(git.oneline_log_args()) end, "Git log (oneline)")
+map("n", "<leader>gL", function() open_log(git.expanded_log_args()) end, "Git log (expanded)")
+map("n", "<leader>go", function() open_log(git.file_log_args()) end, "Git log (file)")
+map("n", "<leader>gf", function() open_log(git.func_log_args()) end, "Git log (function)")
+map("x", "<leader>go", on_selection(function(first, last) open_log(git.selection_log_args(first, last)) end), "Git log (selection)")
+map("n", "<leader>ft", grep_tracked, "Grep Git-tracked files in project, type pattern", { silent = false })
 
 map("n", "<leader>gd", "<cmd>silent Gvdiffsplit<cr>", "Diff against index")
 map("n", "<leader>gh", "<cmd>silent Gvdiffsplit HEAD<cr>", "Diff against HEAD")
