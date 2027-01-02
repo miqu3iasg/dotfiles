@@ -1,9 +1,12 @@
 -- lua/config/pack.lua
 
--- Declares and installs the eager plugins through `vim.pack`. Lazy plugins
--- register themselves from `lua/plugins/` through `lib.lazy`.
+-- Declares and installs the eager plugins through `vim.pack`, and owns the
+-- shared `PackChanged` post-install and update steps. Lazy plugins register
+-- themselves from `lua/plugins/` through `lib.lazy`.
 --
--- `PackChanged` must exist before `vim.pack.add` to run the post-install steps.
+-- `PackChanged` must exist before any `vim.pack.add`, including the adapter
+-- that adds `diffs.nvim`, because `vim.g.diffs` must be set right before that
+-- add.
 --
 -- See: lua/lib/lazy.lua
 -- See: lua/config/keymaps/runtime.lua
@@ -32,21 +35,6 @@ vim.api.nvim_create_autocmd("PackChanged", {
 		end
 	end,
 })
-
--- diffs.nvim reads `vim.g.diffs` when it loads, so this must come before
--- `vim.pack.add`. It needs a Tree-sitter parser for `diff` and for the languages
--- shown in the hunks (`:TSInstall diff`).
---
--- See: :help diffs.nvim
-vim.g.diffs = {
-	highlights = {
-		treesitter = { max_lines = 1000 },
-		vim = { max_lines = 1000 },
-	},
-	integrations = {
-		fugitive = true,
-	},
-}
 
 vim.pack.add({
 	-- File explorer that edits the filesystem as a buffer.
