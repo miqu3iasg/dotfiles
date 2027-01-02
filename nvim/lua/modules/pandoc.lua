@@ -32,6 +32,13 @@ M.viewers = { pdf = "zathura", epub = "zathura", docx = "xdg-open", html = "xdg-
 M.config_dir = vim.fn.stdpath("config") .. "/pandoc"
 M.last = {}
 
+-- `M.last` is keyed by buffer id, and ids are recycled after a wipe, so a
+-- stale entry could point "open last build" at the wrong file.
+vim.api.nvim_create_autocmd("BufWipeout", {
+	group = vim.api.nvim_create_augroup("PandocLastCache", { clear = true }),
+	callback = function(args) M.last[args.buf] = nil end,
+})
+
 local home = vim.uv.os_homedir()
 
 ---@param msg string
@@ -288,13 +295,6 @@ function M.setup()
 	vim.api.nvim_buf_create_user_command(0, "Pandoc", function(a) M.build(parse(a), M.open) end, { nargs = "*", complete = complete })
 
 	vim.api.nvim_buf_create_user_command(0, "PandocPreview", function(a) M.preview(parse(a)) end, { nargs = "*", complete = complete })
-
-	-- `M.last` is keyed by buffer id, and ids are recycled after a wipe, so a
-	-- stale entry could point "open last build" at the wrong file.
-	vim.api.nvim_create_autocmd("BufWipeout", {
-		group = vim.api.nvim_create_augroup("PandocLastCache", { clear = true }),
-		callback = function(args) M.last[args.buf] = nil end,
-	})
 
 	local map = function(lhs, rhs, desc) vim.keymap.set("n", "<localleader>" .. lhs, rhs, { buffer = true, desc = "Pandoc: " .. desc }) end
 
