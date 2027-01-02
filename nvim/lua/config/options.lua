@@ -2,16 +2,12 @@
 
 -- Global editor options, set once at startup.
 --
--- `grepprg` relies on ripgrep, and the session options must match what
--- lua/modules/sessions.lua saves and restores.
+-- The session options must match what lua/modules/sessions.lua saves and
+-- restores. Search options live in lua/lib/search.lua.
 --
 -- See: lua/modules/sessions.lua
+-- See: lua/lib/search.lua
 -- See: :help option-summary
-
--- `--smart-case` mirrors the search case rule below.
-if vim.fn.executable("rg") == 1 then
-	vim.opt.grepprg = "rg --vimgrep --smart-case --hidden --glob '!.git'"
-end
 
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
@@ -35,7 +31,6 @@ vim.opt.ignorecase = true
 vim.opt.smartcase = true -- Case-sensitive only when the pattern has uppercase.
 vim.opt.inccommand = "nosplit"
 vim.opt.wildignorecase = true
-vim.opt.wildignore:append({ "*/.git/*", "*/node_modules/*", "*/target/*", "*/dist/*" })
 vim.opt.completeopt = "menu,noselect,fuzzy" -- See: lua/plugins/completions.lua
 
 vim.opt.path:append("**") -- Makes `:find` and `gf` recursive.
