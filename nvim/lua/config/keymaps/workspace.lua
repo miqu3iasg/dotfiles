@@ -13,9 +13,8 @@ local paths = require("lib.paths")
 ---Return the current file path, or `nil` with a warning
 ---@return string? path
 local function current_file()
-	local file = vim.api.nvim_buf_get_name(0)
-	if vim.bo.buftype == "" and file ~= "" then
-		return file
+	if buffers.is_file(0) then
+		return vim.api.nvim_buf_get_name(0)
 	end
 	vim.notify("Buffer is not visiting a file", vim.log.levels.WARN)
 end
