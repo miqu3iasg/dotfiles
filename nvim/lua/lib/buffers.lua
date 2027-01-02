@@ -10,6 +10,18 @@ local M = {}
 ---@return boolean
 function M.is_terminal(buf) return vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buftype == "terminal" end
 
+---Check whether `buf` is a real file: an ordinary buffer with a nonempty,
+---non-URI name. Virtual, special and unnamed buffers are not files.
+---@param buf integer
+---@return boolean
+function M.is_file(buf)
+	if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= "" then
+		return false
+	end
+	local name = vim.api.nvim_buf_get_name(buf)
+	return name ~= "" and not name:match("^%w+://")
+end
+
 ---Check whether `win` is a regular window instead of a floating one.
 ---@param win integer
 ---@return boolean
@@ -25,7 +37,7 @@ function M.save_if_modified(buf)
 	if M.is_terminal(buf) or not vim.bo[buf].modified then
 		return true
 	end
-	if vim.bo[buf].buftype ~= "" or vim.api.nvim_buf_get_name(buf) == "" then
+	if not M.is_file(buf) then
 		return false
 	end
 
