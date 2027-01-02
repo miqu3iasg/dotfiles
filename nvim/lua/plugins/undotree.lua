@@ -1,7 +1,7 @@
 -- lua/plugins/undotree.lua
 
 -- Undo history tree through the undotree plugin bundled with Neovim, which
--- is optional and loaded on demand with `:packadd`.
+-- is optional and loaded here with `:packadd`.
 --
 -- See: :help undotree
 -- See: https://neovim.io/doc/user/undotree.html
